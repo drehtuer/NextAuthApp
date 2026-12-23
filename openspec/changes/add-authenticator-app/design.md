@@ -107,6 +107,8 @@ The app keeps a local copy, the ETag of the last synchronised version, and a fla
 
 If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
 
+If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version until an upload with the new passphrase succeeds, and then deletes it. It is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
+
 If the remote file is missing although it was synchronised before, the app asks instead of uploading or deleting anything.
 
 Local files are written to a temporary file, flushed, and renamed. The previous version is kept as a second copy.
@@ -120,6 +122,7 @@ Merging follows the KeePass approach and is a pure function in `:domain`:
 - Entries and groups are matched by UUID.
 - If both sides have an entry, the one modified later wins. The other becomes part of its history.
 - The folder of an entry is decided separately, by the time it was last moved.
+- Moving an entry to the recycle bin, by itself or with its folder, wins only if it is later than the last modification on the other side. Otherwise the entry returns to its folder from the other side, or to the top level if that folder is in the recycle bin or gone. Its move time becomes the time of that modification, so that both sides reach the same result.
 - A permanent deletion wins only if it is later than the last modification on the other side.
 - An entry that exists on one side only, without a deletion record, is kept.
 
