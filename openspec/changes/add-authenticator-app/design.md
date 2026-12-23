@@ -1,0 +1,206 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. The repository holds no code yet. These facts shape the approach:
+
+- The user's other apps (NextAlarm, NextGallery, NextRss) are Kotlin and Compose apps for Android 17 on the Pixel 10a, built in shared container images, without Google Play Services. NextGallery's `core/nextcloud` and NextRss's `nextcloud` modules already implement Login Flow v2 on the plain JVM.
+- The user's Nextcloud has a publicly trusted certificate.
+- kotpass 0.13.0 (MIT, September 2025) reads and writes KDBX 4.1 with Argon2. From reading its source: it has no merge function, its group parser ignores XML elements it does not know, and it generates a new key-derivation salt on every save. None of this has been run on the phone yet.
+- KeePassXC and KeePassDX read codes from an entry's `otp` field, which holds an `otpauth://` URI.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- No home-made encryption or file format.
+- No failure or conflict may lose an entry. A lost entry can lock the user out of an account.
+- The vault stays usable without this app, through any KDBX 4 app and the passphrase.
+- Everything except the Android-specific parts can be tested on the JVM and reused by a later desktop app.
+
+**Non-Goals:**
+
+- Preserving data this app does not use in databases from other apps. Only the app's own file is supported.
+- Synchronising in the background while the vault is locked.
+- Protecting against a compromised operating system while the vault is open.
+
+## Decisions
+
+### D1: Kotlin and Compose Multiplatform, Android as the only product
+
+| Module | Type | Content |
+|---|---|---|
+| `:domain` | Kotlin/JVM | Codes, `otpauth` and Google export parsing, sorting, searching, lock and sync state machines, merging, ports |
+| `:vault` | Kotlin/JVM | KDBX reading and writing with kotpass, mapping to the domain model |
+| `:nextcloud` | Kotlin/JVM | Login Flow v2 and WebDAV with OkHttp |
+| `:ui` | Compose Multiplatform, targets Android and JVM | Screens, theme |
+| `:app` | Android | Keystore, biometrics, camera, storage, wiring |
+
+Android and desktop both run plain JVM modules, so the logic needs no multiplatform setup. The JVM target of `:ui` is compiled in CI but not shipped; it stops Android-only code from creeping in.
+
+Dependencies are wired by constructor in `:app`. Hilt, used in the other apps, is Android-only.
+
+*Alternatives:* Flutter or a Rust core would mean a new language and no reuse. Android-only Compose would make a desktop app a rewrite of the UI.
+
+### D2: A KeePass file is the only store for entries
+
+There is no database next to it. An entry maps to KDBX like this:
+
+| App | KDBX |
+|---|---|
+| Folder | Group |
+| Provider | `Title` |
+| Account | `UserName` |
+| Provider link | `URL` |
+| Key and parameters | `otp`, protected, as an `otpauth://totp/` URI |
+| Note | `Notes` |
+| Favourite | The tag `Favorite` |
+| Deleted entry | Moved to the KeePass recycle bin group |
+
+The sort order is a setting of each phone and not part of the vault.
+
+Fields and groups that the app does not show are kept as far as the library reads them.
+
+*Alternatives:* An own encrypted format, or SQLite with SQLCipher, would need its own review and could not be opened elsewhere.
+
+### D3: kotpass, behind an interface and proven first
+
+`:vault` hides kotpass behind a port of `:domain`, so it can be patched, forked or replaced. The first task group tests it on the Pixel 10a before anything is built on it: opening time, memory use, and exchange with KeePassXC. If it fails, D3 is revisited before continuing.
+
+New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iterations are tuned so that opening takes about one second on the Pixel 10a.
+
+### D4: The passphrase encrypts the file, the Keystore only stores access to it
+
+```
+ first time    passphrase --> hash --> opens auth.kdbx
+                               |
+                               +--> encrypted with a Keystore key, stored on the phone
+
+ afterwards    fingerprint or PIN --> Keystore key --> hash --> opens auth.kdbx
+```
+
+The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. The hash still opens the file, so it is treated as secret.
+
+A Keystore key cannot leave the phone. The passphrase is therefore the only way in on a new phone, and the app says so when the vault is created.
+
+### D5: One quick unlock method at a time
+
+The user picks fingerprint, PIN, or none. The passphrase always works.
+
+- **Fingerprint:** a Keystore key that requires strong biometric authentication for each use and becomes invalid when a new biometric is enrolled. The hardware enforces this.
+- **PIN:** at least 6 digits. The key that encrypts the hash is derived from the PIN and from a Keystore HMAC key, so guesses can only be made on this phone. The app counts failures persistently, and after 5 it deletes the stored hash and asks for the passphrase.
+
+The PIN is weaker, because the app and not the hardware enforces its limit. It exists for phones without a biometric sensor and for users who do not want biometrics.
+
+*Alternative:* PIN as a fallback for the fingerprint. This would lower the protection of everyone who uses the fingerprint to that of the PIN.
+
+### D6: Synchronise the whole file, conditionally
+
+The app keeps a local copy, the ETag of the last synchronised version, and a flag for unsent changes. It synchronises after unlocking, after each change, and on request.
+
+| Remote changed | Local changed | Action |
+|---|---|---|
+| no | no | Nothing |
+| no | yes | Upload with `If-Match` |
+| yes | no | Download, check that it opens, replace the local copy |
+| yes | yes | Download, merge, upload with `If-Match` |
+
+If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
+
+If the remote file is missing although it was synchronised before, the app asks instead of uploading or deleting anything.
+
+Local files are written to a temporary file, flushed, and renamed. The previous version is kept as a second copy.
+
+*Alternatives:* Uploading without a condition loses changes. One file per entry would reveal the number of entries and break compatibility.
+
+### D7: Merge by entry, in favour of keeping data
+
+Merging follows the KeePass approach and is a pure function in `:domain`:
+
+- Entries and groups are matched by UUID.
+- If both sides have an entry, the one modified later wins. The other becomes part of its history.
+- The folder of an entry is decided separately, by the time it was last moved.
+- A permanent deletion wins only if it is later than the last modification on the other side.
+- An entry that exists on one side only, without a deletion record, is kept.
+
+### D8: Scanning without Google Play Services
+
+CameraX delivers the frames and ZXing decodes them. Images are chosen with the system photo picker, which needs no storage permission. The Google export format is unofficial but stable in practice; Aegis publishes a schema for it.
+
+### D9: Network and data protection
+
+- HTTPS only, with the system's certificate checks.
+- The Nextcloud app password is encrypted with a Keystore key.
+- Android's own cloud backup and device transfer are disabled for the app's data.
+- No secret, code, account name or `otpauth` URI is ever logged.
+- Only one code is visible at a time, so someone looking over the user's shoulder sees no more than necessary.
+- No icons or links are looked up online, because that would reveal which providers the user has.
+
+### D10: Visual design from Claude Design
+
+The design is delivered as a handoff based on [Cloudsync](https://claude.ai/artifact/X3aFsDXLL1qTFopup2nsA4), as for the other Next apps. Until then the screens use the plain Cloudsync theme (Material 3, neutral greys, blue accent, light and dark, no wallpaper colours), so building does not wait for it.
+
+### D11: Screen brief for Claude Design
+
+Only the phone is designed now. A desktop version may follow, so the design should not rule out wide windows.
+
+| Surface | Elements and states |
+|---|---|
+| App icon | Launcher icon, themed icon |
+| First start | Create a vault, open one from Nextcloud, open one from a file |
+| Create vault | Passphrase twice, too short, not matching, advice on where to keep it, confirmation that it is stored elsewhere |
+| Quick unlock setup | Fingerprint, PIN, none; no fingerprint enrolled; PIN entry and repeat |
+| Unlock | Fingerprint prompt, PIN with remaining attempts, passphrase, wrong input, opening (about one second), why the passphrase is needed again |
+| Entry list | Favourites, folders, entries without code, one revealed code with countdown circle and copy action, about to expire, copied, empty vault, sync status |
+| Search | Input, results with their folder, no results |
+| Folder | Content in the chosen order, favourites marked but not moved, empty, create, rename, delete, move entries |
+| Sorting | Criterion and direction, separately for folders and entries |
+| Add entry | Choice of scan, image, manual, Google import |
+| Scan | Viewfinder, camera denied, not a usable code, unsupported type |
+| Manual entry | Provider, account, key, link, folder; advanced: algorithm, digits, period; invalid key |
+| Duplicate | Keep both or cancel |
+| Google import | Progress over several codes, review with selection, duplicates, unsupported entries, result |
+| Entry details | Edit, favourite, open link, show key and QR code after unlocking again, delete |
+| Recycle bin | List, restore, delete permanently, empty |
+| Nextcloud connection | Server address, waiting for the browser, errors, file location, existing vault found |
+| Sync | Up to date, running, changes waiting, offline, failed, signed out, remote file missing, passphrase changed elsewhere |
+| Settings | Quick unlock, auto-lock time, change passphrase, export a copy, Nextcloud account, version, licences |
+
+Points for the designer:
+
+- Only one code is visible at a time, together with its countdown circle. Revealing, copying and hiding must be easy to tell apart, and the list must not jump when a code appears.
+- A favourite appears twice: in the favourites area, with its folder, and at its regular place. Revealing its code in one place does not reveal it in the other.
+- "About to expire" must not depend on colour alone.
+- Codes need digits of equal width and visible grouping, such as `123 456`.
+
+### D12: Licence
+
+The project is licensed under GPL-3.0, like the other Next apps. The planned libraries use the MIT licence (kotpass) or Apache-2.0 (OkHttp, ZXing, AndroidX, Compose Multiplatform); both can be used in a GPL-3.0 project. The app lists all licences in its settings.
+
+### D13: Testing
+
+Tests come first and run on the JVM wherever possible. Code generation is checked against the test vectors of RFC 6238 and RFC 4226. The lock and sync state machines have a test for every pair of state and event. CI exchanges vault files with `keepassxc-cli` in both directions. Keystore, biometrics and camera are tested on the Pixel 10a.
+
+## Risks / Trade-offs
+
+- [kotpass is unmaintained or has a defect] → Interface (D3), early test on the phone, exchange tests with KeePassXC in CI. The MIT licence permits a fork.
+- [The user loses the passphrase and the phone] → Nothing can open the vault. Creating a vault requires confirming that the passphrase is stored elsewhere.
+- [Nextcloud's login needs a code from this app, and the phone is lost] → The app suggests keeping Nextcloud's recovery codes, and can export a copy of the vault.
+- [One leaked password database reveals this vault's passphrase] → The app cannot prevent it. It advises keeping the passphrase apart from other passwords. See Open Questions.
+- [Wrong clock on a device makes the merge pick the older change] → The losing version stays in the entry's history.
+- [Someone with access to the server puts back an old version of the file] → Not detected. Nextcloud's file versions and backups help to recover.
+- [The PIN is guessed] → Five attempts, tied to this phone's hardware (D5).
+- [Secrets stay in memory after locking] → References are dropped and arrays overwritten where the libraries allow it. The JVM gives no guarantee.
+- [Google changes its export format] → Unknown data is reported, not guessed.
+
+## Open Questions
+
+- **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
+  - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.
+  - *Typed by the key, no app code:* one part is remembered, the YubiKey types the rest over USB-C. The key needs only a touch for this, no PIN, so the remembered part is required.
+  - *Part of the vault's encryption:* the strongest link, but the vault then opens only with the key, and with kotpass every save needs it again, because the salt changes each time. This conflicts with using the app without the key, unless a way around it is found.
+  - *A PIN-protected YubiKey function that releases the passphrase:* needs its own code in the app, and other KeePass apps could not use it.
+  - *Not at all.*
+
+  The first two need nothing beyond the keyboard input that the `vault` spec already requires. The others would be a separate change.
+- **Final memory and iteration values** for Argon2id follow from the measurements in the first task group.
