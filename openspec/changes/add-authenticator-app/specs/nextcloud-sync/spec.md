@@ -111,6 +111,21 @@ When an entry was permanently deleted on one side and changed later on the other
 - **WHEN** phone A permanently deletes an entry that phone B has not changed since
 - **THEN** after synchronising it is gone on both
 
+### Requirement: Recycle bin does not beat a later change
+When an entry was moved to the recycle bin on one side, by itself or with its folder, and changed later on the other, the app SHALL take it out of the recycle bin. It is then in its folder from the side that changed it, or at the top level if that folder is in the recycle bin or no longer exists.
+
+#### Scenario: Recycled, then changed elsewhere
+- **WHEN** phone A moves an entry to the recycle bin at 10:00 and phone B edits it at 10:05, both offline
+- **THEN** after synchronising both show the edited entry in its folder, and it is not in the recycle bin
+
+#### Scenario: Changed, then recycled elsewhere
+- **WHEN** phone B edits an entry at 10:00 and phone A moves it to the recycle bin at 10:05, both offline
+- **THEN** after synchronising the entry is in the recycle bin on both, with the change from phone B
+
+#### Scenario: Folder recycled, entry changed elsewhere
+- **WHEN** phone A deletes the folder `Work` at 10:00 and phone B edits one of its two entries at 10:05, both offline
+- **THEN** after synchronising the edited entry is at the top level on both, and `Work` with the other entry stays in the recycle bin
+
 ### Requirement: Damaged or missing server file
 The app SHALL NOT replace the vault on the phone with a file it cannot open, and MUST ask the user when a previously synchronised file is missing on the server.
 
@@ -128,6 +143,19 @@ When the file on the server no longer opens with the known passphrase, the app S
 #### Scenario: New passphrase
 - **WHEN** the passphrase was changed on another device and the user enters the new one
 - **THEN** synchronisation continues, and the vault on this phone uses the new passphrase too
+
+### Requirement: Passphrase changed on this phone
+After the passphrase was changed on this phone, the app SHALL still be able to read and merge the server's file with the previous passphrase until the vault was uploaded with the new one. It MUST NOT ask for the previous passphrase or return to it.
+
+#### Scenario: Server file changed meanwhile
+- **GIVEN** the passphrase was changed on phone A while it was offline
+- **WHEN** phone B has uploaded a new entry with the previous passphrase, and phone A synchronises
+- **THEN** phone A merges without asking for a passphrase, and the file on the server contains the new entry and opens only with the new passphrase
+
+#### Scenario: App restarted before synchronising
+- **GIVEN** the passphrase was changed while offline, and no quick unlock is active
+- **WHEN** the app is restarted, unlocked with the new passphrase and synchronises with a changed file on the server
+- **THEN** it merges without asking for the previous passphrase
 
 ### Requirement: Synchronisation status
 The app SHALL show when it last synchronised successfully and whether changes are waiting, and name the reason when synchronisation fails.

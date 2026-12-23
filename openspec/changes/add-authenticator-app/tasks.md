@@ -77,7 +77,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 with th
 
 ## 10. Merging (`:domain`)
 
-- [ ] 10.1 Tests, then merging of entries, folders, moves and deletions (D7); verify every merge scenario of the `nextcloud-sync` spec
+- [ ] 10.1 Tests, then merging of entries, folders, moves, the recycle bin and deletions (D7); verify every merge scenario of the `nextcloud-sync` spec
 - [ ] 10.2 Add property tests with random changes on two copies; verify that no entry is lost without a deletion record, and that both sides end up with the same content
 - [ ] 10.3 Tests, then merging two vaults that were created independently; verify that all entries and folders of both exist afterwards
 
@@ -86,9 +86,10 @@ Later groups depend on the result. If a check fails, stop and revisit D3 with th
 - [ ] 11.1 Tests, then address checking and Login Flow v2, based on the NextRss or NextGallery code; verify the login scenarios with a mock server
 - [ ] 11.2 Tests, then reading the ETag, download, conditional upload and creating folders; verify the requests and the answers 401, 404, 412, 423 and 507 with a mock server
 - [ ] 11.3 Tests, then the sync state machine of D6; verify a test for every pair of state and event
-- [ ] 11.4 Store the app password encrypted with a Keystore key; verify with an instrumented test that it is not readable in the app's files
-- [ ] 11.5 Tests, then the screens for connecting, status, conflicts at first connection, changed passphrase and disconnecting; verify the matching scenarios
-- [ ] 11.6 Synchronise two devices, or a device and an emulator, with the user's Nextcloud, including offline changes on both (device); verify that all changes are on both afterwards
+- [ ] 11.4 Tests, then keeping the previous passphrase hash until the upload with the new passphrase succeeds (D6); verify the scenarios for a passphrase changed on this phone, and that the stored hash is unreadable without the new passphrase and deleted after the upload
+- [ ] 11.5 Store the app password encrypted with a Keystore key; verify with an instrumented test that it is not readable in the app's files
+- [ ] 11.6 Tests, then the screens for connecting, status, conflicts at first connection, changed passphrase and disconnecting; verify the matching scenarios
+- [ ] 11.7 Synchronise two devices, or a device and an emulator, with the user's Nextcloud, including offline changes on both (device); verify that all changes are on both afterwards
 
 ## 12. Apply the design
 
