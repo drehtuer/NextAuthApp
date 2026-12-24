@@ -87,7 +87,7 @@ class PhoneQuickUnlockKeysTest {
 
     @Test
     fun `a key that fails after the prompt is not available`() = runTest {
-        val provider = Cipher.getInstance("AES").provider
+        val provider = Cipher.getInstance("AES/GCM/NoPadding").provider
         val broken = object : Cipher(BrokenCipher(), provider, "broken") {}
         fingerprintKey.cipher = broken.apply { init(Cipher.ENCRYPT_MODE, aesKey()) }
         assertEquals(KeyResult.Failure(KeyFailure.NOT_AVAILABLE), keys.wrap(accessKey, fingerprint))
