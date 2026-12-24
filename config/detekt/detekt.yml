@@ -11,7 +11,14 @@ naming:
 
 style:
   MagicNumber:
-    excludes: ["**/test/**", "**/androidTest/**", "**/androidHostTest/**", "**/testFixtures/**", "**/*.kts"]
+    # The theme does nothing but give names to numbers.
+    excludes:
+      - "**/test/**"
+      - "**/androidTest/**"
+      - "**/androidHostTest/**"
+      - "**/testFixtures/**"
+      - "**/ui/theme/**"
+      - "**/*.kts"
   ReturnCount:
     # Guard clauses ("check, return early, carry on") are not what this rule is after.
     excludeGuardClauses: true
