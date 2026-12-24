@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NextAuth</string>
+    <string name="fingerprint_prompt_title">Confirm your fingerprint for NextAuth</string>
+    <string name="fingerprint_prompt_cancel">Cancel</string>
 </resources>
