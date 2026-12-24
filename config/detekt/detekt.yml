@@ -1,0 +1,35 @@
+# Overrides on top of detekt's default rule set (buildUponDefaultConfig = true in the root
+# build.gradle.kts).
+naming:
+  # @Composable functions are conventionally PascalCase (they read as a UI element, not a verb);
+  # .editorconfig gives ktlint the same exemption.
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]
+    # Test names are sentences. detekt's own list of test folders misses the Robolectric tests of :ui.
+    excludes: ["**/test/**", "**/androidTest/**", "**/androidHostTest/**"]
+
+style:
+  ReturnCount:
+    # Guard clauses ("check, return early, carry on") are not what this rule is after.
+    excludeGuardClauses: true
+
+# The `formatting` rule set *is* ktlint, bundled by detekt-formatting 1.23.8, an older ktlint than the
+# one the ktlint Gradle plugin (15.x) runs. Where the two disagree they disagree irreconcilably: code
+# `ktlintFormat` has just produced is then reported as wrongly indented or wrapped. So `ktlintCheck` is
+# the single authority on formatting, and detekt's duplicate copies of those rules are off. Everything
+# detekt contributes on its own (complexity, correctness, naming, its own MaxLineLength) stays on.
+formatting:
+  Indentation:
+    active: false
+  ParameterListWrapping:
+    active: false
+  ArgumentListWrapping:
+    active: false
+  Wrapping:
+    active: false
+  MaximumLineLength:
+    active: false
+  # The import order is ktlint's (lexicographic, java/javax/kotlin last, aliases at the end); detekt's
+  # older copy of the rule orders some imports differently.
+  ImportOrdering:
+    active: false

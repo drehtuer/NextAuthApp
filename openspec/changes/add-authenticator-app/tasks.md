@@ -6,7 +6,7 @@ Tests come first: they are written from the spec scenarios and seen failing befo
 
 - [x] 1.1 Add the devcontainer with the shared Android build image, following NextRss; verify that `devcontainer up` succeeds and the Android SDK 37 is available in it
 - [x] 1.2 Create the Gradle build with the modules of D1 and the version catalog, application ID `de.drehtuer.nextauth`; verify that `./gradlew assembleDebug` builds an APK and that the JVM target of `:ui` compiles
-- [ ] 1.3 Add the test stack, ktlint, detekt and JaCoCo; verify that one trivial test per module passes and a coverage report is written
+- [x] 1.3 Add the test stack, ktlint, detekt and JaCoCo; verify that one trivial test per module passes and a coverage report is written
 - [ ] 1.4 Add a check that `:domain`, `:vault` and `:nextcloud` have no Android dependency and that the modules depend on each other only as documented; verify that it fails for one violation of each kind
 - [ ] 1.5 Add the CI workflow with build, tests and checks; verify that it passes on a pull request
 - [ ] 1.6 Add the GPL-3.0 text as `LICENSE` and the licence notice in the README (D12); verify that the licence of every dependency is compatible with GPL-3.0
