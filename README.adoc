@@ -42,8 +42,8 @@ devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
 
 === Opening time
 
-How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb in
-the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
+How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb
+in the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
 
 [source,sh]
 ----
