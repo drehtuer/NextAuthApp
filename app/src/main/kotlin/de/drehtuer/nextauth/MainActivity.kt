@@ -8,11 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import de.drehtuer.nextauth.storage.pickedFile
 import de.drehtuer.nextauth.ui.App
 import de.drehtuer.nextauth.ui.Platform
-import de.drehtuer.nextauth.ui.navigation.canGoBack
 import kotlinx.coroutines.launch
 
 class MainActivity :
@@ -32,10 +30,27 @@ class MainActivity :
         enableEdgeToEdge()
         val app = objects.app
         setContent {
-            val shown by app.shown.collectAsState()
-            BackHandler(enabled = shown.screen.canGoBack, onBack = app::back)
+            // Read, so that this is done again for the next screen.
+            app.shown.collectAsState().value
+            BackHandler(enabled = app.canGoBack, onBack = app::back)
             App(app, platform = this)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        objects.autoLock.appReturned()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        objects.app.resumed()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // When the phone is turned, the activity stops as well, but the user is still there.
+        if (!isChangingConfigurations) objects.autoLock.appLeft()
     }
 
     // KeePass files have no type of their own that all apps know.

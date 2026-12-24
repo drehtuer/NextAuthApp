@@ -72,6 +72,18 @@ class VaultStoreTest {
     }
 
     @Test
+    fun `after deleting, a new vault does not wait for the previous copy to be restored`() = runTest {
+        store().save(first, hash)
+        files.previous = files.vault
+        files.vault = null
+        val store = VaultStore(codec, files, StandardTestDispatcher(testScheduler)) { false }
+        store.open(hash)
+        assertEquals(StoreResult.FAILED, store.save(second, newHash))
+        store.delete()
+        assertEquals(StoreResult.STORED, store.save(second, newHash))
+    }
+
+    @Test
     fun `without a readable file the vault is damaged`() = runTest {
         assertFails(DecodeProblem.DAMAGED)
     }

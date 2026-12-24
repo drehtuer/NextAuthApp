@@ -1,32 +1,20 @@
 package de.drehtuer.nextauth.domain.lock
 
-import de.drehtuer.nextauth.domain.sync.FakeSyncStore
-import de.drehtuer.nextauth.domain.sync.SyncRecords
 import de.drehtuer.nextauth.domain.vault.DecodeProblem
-import de.drehtuer.nextauth.domain.vault.DecodeResult
-import de.drehtuer.nextauth.domain.vault.FakeVaultCodec
-import de.drehtuer.nextauth.domain.vault.FakeVaultFiles
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.TEST_TIME
-import de.drehtuer.nextauth.domain.vault.VaultStore
 import de.drehtuer.nextauth.domain.vault.testVault
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
+/** Creating the first vault, or opening it from elsewhere. Unlocking is in [UnlockTest]. */
 class LockControllerTest {
-    private val codec = FakeVaultCodec()
-    private val files = FakeVaultFiles()
-    private val access = VaultAccess(FakeAccessStore(), FakeQuickUnlockKeys())
-    private val controller by lazy {
-        val store = VaultStore(codec, files, Dispatchers.Unconfined)
-        val opener = VaultOpener(store, access, SyncRecords(FakeSyncStore()))
-        LockController(store, opener, LockState.start(files.exists(), access.quickUnlock()), now = { TEST_TIME })
-    }
+    private val phone = FakePhone()
+    private val controller by lazy { phone.Process().lock }
     private val hash = PassphraseHash.of(PASSPHRASE)
 
     @Test
@@ -36,20 +24,20 @@ class LockControllerTest {
         val vault = controller.session.value?.vault?.value
         assertEquals(emptyList(), vault?.entries)
         assertEquals(TEST_TIME, vault?.topLevel?.created)
-        assertEquals(vault, assertOpens())
+        assertEquals(vault, phone.storedVault(PASSPHRASE))
     }
 
     @Test
     fun `opens a file from elsewhere and stores its content`() = runTest {
         val vault = testVault()
-        assertEquals(FirstVaultResult.Stored, controller.openFile(codec.encode(vault, hash), PASSPHRASE))
+        assertEquals(FirstVaultResult.Stored, controller.openFile(phone.codec.encode(vault, hash), PASSPHRASE))
         assertEquals(vault, controller.session.value?.vault?.value)
-        assertEquals(vault, assertOpens())
+        assertEquals(vault, phone.storedVault(PASSPHRASE))
     }
 
     @Test
     fun `does not use a file that cannot be opened`() = runTest {
-        val file = codec.encode(testVault(), hash)
+        val file = phone.codec.encode(testVault(), hash)
         val attempts = mapOf(
             DecodeProblem.WRONG_PASSPHRASE to (file to "another passphrase"),
             DecodeProblem.UNKNOWN_FORMAT to ("a letter".encodeToByteArray() to PASSPHRASE),
@@ -63,32 +51,30 @@ class LockControllerTest {
 
     @Test
     fun `without a stored vault there is no session`() = runTest {
-        files.failure = StoreResult.STORAGE_FULL
+        phone.files.failure = StoreResult.STORAGE_FULL
         assertEquals(FirstVaultResult.NotSaved(isStorageFull = true), controller.create(PASSPHRASE))
-        files.failure = StoreResult.FAILED
+        phone.files.failure = StoreResult.FAILED
         assertEquals(
             FirstVaultResult.NotSaved(isStorageFull = false),
-            controller.openFile(codec.encode(testVault(), hash), PASSPHRASE),
+            controller.openFile(phone.codec.encode(testVault(), hash), PASSPHRASE),
         )
         assertNoVault()
     }
 
     @Test
     fun `never replaces a vault`() = runTest {
-        val file = codec.encode(testVault(), hash)
-        files.vault = file
+        phone.store(testVault(), PASSPHRASE)
+        val file = checkNotNull(phone.files.vault)
         assertEquals(FirstVaultResult.NotSaved(isStorageFull = false), controller.create("another passphrase"))
         assertEquals(FirstVaultResult.NotSaved(isStorageFull = false), controller.openFile(file, PASSPHRASE))
-        assertContentEquals(file, files.vault)
+        assertContentEquals(file, phone.files.vault)
         assertNull(controller.session.value)
     }
-
-    private fun assertOpens() = (codec.decode(checkNotNull(files.vault), hash) as DecodeResult.Opened).vault
 
     private fun assertNoVault() {
         assertEquals(LockState.NoVault, controller.state.value)
         assertNull(controller.session.value)
-        assertNull(files.vault)
+        assertNull(phone.files.vault)
     }
 
     private companion object {

@@ -44,7 +44,7 @@ class SyncEngineTest {
     fun `the first synchronisation creates the folder and the file`() = runTest {
         remote.hasFolder = false
         val phone = device()
-        assertTrue(phone.engine.hasUnsentChanges())
+        assertTrue(phone.hasUnsentChanges())
         assertEquals(SyncOutcome.Done, phone.sync())
         assertEquals(listOf("download", "upload", "folders", "upload"), remote.requests)
         assertContentEquals(phone.files.vault, remote.file)
@@ -52,7 +52,7 @@ class SyncEngineTest {
         assertEquals(remote.etag, data.etag)
         assertEquals(FileDigest.of(checkNotNull(remote.file)), data.digest)
         assertEquals(TEST_TIME, data.lastSuccess)
-        assertFalse(phone.engine.hasUnsentChanges())
+        assertFalse(phone.hasUnsentChanges())
     }
 
     @Test
@@ -66,7 +66,7 @@ class SyncEngineTest {
     fun `a change on the phone is uploaded`() = runTest {
         val (phone) = twoDevices()
         phone.add("New")
-        assertTrue(phone.engine.hasUnsentChanges())
+        assertTrue(phone.hasUnsentChanges())
         assertEquals(SyncOutcome.Done, phone.sync())
         assertEquals(setOf("New"), onServer())
         assertEquals(listOf("download", "upload"), remote.requests)
@@ -82,7 +82,7 @@ class SyncEngineTest {
         assertEquals(setOf("New"), b.providers())
         assertContentEquals(remote.file, b.files.vault)
         assertEquals(listOf("download"), remote.requests)
-        assertFalse(b.engine.hasUnsentChanges())
+        assertFalse(b.hasUnsentChanges())
     }
 
     @Test
@@ -144,7 +144,7 @@ class SyncEngineTest {
         }
         assertEquals(SyncOutcome.Failed(SyncProblem.BUSY), a.sync())
         assertEquals(3, number)
-        assertTrue(a.engine.hasUnsentChanges())
+        assertTrue(a.hasUnsentChanges())
         remote.beforeRequest = {}
         assertEquals(SyncOutcome.Done, a.sync())
         assertEquals(setOf("From A"), onServer())
@@ -162,7 +162,7 @@ class SyncEngineTest {
         remote.beforeRequest = { name -> remote.problem = RemoteProblem.LOCKED.takeIf { name == "upload" } }
         phone.add("Another")
         assertEquals(SyncOutcome.Failed(SyncProblem.BUSY), phone.sync())
-        assertTrue(phone.engine.hasUnsentChanges())
+        assertTrue(phone.hasUnsentChanges())
     }
 
     @Test
@@ -186,7 +186,7 @@ class SyncEngineTest {
         remote.beforeRequest = { if (it == "upload") phone.add("Meanwhile") }
         assertEquals(SyncOutcome.Done, phone.sync())
         assertEquals(setOf("First"), onServer())
-        assertTrue(phone.engine.hasUnsentChanges())
+        assertTrue(phone.hasUnsentChanges())
         remote.beforeRequest = {}
         phone.sync()
         assertEquals(setOf("First", "Meanwhile"), onServer())
@@ -285,7 +285,7 @@ class SyncEngineTest {
             }
         }
         assertContentEquals(before, remote.file)
-        assertTrue(phone.engine.hasUnsentChanges())
+        assertTrue(phone.hasUnsentChanges())
     }
 
     @Test
@@ -306,7 +306,7 @@ class SyncEngineTest {
         phone.isSignedIn = true
         phone.syncStore.data = null
         assertEquals(SyncOutcome.SignedOut, phone.sync())
-        assertFalse(phone.engine.hasUnsentChanges())
+        assertFalse(phone.hasUnsentChanges())
         assertEquals(emptyList(), remote.requests)
     }
 
@@ -356,7 +356,7 @@ class SyncEngineTest {
         cycle.join()
         assertTrue(cycle.isCancelled)
         assertEquals(setOf("New"), onServer())
-        assertFalse(phone.engine.hasUnsentChanges())
+        assertFalse(phone.hasUnsentChanges())
 
         phone.add("Another")
         remote.requests.clear()

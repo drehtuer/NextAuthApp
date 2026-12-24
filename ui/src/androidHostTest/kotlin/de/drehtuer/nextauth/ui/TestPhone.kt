@@ -1,38 +1,38 @@
 package de.drehtuer.nextauth.ui
 
-import de.drehtuer.nextauth.domain.lock.FakeAccessStore
-import de.drehtuer.nextauth.domain.lock.FakeQuickUnlockKeys
-import de.drehtuer.nextauth.domain.lock.LockController
-import de.drehtuer.nextauth.domain.lock.LockState
-import de.drehtuer.nextauth.domain.lock.VaultAccess
-import de.drehtuer.nextauth.domain.lock.VaultOpener
-import de.drehtuer.nextauth.domain.sync.FakeSyncStore
-import de.drehtuer.nextauth.domain.sync.SyncRecords
-import de.drehtuer.nextauth.domain.vault.DecodeResult
-import de.drehtuer.nextauth.domain.vault.FakeVaultCodec
-import de.drehtuer.nextauth.domain.vault.FakeVaultFiles
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import de.drehtuer.nextauth.domain.lock.FakePhone
+import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
-import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
-import de.drehtuer.nextauth.domain.vault.VaultStore
 import de.drehtuer.nextauth.ui.common.PickedFile
+import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 const val PASSPHRASE = "correct horse battery"
 
 /** The app as on a phone, but with everything in memory and without waiting. */
-class TestPhone : Platform {
-    val codec = FakeVaultCodec()
-    val files = FakeVaultFiles()
-    private val access = VaultAccess(FakeAccessStore(), FakeQuickUnlockKeys())
-    private val store = VaultStore(codec, files, Dispatchers.Unconfined)
-    private val scope = CoroutineScope(Dispatchers.Unconfined)
-    val lock by lazy {
-        val opener = VaultOpener(store, access, SyncRecords(FakeSyncStore()))
-        LockController(store, opener, LockState.start(files.exists(), access.quickUnlock()), now = { TEST_TIME })
-    }
-    val app by lazy { AppModel(lock, scope) }
+class TestPhone(vault: Vault? = null) : Platform {
+    val storage = FakePhone().apply { if (vault != null) store(vault, PASSPHRASE) }
+    val files get() = storage.files
+
+    private var current: Pair<FakePhone.Process, AppModel>? = null
+    private val running
+        get() = current ?: storage.Process().let { process ->
+            val services = AppServices(process.lock, process.quickUnlock, process.serverCopy)
+            process to AppModel(services, CoroutineScope(Dispatchers.Unconfined))
+        }.also { current = it }
+
+    val lock get() = running.first.lock
+    val app get() = running.second
+    val quickUnlock get() = running.first.quickUnlock
 
     /** How often the user was asked to choose a file. */
     var picks = 0
@@ -41,18 +41,37 @@ class TestPhone : Platform {
 
     inline fun <reified T : ScreenModel> model(): T = app.shown.value.model as T
 
+    /** Ends the app, so that it starts again with what is stored. */
+    fun restart() {
+        current = null
+    }
+
+    /** Opens the vault, chooses the method of [input] for quick unlock, or none, and starts the app again. */
+    fun lockWith(input: QuickUnlockInput?) = runBlocking {
+        lock.unlock(PASSPHRASE)
+        assertNull(quickUnlock.choose(input))
+        restart()
+    }
+
     override fun pickVaultFile() {
         picks++
     }
 
     fun vaultFile(vault: Vault, passphrase: String = PASSPHRASE): PickedFile {
-        val content = codec.encode(vault, PassphraseHash.of(passphrase))
+        val content = storage.codec.encode(vault, PassphraseHash.of(passphrase))
         return PickedFile("backup.kdbx") { content }
     }
 
-    /** The vault on the phone, which has to open with [passphrase]. */
-    fun storedVault(passphrase: String = PASSPHRASE): Vault {
-        val result = codec.decode(checkNotNull(files.vault), PassphraseHash.of(passphrase))
-        return (result as DecodeResult.Opened).vault
-    }
+    fun storedVault(passphrase: String = PASSPHRASE): Vault = storage.storedVault(passphrase)
 }
+
+/** Shows the app of [phone] for the [test]. */
+@OptIn(ExperimentalTestApi::class)
+fun showApp(phone: TestPhone, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
+    setContent { App(phone.app, phone) }
+    test()
+}
+
+/** Clicks on [text] in the content of the screen. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.click(text: String) = onNodeWithText(text).performScrollTo().performClick()

@@ -9,7 +9,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
+import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupScreen
+import de.drehtuer.nextauth.ui.lock.UnlockModel
+import de.drehtuer.nextauth.ui.lock.UnlockScreen
 import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.navigation.canGoBack
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultScreen
@@ -26,6 +31,9 @@ fun App(app: AppModel, platform: Platform) {
             when (val model = shown.model) {
                 is CreateVaultModel -> CreateVaultScreen(model, app::back)
                 is OpenVaultModel -> OpenVaultScreen(model, app::back, platform::pickVaultFile)
+                is UnlockModel -> UnlockScreen(model)
+                is QuickUnlockSetupModel ->
+                    QuickUnlockSetupScreen(model, if (shown.screen.canGoBack) app::back else null)
                 else -> ScreenWithoutModel(shown.screen, app, platform)
             }
         }

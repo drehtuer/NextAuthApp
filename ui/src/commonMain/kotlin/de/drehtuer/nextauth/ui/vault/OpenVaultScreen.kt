@@ -14,9 +14,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import de.drehtuer.nextauth.ui.common.CheckboxLine
 import de.drehtuer.nextauth.ui.common.MainButton
-import de.drehtuer.nextauth.ui.common.PassphraseField
 import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import de.drehtuer.nextauth.ui.common.SecretField
 
 @Composable
 internal fun OpenVaultScreen(model: OpenVaultModel, onBack: () -> Unit, onOtherFile: () -> Unit) {
@@ -27,7 +27,13 @@ internal fun OpenVaultScreen(model: OpenVaultModel, onBack: () -> Unit, onOtherF
         LaunchedEffect(model) { focus.requestFocus() }
         Text(model.fileName)
         Text("The app makes its own copy. The file itself is not changed.")
-        PassphraseField("Passphrase", model.passphrase, isVisible, Modifier.focusRequester(focus), model::open)
+        SecretField(
+            "Passphrase",
+            model.passphrase,
+            Modifier.focusRequester(focus),
+            isVisible,
+            onEnter = model::open,
+        )
         CheckboxLine("Show the passphrase", isVisible) { isVisible = it }
         model.problem?.let { ProblemText(it.text) }
         MainButton("Open", model.isBusy, "Opening the vault", model::open)

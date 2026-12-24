@@ -16,15 +16,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import de.drehtuer.nextauth.domain.vault.testVault
-import de.drehtuer.nextauth.ui.App
 import de.drehtuer.nextauth.ui.PASSPHRASE
 import de.drehtuer.nextauth.ui.TestPhone
+import de.drehtuer.nextauth.ui.click
 import de.drehtuer.nextauth.ui.common.PickedFile
 import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
@@ -43,10 +43,7 @@ class FirstVaultScreensTest {
     private val letters =
         listOf(Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I, Key.J, Key.K, Key.L)
 
-    private fun onPhone(test: ComposeUiTest.() -> Unit) = runComposeUiTest {
-        setContent { App(phone.app, phone) }
-        test()
-    }
+    private fun onPhone(test: ComposeUiTest.() -> Unit) = showApp(phone, test)
 
     @Test
     fun `the first start offers three ways`() = onPhone {
@@ -159,9 +156,6 @@ class FirstVaultScreensTest {
         }
     }
 }
-
-@OptIn(ExperimentalTestApi::class)
-private fun ComposeUiTest.click(text: String) = onNodeWithText(text).performScrollTo().performClick()
 
 /** The text as it is drawn, which can differ from the entered one. */
 @OptIn(ExperimentalTestApi::class)
