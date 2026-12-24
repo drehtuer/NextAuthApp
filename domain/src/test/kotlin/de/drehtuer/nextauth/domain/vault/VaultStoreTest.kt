@@ -1,9 +1,12 @@
 package de.drehtuer.nextauth.domain.vault
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -107,33 +110,36 @@ class VaultStoreTest {
         assertEquals(DecodeResult.Opened(first), codec.decode(checkNotNull(files.previous), hash))
     }
 
+    /** With real threads, because calls on the single thread of the test scheduler can never overlap. */
     @Test
     fun `the key is never derived twice at the same time`() = runTest {
-        var running = 0
-        val counting = object : VaultCodec {
-            override fun decode(file: ByteArray, hash: PassphraseHash) = alone { codec.decode(file, hash) }
+        val running = AtomicInteger()
+        val overlap = CountDownLatch(1)
+        val waiting = object : VaultCodec {
+            override fun decode(file: ByteArray, hash: PassphraseHash) = wait { codec.decode(file, hash) }
 
-            override fun encode(vault: Vault, hash: PassphraseHash) = alone { codec.encode(vault, hash) }
+            override fun encode(vault: Vault, hash: PassphraseHash) = wait { codec.encode(vault, hash) }
 
-            private fun <T> alone(block: () -> T): T {
-                assertEquals(1, ++running)
-                return block().also { running-- }
+            /** Gives another call the time to start before this one ends. */
+            private fun <T> wait(block: () -> T): T {
+                if (running.incrementAndGet() > 1) overlap.countDown()
+                overlap.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
+                return block().also { running.decrementAndGet() }
             }
         }
-        val store = store(counting)
+        val store = VaultStore(waiting, files, Dispatchers.IO)
         store.save(first, hash)
-        val start = CompletableDeferred<Unit>()
-        val calls = List(4) { number ->
-            async {
-                start.await()
-                if (number % 2 == 0) store.open(hash) else store.save(second, hash)
-            }
-        }
-        start.complete(Unit)
-        calls.awaitAll()
+        List(4) { number ->
+            async { if (number % 2 == 0) store.open(hash) else store.save(second, hash) }
+        }.awaitAll()
+        assertEquals(1, overlap.count, "Two calls ran at the same time")
         assertEquals(DecodeResult.Opened(second), store.open(hash))
     }
 
     private suspend fun TestScope.assertFails(problem: DecodeProblem, hash: PassphraseHash = this@VaultStoreTest.hash) =
         assertEquals(DecodeResult.Failed(problem), store().open(hash))
+
+    private companion object {
+        const val WAIT_MILLIS = 50L
+    }
 }
