@@ -21,6 +21,20 @@ class VaultSessionTest {
     private val newHash = PassphraseHash.of("the new passphrase")
     private val vault = testVault()
 
+    private val records = object : PassphraseRecords {
+        var hashes = listOf(hash)
+        var fails = false
+
+        override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash): Boolean {
+            if (!fails) hashes = listOf(currentHash, newHash)
+            return !fails
+        }
+
+        override suspend fun keepOnly(hash: PassphraseHash) {
+            hashes = listOf(hash)
+        }
+    }
+
     /** How often the vault was encoded, and what happens during it. */
     private var saves = 0
     private var duringSave: () -> Unit = {}
@@ -33,7 +47,8 @@ class VaultSessionTest {
                 return codec.encode(vault, hash)
             }
         }
-        return VaultSession(vault, hash, VaultStore(observed, files, StandardTestDispatcher(testScheduler)))
+        val store = VaultStore(observed, files, StandardTestDispatcher(testScheduler))
+        return VaultSession(vault, hash, store, records)
     }
 
     @Test
@@ -150,6 +165,25 @@ class VaultSessionTest {
         assertEquals(session.vault.value, savedVault(newHash))
         session.change { it.withEntry("After") }
         assertTrue("After" in savedVault(newHash).providers())
+    }
+
+    @Test
+    fun `the stored data covers both passphrases while the vault is saved, and then only the right one`() = runTest {
+        duringSave = { assertEquals(listOf(hash, newHash), records.hashes) }
+        files.failure = StoreResult.FAILED
+        session().changePassphrase(hash, newHash)
+        assertEquals(listOf(hash), records.hashes)
+        files.failure = null
+        session().changePassphrase(hash, newHash)
+        assertEquals(listOf(newHash), records.hashes)
+    }
+
+    @Test
+    fun `the passphrase stays if the data for the new one cannot be stored`() = runTest {
+        records.fails = true
+        assertEquals(ChangeResult.FAILED, session().changePassphrase(hash, newHash))
+        assertEquals(0, saves)
+        assertEquals(listOf(hash), records.hashes)
     }
 
     @Test

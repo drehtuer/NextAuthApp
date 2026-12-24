@@ -4,6 +4,7 @@ import de.drehtuer.nextauth.domain.crypto.SecretBytes
 import de.drehtuer.nextauth.domain.crypto.decrypt
 import de.drehtuer.nextauth.domain.crypto.randomSecret
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.PassphraseRecords
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -31,7 +32,7 @@ sealed interface AccessResult {
  * Decides whether a fingerprint or PIN gives access to the vault, and keeps the data for this. A random access key
  * stands between them and the passphrase hash (design.md, D14). The app has a single instance.
  */
-class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockKeys) {
+class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockKeys) : PassphraseRecords {
     private val mutex = Mutex()
 
     /** The active method and what is left of it. */
@@ -77,6 +78,21 @@ class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockK
         } else {
             store.save(data.copy(secrets = listOf(secretFor(hash, accessKey)), failedAttempts = 0))
         }
+    }
+
+    override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash): Boolean = mutex.withLock {
+        val data = store.load()
+        val accessKey = data?.findAccessKey(currentHash)
+        // Without data for the current passphrase, quick unlock does not work for it, so there is nothing to keep.
+        accessKey == null ||
+            store.save(data.copy(secrets = listOf(secretFor(currentHash, accessKey), secretFor(newHash, accessKey))))
+    }
+
+    override suspend fun keepOnly(hash: PassphraseHash) = mutex.withLock {
+        val data = store.load()
+        // If saving fails, opening the vault the next time deletes the rest.
+        data?.findAccessKey(hash)?.let { store.save(data.copy(secrets = listOf(secretFor(hash, it)))) }
+        Unit
     }
 
     private suspend fun setUp(input: QuickUnlockInput, hash: PassphraseHash): KeyFailure? {
