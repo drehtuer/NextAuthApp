@@ -37,6 +37,7 @@ internal class EntryMerge(private val sides: List<MergeSide>, private val tree: 
                 { it.entry.moved },
                 { tree.recycledSince(folderOf(it)) == null },
                 { folderOf(it) },
+                { it.entry.previousFolder },
             ),
         )
         val folder = folderOf(latest)
@@ -55,7 +56,7 @@ internal class EntryMerge(private val sides: List<MergeSide>, private val tree: 
     /** The version that was changed or moved at the time [recycled] or later, on a side that had not recycled it. */
     private fun lastChangeOutsideRecycleBin(versions: List<Version>, recycled: Instant): Version? =
         versions.filter { !it.recycled && it.lastChange >= recycled }
-            .maxWithOrNull(compareBy({ it.lastChange }, { folderOf(it) }))
+            .maxWithOrNull(compareBy({ it.lastChange }, { folderOf(it) }, { it.entry.previousFolder }))
 
     private fun folderOf(version: Version): UUID = version.entry.folder.takeIf { it in tree } ?: tree.topLevel
 

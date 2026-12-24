@@ -57,9 +57,6 @@ class VaultMergeTest {
         return result
     }
 
-    private fun Vault.inAnyOrder() =
-        listOf(folders.toSet(), entries.toSet(), deletions.toSet(), recycleBin, folders.size, entries.size)
-
     @Test
     fun `without changes nothing changes`() {
         assertEquals(start, merged(start, start))
@@ -129,6 +126,7 @@ class VaultMergeTest {
         val b = start.move(entry.id, top.id, minute = 2)
         assertEquals(top.id, merged(a, b).entry(entry.id).folder)
         merged(a, start.move(entry.id, top.id, minute = 1))
+        merged(a, start.move(entry.id, top.id, minute = 0).move(entry.id, mail.id, minute = 1))
     }
 
     @Test
@@ -268,7 +266,7 @@ class VaultMergeTest {
         val a = before.moveFolder(work.id, play.id, minute = 1)
         val b = before.moveFolder(play.id, mail.id, minute = 2)
         val result = merged(a, b)
-        assertEquals(top.id, result.folder(work.id).parent)
+        assertEquals(listOf(top.id, at(1)), result.folder(work.id).run { listOf(parent, moved) })
         assertEquals(mail.id, result.folder(play.id).parent)
         merged(a, before.moveFolder(play.id, mail.id, minute = 1))
     }

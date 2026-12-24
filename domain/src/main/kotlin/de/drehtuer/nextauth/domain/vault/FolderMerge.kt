@@ -36,7 +36,7 @@ internal class FolderMerge(private val sides: List<MergeSide>, private val bin: 
     /** The place of every folder except the top level. The last move decides, unless that leads to a circle. */
     private fun findPlaces(): Map<UUID, Place> {
         val choices = (versions - topLevel).mapValues { (_, folders) ->
-            folders.map(::placeOf).sortedWith(compareByDescending<Place> { it.moved }.thenByDescending { it.parent })
+            folders.map(::placeOf).sortedWith(PLACE_ORDER.reversed())
         }
         val places = choices.mapValuesTo(mutableMapOf()) { (_, places) -> places.first() }
         val undone = mutableSetOf<UUID>()
@@ -45,9 +45,10 @@ internal class FolderMerge(private val sides: List<MergeSide>, private val bin: 
             val moves = circle.filter { it !in undone && choices.getValue(it).map(Place::parent).distinct().size > 1 }
             // A circle always contains a move that only one side has made, because both sides are trees.
             val oldest = moves.ifEmpty { circle }.minWith(compareBy({ places.getValue(it).moved }, { it }))
-            val place = places.getValue(oldest)
-            val atTopLevel = Place(topLevel, place.moved, place.previousFolder)
-            places[oldest] = if (moves.isEmpty()) atTopLevel else choices.getValue(oldest).last()
+            val undoneMove = places.getValue(oldest)
+            val before = if (moves.isEmpty()) topLevel else choices.getValue(oldest).last().parent
+            // It keeps the time of the undone move. An older time would let changes win that have already lost.
+            places[oldest] = Place(before, undoneMove.moved, undoneMove.previousFolder)
             undone += oldest
         }
     }
@@ -63,5 +64,9 @@ internal class FolderMerge(private val sides: List<MergeSide>, private val bin: 
             parent = places[parent]?.parent
         }
         path.takeIf { parent == start }
+    }
+
+    private companion object {
+        val PLACE_ORDER: Comparator<Place> = compareBy({ it.moved }, { it.parent }, { it.previousFolder })
     }
 }
