@@ -3,7 +3,7 @@
 # github.com/drehtuer/BuildContainers; the devcontainer uses android-emulator, the same layers plus the emulator).
 # A failure here is reproduced locally with the same Gradle command:
 #   devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check \
-#     coverageReports :ui:compileKotlinJvm :app:assembleDebug
+#     coverageReports :ui:compileKotlinJvm :app:assembleDebug :app:assembleDebugAndroidTest
 name: Build
 
 "on":
@@ -47,7 +47,7 @@ jobs:
       - name: Check, build and test with coverage
         run: >-
           ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check
-          coverageReports :ui:compileKotlinJvm :app:assembleDebug
+          coverageReports :ui:compileKotlinJvm :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: SonarCloud scan
         if: env.HAS_SONAR_TOKEN == 'true'
