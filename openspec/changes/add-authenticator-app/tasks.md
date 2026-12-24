@@ -31,7 +31,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 4. Vault (`:domain`, `:vault`)
 
-- [ ] 4.1 Define the entry and folder model and the vault port, with an in-memory fake; verify that a contract test passes against the fake
+- [x] 4.1 Define the entry and folder model and the vault port, with an in-memory fake; verify that a contract test passes against the fake
 - [ ] 4.2 Tests, then the KDBX implementation with the mapping of D2; verify that it passes the same contract test and the exchange tests of 2.1
 - [ ] 4.3 Tests, then creating and opening with the errors for a wrong passphrase, damaged file, unknown format and additional key; verify every scenario of the `vault` spec for these
 - [ ] 4.4 Tests, then safe saving with temporary file, rename and previous copy; verify with simulated failures at every step that a complete vault remains

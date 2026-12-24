@@ -5,10 +5,13 @@ naming:
   # .editorconfig gives ktlint the same exemption.
   FunctionNaming:
     ignoreAnnotated: ["Composable"]
-    # Test names are sentences. detekt's own list of test folders misses the Robolectric tests of :ui.
-    excludes: ["**/test/**", "**/androidTest/**", "**/androidHostTest/**"]
+    # Test names are sentences. detekt's own list of test folders misses the Robolectric tests of :ui and the test
+    # fixtures of :domain.
+    excludes: ["**/test/**", "**/androidTest/**", "**/androidHostTest/**", "**/testFixtures/**"]
 
 style:
+  MagicNumber:
+    excludes: ["**/test/**", "**/androidTest/**", "**/androidHostTest/**", "**/testFixtures/**", "**/*.kts"]
   ReturnCount:
     # Guard clauses ("check, return early, carry on") are not what this rule is after.
     excludeGuardClauses: true
