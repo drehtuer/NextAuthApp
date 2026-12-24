@@ -42,7 +42,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 ## 5. App lock (`:domain`, `:app`)
 
 - [x] 5.1 Tests, then the lock state machine with quick unlock, attempts and automatic lock; verify a test for every pair of state and event
-- [ ] 5.2 Tests, then the access key (D14), the stored PIN data and the persistent attempt counter (D5); verify that the count survives a restart and ending the app during a check, the fifth failure deletes the stored hash, and the same PIN works again after the passphrase
+- [x] 5.2 Tests, then the access key (D14), the stored PIN data and the persistent attempt counter (D5); verify that the count survives a restart and ending the app during a check, the fifth failure deletes the stored hash, and the same PIN works again after the passphrase
 - [ ] 5.3 Tests, then storing the access data when the passphrase changes; verify with simulated interruptions at every step that the passphrase that opens the vault also finds its data, and that quick unlock keeps working
 - [ ] 5.4 Implement the Keystore keys for fingerprint and PIN (D4, D5); verify with instrumented tests that wrong PINs fail and data from another key cannot be read
 - [ ] 5.5 Implement the biometric prompt; verify recognition, cancelling, no enrolled fingerprint, and a newly enrolled fingerprint (device)
