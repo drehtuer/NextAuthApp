@@ -67,7 +67,28 @@ Fields and groups that the app does not show are kept as far as the library read
 
 `:vault` hides kotpass behind a port of `:domain`, so it can be patched, forked or replaced. The first task group tests it on the Pixel 10a before anything is built on it: opening time, memory use, and exchange with KeePassXC. If it fails, D3 is revisited before continuing.
 
-New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iterations are tuned so that opening takes about one second on the Pixel 10a.
+What kotpass 0.13.0 loses when it reads and saves a file from KeePassXC 2.7.10 (task 2.3; a test compares the whole content):
+
+- Spaces and line breaks at the start and end of values that are not protected, for example of a note. A value of only spaces becomes empty. Protected values, such as `otp` and passwords, are not affected.
+- Auto-type associations without a keystroke sequence.
+
+Everything else in the file is kept: folders, history, recycle bin, deletion records, attachments, custom fields, icons, colours, tags, times, custom data and settings. By its source, kotpass also drops XML elements it does not know, which KeePassXC does not write. The app uses none of the lost data, so this is accepted.
+
+New files use KDBX 4.1 with Argon2id, 64 MiB of memory, 2 iterations and a parallelism of 2 (the default of kotpass). Opening then takes about one second on the Pixel 10a. Measured there with a debug build and an otherwise empty vault (task 2.4), median of three:
+
+| Memory | Iterations | Time to open |
+|---|---|---|
+| 64 MiB | 1 | 0.52 s |
+| **64 MiB** | **2** | **0.98 s** |
+| 64 MiB | 4 | 1.90 s |
+| 128 MiB | 1 | 1.14 s |
+| 128 MiB | 2 | 2.09 s |
+
+kotpass derives the key on the app's heap, which Android limits to 256 MiB on this phone. With 64 MiB, the heap held between 70 and 140 MiB, because the memory of the previous run is not always freed yet. With 128 MiB, it reached the limit. Therefore 64 MiB is the choice, although 128 MiB with 1 iteration takes about as long.
+
+This also limits the files the app can open. If a vault that another app saved needs more memory than the app can get, about 200 MiB on this phone, the app says so. The app checks the header against its checksum before it derives the key, because kotpass does so only afterwards: with a damaged number of iterations, opening would never end.
+
+A KDBX file does not say that it needs a key file or hardware key: it looks the same as one with a wrong passphrase. For a file that was not opened on this phone before, the message is therefore "Wrong passphrase, or the file also needs a key file or hardware key". A vault that was already opened here is known to need only the passphrase, so unlocking it says only that the passphrase is wrong.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
 
@@ -79,7 +100,7 @@ New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iteratio
  afterwards    fingerprint or PIN --> Keystore key --> hash --> opens auth.kdbx
 ```
 
-The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. A random access key sits between the Keystore and the hash (D14). kotpass 0.13.0 has no function that takes this hash, but according to its source, passing the 32 bytes as key file content without a passphrase gives the same key. The hash still opens the file, so it is treated as secret.
+The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. A random access key sits between the Keystore and the hash (D14). kotpass 0.13.0 has no function that takes this hash, but passing the 32 bytes as key file content without a passphrase gives the same key. Tests with files from kotpass and KeePassXC confirm this in both directions (task 2.2). kotpass overwrites the array it is given, so it gets a copy. The hash still opens the file, so it is treated as secret.
 
 A Keystore key cannot leave the phone. The passphrase is therefore the only way in on a new phone, and the app says so when the vault is created.
 
@@ -106,6 +127,23 @@ The app keeps a local copy, and the ETag and SHA-256 of the last synchronised ve
 | yes | yes | Download, merge, upload with `If-Match` |
 
 If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
+
+Tested with Nextcloud 35.0.4 and local storage, the official container image (task 2.5):
+
+| Request | Answer |
+|---|---|
+| `PUT` with `If-None-Match: *`, no file there | 201 |
+| `PUT` with `If-None-Match: *`, file exists | 412, file unchanged |
+| `PUT` with the current ETag in `If-Match` | 204 |
+| `PUT` with an outdated ETag in `If-Match` | 412, file unchanged |
+| `PUT` with `If-Match`, file was deleted | 412, no file created |
+| `PUT` into a folder that does not exist | 404 |
+| Two `PUT` at the same moment with the same current ETag | One 204, the other 412 or 423 |
+| `GET` with the current ETag in `If-None-Match` | 304 |
+| `MKCOL`, folder exists | 405 |
+
+- Every successful upload returned the new ETag, for new and for replaced files, in both `ETag` and `OC-ETag`.
+- For files on local storage, Nextcloud computes the ETag from the modification time in seconds, the size and the file's place on the disk, not from the content. Two uploads within the same second often had the same ETag, although their content differed. See Open Questions.
 
 If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version until an upload with the new passphrase succeeds, and then deletes it. It is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
 
@@ -148,6 +186,8 @@ The design is delivered as a handoff based on [Cloudsync](https://claude.ai/arti
 ### D11: Screen brief for Claude Design
 
 Only the phone is designed now. A desktop version may follow, so the design should not rule out wide windows.
+
+The complete handover for Claude Design, with every state, is `docs/design-handover.adoc`.
 
 | Surface | Elements and states |
 |---|---|
@@ -248,7 +288,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 
 ## Open Questions
 
-- **Does Nextcloud honour the conditions on uploads, and return the new ETag?** Unconfirmed. The source of sabre/dav, which Nextcloud uses, refuses an upload with 412 if `If-Match` or `If-None-Match: *` is not met. Nextcloud's documentation mentions neither header and promises `OC-ETag` only for created files. Task 2.5 answers it. Without an ETag the next cycle downloads the file once more; without the conditions D6 has to be revisited. Affects the section Nextcloud.
+- **How does the app avoid two versions of the vault with the same ETag?** Nextcloud can give a new version the ETag of the previous one if both were uploaded within the same second (see D6). If another device read the first of them in between, it does not notice the second and can overwrite it. Proposal: before an upload, the app waits until the version on the server is at least one second old, by the server's `Last-Modified` and `Date`. Then every version has its own ETag. To be decided before task 11.2.
 - **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
   - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.
   - *Typed by the key, no app code:* one part is remembered, the YubiKey types the rest over USB-C. The key needs only a touch for this, no PIN, so the remembered part is required.
@@ -257,4 +297,3 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
   - *Not at all.*
 
   The first two need nothing beyond the keyboard input that the `vault` spec already requires. The others would be a separate change.
-- **Final memory and iteration values** for Argon2id follow from the measurements in the first task group.

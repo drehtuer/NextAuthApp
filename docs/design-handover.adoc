@@ -1,0 +1,547 @@
+= Design handover
+
+This is the handover to Claude Design for the visual design of NextAuth. It contains everything that is needed; no other
+file of the repository has to be read. The result goes to `openspec/changes/add-authenticator-app/handoff/`, and its
+wording and values are then added to the specs. Once the screens are built, the specs are what counts, and this document
+is not kept up to date.
+
+== Where the project stands
+
+* *Built and tested:* codes, the encrypted vault, saving, changing the passphrase, locking, and quick unlock.
+* *Waiting for the design:* every screen, the wording and the app icon. The app shows only its name until then.
+* *Fixed:* what the app does, which screens there are and what leads from one to the other. If the design needs a change
+there, please propose it as a question instead of drawing it, because it changes the specs.
+* *Open, for the design to decide:* layout, wording, gestures and controls, and everything in
+<<_questions_for_the_design>>.
+
+== The app
+
+An authenticator for one person: it shows the six-digit codes that many websites ask for at login. All entries are in
+one encrypted KeePass file, the _vault_. The user can keep a copy of it on their own Nextcloud, which also brings it to
+other devices. The phone is a Google Pixel 10a (6.3 inches, 1080 × 2424, portrait).
+
+Most visits take a few seconds: unlock, find the entry, reveal and copy the code, go back to the browser. Everything
+else is rare, but some of it is serious, because a lost passphrase or key locks the user out of their accounts.
+
+What matters, in this order:
+
+. Getting from the closed app to the copied code fast, with many entries too.
+. Understanding what can be lost, at the few places where something can: creating a vault, removing it, deleting
+entries.
+. Knowing whether the copy on Nextcloud is up to date, without being bothered by it.
+. Adding an account without mistakes.
+
+Words that the app needs: the _passphrase_ opens the vault, everywhere, and nobody can recover it. The _PIN_ and the
+_fingerprint_ are shortcuts on this phone only, called _quick unlock_. The _key_ is the secret behind the codes of an
+entry.
+
+== What is given
+
+* *Platform:* Android 17 with Jetpack Compose and Material 3. English only.
+* *Design system:* https://claude.ai/artifact/X3aFsDXLL1qTFopup2nsA4[Cloudsync], shared with the other Next apps. Use
+its tokens for colours, type, shapes and spacing, with its fixed palette and no dynamic colour. The values are in
+<<_cloudsync_values>>. New tokens are proposed as additions and marked as new.
+* *Light and dark* for every screen, following the system.
+* *Accessibility:* text has a contrast of at least 4.5:1, icons and the edges of controls 3:1. Touch targets are at
+least 48 dp. Every screen works at a font size of 200 %. Colour is never the only sign. Every control that is only an
+icon needs a spoken label.
+* *Phone first:* only the phone is designed now. A desktop version may follow, so nothing should rule out wide windows.
+* *No logos of providers.* The app looks nothing up online, because that would reveal where the user has accounts.
+* *No screenshots:* the system blocks them and hides the app's preview in the app switcher. The fingerprint prompt
+belongs to Android and cannot be designed, except for its title and the label of its button.
+* *Animation* only where it explains something, and none that is needed to understand a state.
+
+== Screens and transitions
+
+[source,mermaid]
+----
+flowchart LR
+    FirstStart --> CreateVault
+    FirstStart --> OpenVault
+    FirstStart --> Connect
+    CreateVault --> QuickUnlockSetup
+    OpenVault --> QuickUnlockSetup
+    Connect --> QuickUnlockSetup
+    Unlock --> EntryList
+    Unlock -->|vault removed| FirstStart
+    QuickUnlockSetup --> EntryList["EntryList (home)"]
+    EntryList --> Scan
+    EntryList --> ManualEntry
+    EntryList --> GoogleImport
+    Scan --> ManualEntry
+    Scan --> GoogleImport
+    EntryList --> EntryDetails
+    EntryList --> RecycleBin
+    EntryList --> Settings
+    Settings --> QuickUnlockSetup
+    Settings --> ChangePassphrase
+    Settings --> Connect
+    Settings --> Licences
+----
+
+Every screen goes back to the one it was opened from. Back on FirstStart, Unlock and the top level of EntryList leaves
+the app. In a folder, back leads to the folder above. Questions and confirmations are dialogs of the current screen.
+
+Locking can happen on every screen after unlocking. It leads to Unlock and discards what was typed. Only a waiting login
+to Nextcloud continues after unlocking.
+
+Each state below needs a design, in light and dark. The IDs are for reference in the handoff.
+
+=== FirstStart
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| START-1 | No vault on the phone | What the app is, in a sentence, and three ways to begin: create a vault, open one from Nextcloud, open one from a file.
+| START-2 | After removing a vault | As START-1. If the server could not be reached, it advises revoking the app's access in Nextcloud.
+|===
+
+=== CreateVault
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| CREATE-1 | Empty | Passphrase and its repetition. It explains that nobody can recover the passphrase, and advises keeping it outside this phone and apart from the user's other passwords.
+| CREATE-2 | Filled | The passphrase can be shown. The user confirms that it is stored elsewhere; without this, no vault can be created.
+| CREATE-3 | Problems | Shorter than 12 characters; the two do not match; not confirmed.
+| CREATE-4 | Creating | Takes about one second.
+| CREATE-5 | Not saved | The storage is full, or saving failed.
+|===
+
+=== OpenVault
+
+Opens a KeePass file that the user has chosen on the phone.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| OPEN-1 | File chosen | Its name, and the passphrase.
+| OPEN-2 | Opening | Takes about one second, for files of other apps also several.
+| OPEN-3 | Wrong passphrase | The file does not say whether it also needs a key file or hardware key. The text is:
+"Wrong passphrase, or the file also needs a key file or hardware key".
+| OPEN-4 | File cannot be used | Damaged; not a KeePass file; needs more memory than the phone gives the app. Another file can be chosen.
+| OPEN-5 | Not saved | As CREATE-5.
+|===
+
+=== QuickUnlockSetup
+
+After the first vault was stored, and later from Settings. Exactly one of fingerprint, PIN or none is active.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| QUICK-1 | Choice | Fingerprint, PIN, none, with what each means. The PIN is weaker than the fingerprint. The passphrase always works.
+| QUICK-2 | Choice from Settings | As QUICK-1, with the active one marked.
+| QUICK-3 | No fingerprint | Not available, with the reason: none is set up on the phone, or the phone has no suitable sensor.
+| QUICK-4 | Choose a PIN | At least 6 digits, entered twice.
+| QUICK-5 | PIN problems | Too short, not only digits, the two do not match.
+| QUICK-6 | Not set up | The fingerprint was cancelled or not recognised, or the phone refused. The method from before stays active.
+|===
+
+=== Unlock
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| UNLOCK-1 | Fingerprint | Behind Android's prompt, which opens by itself.
+| UNLOCK-2 | Fingerprint cancelled or not recognised | Try again, or use the passphrase.
+| UNLOCK-3 | PIN | Entering the PIN, with the passphrase as the alternative.
+| UNLOCK-4 | Wrong PIN | How many of the 5 attempts are left, for example 4 and 1.
+| UNLOCK-5 | Passphrase | The only way if there is no quick unlock.
+| UNLOCK-6 | Passphrase needed again | With the reason: 5 wrong PINs, or a new fingerprint was added on the phone.
+| UNLOCK-7 | Wrong passphrase | Can be tried as often as needed.
+| UNLOCK-8 | Opening | After every kind of unlock, about one second.
+| UNLOCK-9 | Vault damaged | It cannot be opened. Leads to removing it.
+| UNLOCK-10 | Quick unlock not available | The phone cannot check the fingerprint or PIN now; the passphrase works.
+| UNLOCK-11 | Remove the vault: warning | It cannot be undone; copies on Nextcloud or elsewhere stay and still need their passphrase. And one of: this phone has changes that are not on Nextcloud, no Nextcloud is connected, everything is on Nextcloud.
+| UNLOCK-12 | Remove the vault: confirmation | A separate step after the warning.
+| UNLOCK-13 | Removing failed | The vault is still there, and the removal can be repeated.
+|===
+
+*Behaviour:*
+
+* Removing the vault needs no passphrase, because it is meant for a forgotten one. It has to be findable for someone in
+trouble, and hard to do by accident.
+* Passphrase fields, also on other screens, accept pasted text and a USB or Bluetooth keyboard. Enter confirms.
+
+=== EntryList
+
+The home screen: the favourites, the folders, then the entries. An entry has a provider and an account, for example
+"GitHub" and "alice@example.org". Tapping it reveals its code.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| LIST-1 | Top level | Three favourites, two of them in folders, which are named; four folders; eight entries. No code is visible.
+| LIST-2 | Code revealed | The code in groups, such as `123 456`, a circle that empties until it changes, and a way to copy it. Also with 7 and 8 digits.
+| LIST-3 | About to expire | 5 seconds or less are left. Visible without telling colours apart.
+| LIST-4 | Copied | Confirms the copy.
+| LIST-5 | Entry without a code | An entry from another KeePass app, for example with only a password, or with a kind of code that is not supported.
+| LIST-6 | Empty vault | Leads to adding the first entry.
+| LIST-7 | No favourites | There is no area for them.
+| LIST-8 | In a folder | Its folders and entries, and how the user gets back. Favourites are marked, but not moved.
+| LIST-9 | Empty folder | Entries can be moved here.
+| LIST-10 | Many entries | 60 entries, with long names of providers and accounts.
+| LIST-11 | Two entries of one provider | "Google" with two accounts; they are told apart at a glance.
+| LIST-12 | Sync status | One small sign for each state in <<_sync_status>>.
+| LIST-13 | Add an entry | Scan a code, read it from an image, type it in, or import from Google Authenticator.
+| LIST-14 | Image chosen | It contains no QR code, or one that is not usable. Otherwise it is handled as in Scan.
+| LIST-15 | Select several entries | To move or delete them.
+| LIST-16 | Not saved | A change could not be saved because the storage is full or saving failed. Nothing has changed.
+|===
+
+*Behaviour:*
+
+* Only one code is visible at a time. Revealing another, hiding it, or leaving the app hides the first. When the time is
+up, the next code appears by itself, with a full circle.
+* Most codes change every 30 seconds, some every 60. Each circle follows its own entry.
+* Revealing, copying and hiding are easy to tell apart, and the list does not jump when a code appears.
+* A favourite appears twice: at the top, sorted by provider and account, and at its regular place. Revealing it in one
+place does not reveal it in the other.
+* The app can be locked by hand from here.
+* A screen reader reads provider, account, code and remaining seconds once, and not the countdown.
+
+=== Search
+
+Part of EntryList. Searches provider, account and note in all folders while the user types.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| SEARCH-1 | Nothing typed yet |
+| SEARCH-2 | Results | Each with its folder. Codes can be revealed here.
+| SEARCH-3 | No results |
+|===
+
+=== Folders and sorting
+
+Dialogs or sheets of EntryList; please decide.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| FOLDER-1 | Create or rename | A name, which cannot be empty.
+| FOLDER-2 | Move | Choose a folder or the top level, for one or several entries. Folders can be inside folders.
+| FOLDER-3 | Delete a folder with content | Asks first. Its content goes to the recycle bin with it.
+| SORT-1 | Sort | Entries by provider, account or date added; folders by name or date created. Each ascending or descending, and independent of each other. It applies everywhere.
+|===
+
+=== Scan
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| SCAN-1 | Viewfinder | With image and typing as alternatives.
+| SCAN-2 | Camera not allowed | How to allow it, and the alternatives.
+| SCAN-3 | Not a usable code | For example a web address. Scanning goes on.
+| SCAN-4 | Not supported | A counter-based code. Nothing is added.
+| SCAN-5 | Already there | Names the existing entry with the same key. Add another one, or cancel. Also after an image or typing.
+| SCAN-6 | Added | Back in the list, with the code of the new entry revealed, because the website usually asks for it now.
+|===
+
+=== ManualEntry
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| MANUAL-1 | Empty | Provider, account, key, link and folder.
+| MANUAL-2 | Advanced settings open | Algorithm (SHA-1, SHA-256, SHA-512), 6 to 8 digits, 1 to 300 seconds. The defaults SHA-1, 6 and 30 are right for almost everyone.
+| MANUAL-3 | Problems | The key is empty or not valid; the link does not begin with `https://` or `http://`; the period is out of range.
+| MANUAL-4 | Discard? | After going back with something typed.
+|===
+
+Spaces and lower case in a key are fine: `jbsw y3dp ehpk 3pxp`.
+
+=== GoogleImport
+
+Google Authenticator shows its export as one or several QR codes, usually on another phone or as an image.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| IMPORT-1 | How it works | Where to find the export in Google Authenticator.
+| IMPORT-2 | Several codes | "2 of 3 read"; the order does not matter.
+| IMPORT-3 | A code twice, or of another export | Says so, and goes on.
+| IMPORT-4 | Review | All entries, selected. Single ones can be left out, and a folder chosen. Duplicates are marked.
+| IMPORT-5 | Not supported | Entries that cannot be imported, by name and with the reason.
+| IMPORT-6 | Result | How many were imported. Advises deleting the exported images.
+| IMPORT-7 | Discard? | After going back with codes read.
+|===
+
+=== EntryDetails
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| DETAILS-1 | Entry | Provider, account, link, note, folder, favourite, date added. Open the link, edit, delete.
+| DETAILS-2 | Entry without code or link | No action to open a link, and none to show a key.
+| DETAILS-3 | Edit | The key and the settings of the code cannot be changed.
+| DETAILS-4 | Problems | As in MANUAL-3, for the link.
+| DETAILS-5 | Unlock again | Before the key is shown, with fingerprint, PIN or passphrase. Wrong PINs count as in UNLOCK-4.
+| DETAILS-6 | Key and QR code | To add the entry to another device.
+| DETAILS-7 | Delete? | The entry goes to the recycle bin. This does not turn off two-factor login at the provider.
+| DETAILS-8 | Discard changes? |
+|===
+
+=== RecycleBin
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| BIN-1 | Entries and a folder with entries | Restore, or delete permanently.
+| BIN-2 | Empty |
+| BIN-3 | Delete permanently? | For one, and for all. It cannot be undone, and without the key the user may be locked out of the account.
+|===
+
+=== Connect
+
+Connects to the user's Nextcloud. The login happens in the phone's browser.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| CONNECT-1 | Server address |
+| CONNECT-2 | Checking the server |
+| CONNECT-3 | Problems | Not a Nextcloud server; only `https` is supported; the certificate is not trusted, with the reason; not reachable.
+| CONNECT-4 | Waiting for the browser | Check now, open the login page again, or cancel.
+| CONNECT-5 | Login expired | Start again.
+| CONNECT-6 | Location | `NextAuth/auth.kdbx`, or another path.
+| CONNECT-7 | Vault found, none on the phone | Open it, or choose another path.
+| CONNECT-8 | Vault found, one on the phone | Merge them, or choose another path. There is no way to replace the phone's vault.
+| CONNECT-9 | Passphrase of the server's vault | If the passphrases differ, the merged vault has the server's one from then on. The user has to understand this before merging.
+| CONNECT-10 | Wrong passphrase, or a file that cannot be used | As OPEN-3 and OPEN-4.
+| CONNECT-11 | Working | Opening, merging, uploading.
+| CONNECT-12 | Done | Server and account.
+| CONNECT-13 | Signing in again | The server no longer accepts the app. The vault and the path stay.
+|===
+
+=== Sync status
+
+A sign in EntryList and more detail in Settings; please decide on both.
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| SYNC-1 | Up to date | When it last synchronised.
+| SYNC-2 | Running | Nothing has to wait for it.
+| SYNC-3 | Changes waiting | They are not on the server yet.
+| SYNC-4 | Offline | With SYNC-3 if changes are waiting. This is normal, not an error.
+| SYNC-5 | Failed | The reason: certificate, server error, no space on the server, or the file on the server is damaged. The phone's vault is not affected.
+| SYNC-6 | Signed out | Leads to CONNECT-13.
+| SYNC-7 | File missing on the server | Asks whether to upload it again.
+| SYNC-8 | Passphrase changed on another device | Asks for the new one. Until then the phone's vault stays usable.
+| SYNC-9 | No Nextcloud connected | There is no backup. Said once in a while or in one place, but not as an alarm.
+|===
+
+=== Settings
+
+[cols="1,3,6"]
+|===
+| ID | State | What it shows
+
+| SETTINGS-1 | Overview, connected | Quick unlock; lock after leaving (immediately, 1 minute, 5 minutes); change the passphrase; export a copy; Nextcloud with server, account, status and "synchronise now"; version; licences.
+| SETTINGS-2 | Overview, not connected | Leads to Connect.
+| SETTINGS-3 | Export | Saved, or failed. The copy needs the same passphrase.
+| SETTINGS-4 | Disconnect? | The vault stays on the phone and on the server. With a warning if changes are waiting.
+| SETTINGS-5 | Disconnected offline | Advises revoking the access in Nextcloud.
+| PASS-1 | Change the passphrase | The current one, and the new one twice, with the rules of CREATE-1 to CREATE-5.
+| PASS-2 | The current one is wrong |
+| PASS-3 | Changed | Older copies still open with the old passphrase. Quick unlock keeps working.
+| LICENCE-1 | Licences | The app (GPL-3.0) and the libraries it uses.
+|===
+
+== App icon
+
+An adaptive icon with foreground, background and a monochrome version for themed icons. It belongs to the family of the
+other Next apps, with `#00639B` as the background, and does not use Nextcloud's logo. The current one is a placeholder.
+
+== Questions for the design
+
+The handoff should answer each of these, with a short reason:
+
+. How does a tap on an entry reveal the code, and what copies and hides it? How many taps does it take from the unlocked
+app to a copied code?
+. Where does the code appear, so that the list does not jump, also at a font size of 200 %?
+. How is "about to expire" shown without colour?
+. How are favourites, folders and entries told apart, and how does the user see that a favourite appears twice?
+. Where are adding, searching, sorting, locking and the sync status on EntryList?
+. How is the PIN entered: with Android's keyboard, or with keys in the app?
+. Where is "remove the vault" on Unlock?
+. How does CreateVault make the user take the warning about the passphrase seriously, without a wall of text?
+. How does CONNECT-9 explain which passphrase is valid afterwards?
+
+== Cloudsync values
+
+Checked against the Cloudsync artifact, which is what counts if it differs.
+
+[cols="3,2,2"]
+|===
+| Material role | Light | Dark
+
+| `primary` | `#00639B` | `#99CBFF`
+| `onPrimary` | `#FFFFFF` | `#003354`
+| `primaryContainer` | `#CFE5FF` | `#004A76`
+| `onPrimaryContainer` | `#001D33` | `#CFE5FF`
+| `secondary` | `#8A5100` | `#FFB870`
+| `onSecondary` | `#FFFFFF` | `#4A2800`
+| `secondaryContainer` | `#FFDCBE` | `#693C00`
+| `onSecondaryContainer` | `#2C1600` | `#FFDCBE`
+| `background`, `surface` | `#F8F8F8` | `#121212`
+| `onBackground`, `onSurface` | `#1B1B1B` | `#E6E6E6`
+| `surfaceContainer` | `#EDEDED` | `#1E1E1E`
+| `surfaceContainerHigh` | `#E4E4E4` | `#2A2A2A`
+| `surfaceVariant` | `#E2E2E2` | `#303030`
+| `onSurfaceVariant` | `#474747` | `#C6C6C6`
+| `outline` | `#767676` | `#929292`
+| `outlineVariant` | `#C6C6C6` | `#474747`
+| `inverseSurface` | `#303030` | `#E6E6E6`
+| `inverseOnSurface` | `#F1F1F1` | `#303030`
+| `inversePrimary` | `#99CBFF` | `#00639B`
+| `error` | `#A3161A` | `#FF8E84`
+| `onError` | `#FFFFFF` | `#690005`
+| `errorContainer` | `#FFDAD6` | `#93000A`
+| `onErrorContainer` | `#410002` | `#FFDAD6`
+| `sync-ok` | `#1E6E3C` | `#7FD99A`
+| `sync-ok-container` | `#C8EFD2` | `#0B3D1E`
+| `sync-offline` | `#5E5E5E` | `#ABABAB`
+| `sync-offline-container` | `#E4E4E4` | `#303030`
+|===
+
+* *Type:* Roboto, the system font: 36, 24 and 18 for titles, 16 and 14 for text and 12 for labels. Codes need digits of
+equal width.
+* *Shapes:* corners of 8 dp for fields, 12 dp for cards and banners, 28 dp for dialogs.
+* *Spacing:* a grid of 4 dp, with 16 dp at the sides of a screen.
+* *Icons:* Material Symbols Rounded, weight 400, 24 dp.
+
+== Wording so far
+
+These texts exist in the code or were decided by the user. All others are for the design to write. Short and plain, in
+sentence case, and without blaming the user.
+
+[cols="3,5"]
+|===
+| Text | Where
+
+| "Confirm your fingerprint for NextAuth", "Cancel" | Title and button of Android's fingerprint prompt
+| "Wrong passphrase, or the file also needs a key file or hardware key" | OPEN-3, decided
+|===
+
+== What the handoff contains
+
+* A `README.md` with the decisions, the answers to the questions above, tokens (existing and new), components with their
+sizes, all wording, and the spoken labels.
+* Mock-ups of every state above, in light and dark, and of EntryList, Unlock and CreateVault at a font size of 200 %.
+File names or captions use the IDs of the states.
+* The icons as Android vector drawables, white, 24 dp.
+* The app icon as Android vector drawables and as SVG.
+
+Icons have to be under a licence that is compatible with the GPL-3.0, such as Apache 2.0 for Material Symbols. The
+mock-ups use only made-up accounts and keys.
+
+*Before it is handed back, please check:*
+
+* Every ID in this document has a design in light and dark, or a note why it needs none.
+* Text has a contrast of at least 4.5:1, icons and edges 3:1.
+* Every touch target is at least 48 dp.
+* Every problem and every reason named in the tables has a wording.
+
+== Coverage
+
+Every requirement that has something to show, and the states that show it.
+
+[cols="2,4,4"]
+|===
+| Spec | Requirement | States
+
+.11+| app-lock
+| Locked by default | UNLOCK-1, UNLOCK-3, UNLOCK-5
+| Quick unlock choice | QUICK-1, QUICK-2, QUICK-3, QUICK-6
+| Passphrase always works | UNLOCK-2, UNLOCK-3, UNLOCK-5
+| Fingerprint unlock | UNLOCK-1, UNLOCK-2, UNLOCK-10
+| New fingerprint requires the passphrase | UNLOCK-6
+| PIN rules | QUICK-4, QUICK-5
+| Limited PIN attempts | UNLOCK-4, UNLOCK-6
+| Automatic lock | SETTINGS-1
+| Lock now | LIST-1
+| Hidden from screenshots | None, the system does it
+| Excluded from device backups | START-1
+
+.9+| entry-import
+| Scan a QR code | SCAN-1, SCAN-3, SCAN-6
+| Camera permission | SCAN-2
+| QR code from an image | LIST-13, LIST-14
+| Manual input | MANUAL-1, MANUAL-2, MANUAL-3, MANUAL-4
+| Import from Google Authenticator | IMPORT-1, IMPORT-2, IMPORT-3, IMPORT-7
+| Review before importing | IMPORT-4, IMPORT-6
+| Unsupported entries are reported | SCAN-4, IMPORT-5
+| Duplicates | SCAN-5, IMPORT-4
+| Saved before confirmation | LIST-16, SCAN-6
+
+.14+| entry-organisation
+| Folders | LIST-8, LIST-9, FOLDER-1
+| Move entries | LIST-15, FOLDER-2
+| Delete a folder | FOLDER-3
+| Sorting entries, sorting folders | SORT-1
+| Favourites | DETAILS-1, LIST-8
+| Favourites on top | LIST-1, LIST-7
+| Favourites keep their regular place | LIST-1, LIST-8
+| Search | SEARCH-1, SEARCH-2, SEARCH-3
+| Edit an entry | DETAILS-3, DETAILS-4, DETAILS-8
+| Link to the provider | DETAILS-1, DETAILS-2, DETAILS-4
+| No online lookups | LIST-1, without logos
+| Show the key | DETAILS-5, DETAILS-6
+| Recycle bin | DETAILS-7, BIN-1, BIN-2
+| Permanent deletion | BIN-3
+
+.13+| nextcloud-sync
+| Nextcloud is optional | SYNC-9, SETTINGS-2
+| Login in the browser | CONNECT-1 to CONNECT-4, CONNECT-12
+| Check after returning from the browser | CONNECT-4, CONNECT-5
+| Secure connection only | CONNECT-3, SYNC-5
+| Location of the vault | CONNECT-6
+| Existing vault on the server | CONNECT-7, CONNECT-8, CONNECT-10
+| Passphrase after merging at first connection | CONNECT-9, CONNECT-11
+| When the app synchronises | SYNC-2, SETTINGS-1
+| Changes made offline | SYNC-3, SYNC-4
+| Damaged or missing server file | SYNC-5, SYNC-7
+| Passphrase changed on another device | SYNC-8
+| Synchronisation status | LIST-12, SYNC-1 to SYNC-6, CONNECT-13
+| Disconnect | SETTINGS-4, SETTINGS-5
+
+.6+| otp-codes
+| Codes hidden until revealed | LIST-1, LIST-2
+| One revealed code at a time | LIST-2
+| Remaining time | LIST-2
+| Expiry warning | LIST-3
+| Copy a code | LIST-2, LIST-4
+| Accessible entries | LIST-2, and the spoken labels
+
+.9+| vault
+| Create a vault | CREATE-1 to CREATE-5
+| Passphrase storage reminder | CREATE-1, CREATE-2, CREATE-3
+| Open an existing vault | OPEN-1 to OPEN-5, CONNECT-7
+| Passphrase input from a keyboard | OPEN-1, UNLOCK-5
+| Entries without a code | LIST-5, DETAILS-2
+| No loss on failed save | LIST-16
+| Change the passphrase | PASS-1, PASS-2, PASS-3
+| Export a copy | SETTINGS-3
+| Remove the vault from this phone | UNLOCK-9, UNLOCK-11, UNLOCK-12, UNLOCK-13, START-2
+|===
+
+The other requirements have nothing of their own to show. These states come from the brief and not from a requirement:
+UNLOCK-7, UNLOCK-8, LIST-6, LIST-10, LIST-11 and LICENCE-1.

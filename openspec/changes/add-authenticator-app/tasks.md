@@ -7,44 +7,44 @@ Tests come first: they are written from the spec scenarios and seen failing befo
 - [x] 1.1 Add the devcontainer with the shared Android build image, following NextRss; verify that `devcontainer up` succeeds and the Android SDK 37 is available in it
 - [x] 1.2 Create the Gradle build with the modules of D1 and the version catalog, application ID `de.drehtuer.nextauth`; verify that `./gradlew assembleDebug` builds an APK and that the JVM target of `:ui` compiles
 - [x] 1.3 Add the test stack, ktlint, detekt and JaCoCo; verify that one trivial test per module passes and a coverage report is written
-- [ ] 1.4 Add a check that `:domain`, `:vault` and `:nextcloud` have no Android dependency and that the modules depend on each other only as documented; verify that it fails for one violation of each kind
-- [ ] 1.5 Add the CI workflow with build, tests and checks; verify that it passes on a pull request
-- [ ] 1.6 Add the GPL-3.0 text as `LICENSE` and the licence notice in the README (D12); verify that the licence of every dependency is compatible with GPL-3.0
-- [ ] 1.7 Write the README and the agent working rules; verify that the documented build commands run as written
+- [x] 1.4 Add a check that `:domain`, `:vault` and `:nextcloud` have no Android dependency and that the modules depend on each other only as documented; verify that it fails for one violation of each kind
+- [x] 1.5 Add the CI workflow with build, tests and checks; verify that it passes on a pull request
+- [x] 1.6 Add the GPL-3.0 text as `LICENSE` and the licence notice in the README (D12); verify that the licence of every dependency is compatible with GPL-3.0
+- [x] 1.7 Write the README and the agent working rules; verify that the documented build commands run as written
 
 ## 2. Prove the KeePass library and conditional uploads (D3, D6)
 
 Later groups depend on the result. If a check fails, stop and revisit D3 or D6 with the user.
 
-- [ ] 2.1 Test that a file written with kotpass opens in `keepassxc-cli` with the same groups, fields and code, and the other way round; verify that the tests pass in CI
-- [ ] 2.2 Test that opening with the stored 32-byte passphrase hash gives the same result as opening with the passphrase, passing it to kotpass as key file content (D4); verify with files from kotpass and KeePassXC
-- [ ] 2.3 Test which data is lost when kotpass reads and saves a file from KeePassXC with history, recycle bin, attachments and custom fields; verify that the findings are recorded in design.md
-- [ ] 2.4 Measure opening time and memory use with Argon2id at 64 MiB and more (device); verify that the chosen values, about one second, are recorded in design.md
-- [ ] 2.5 Test against a real Nextcloud server that uploads with an outdated `If-Match`, and with `If-None-Match: *` on an existing file, are refused with 412, and which ETag headers a successful upload returns; verify that the findings are recorded in design.md
+- [x] 2.1 Test that a file written with kotpass opens in `keepassxc-cli` with the same groups, fields and code, and the other way round; verify that the tests pass in CI
+- [x] 2.2 Test that opening with the stored 32-byte passphrase hash gives the same result as opening with the passphrase, passing it to kotpass as key file content (D4); verify with files from kotpass and KeePassXC
+- [x] 2.3 Test which data is lost when kotpass reads and saves a file from KeePassXC with history, recycle bin, attachments and custom fields; verify that the findings are recorded in design.md
+- [x] 2.4 Measure opening time and memory use with Argon2id at 64 MiB and more (device); verify that the chosen values, about one second, are recorded in design.md
+- [x] 2.5 Test against a real Nextcloud server that uploads with an outdated `If-Match`, and with `If-None-Match: *` on an existing file, are refused with 412, and which ETag headers a successful upload returns; verify that the findings are recorded in design.md
 
 ## 3. Codes and `otpauth` (`:domain`)
 
-- [ ] 3.1 Tests, then code generation; verify against all test vectors of RFC 6238 and RFC 4226
-- [ ] 3.2 Tests, then Base32 decoding that accepts spaces, lower case and missing padding; verify that invalid input is rejected
-- [ ] 3.3 Tests, then reading and writing `otpauth://totp/` URIs with defaults, special characters and unsupported types; verify that writing and reading again gives the same entry
-- [ ] 3.4 Tests, then remaining time and expiry warning per period; verify the period boundaries
+- [x] 3.1 Tests, then code generation; verify against all test vectors of RFC 6238 and RFC 4226
+- [x] 3.2 Tests, then Base32 decoding that accepts spaces, lower case and missing padding; verify that invalid input is rejected
+- [x] 3.3 Tests, then reading and writing `otpauth://totp/` URIs with defaults, special characters and unsupported types; verify that writing and reading again gives the same entry
+- [x] 3.4 Tests, then remaining time and expiry warning per period; verify the period boundaries
 
 ## 4. Vault (`:domain`, `:vault`)
 
-- [ ] 4.1 Define the entry and folder model and the vault port, with an in-memory fake; verify that a contract test passes against the fake
-- [ ] 4.2 Tests, then the KDBX implementation with the mapping of D2; verify that it passes the same contract test and the exchange tests of 2.1
-- [ ] 4.3 Tests, then creating and opening with the errors for a wrong passphrase, damaged file, unknown format and additional key; verify every scenario of the `vault` spec for these
-- [ ] 4.4 Tests, then safe saving with temporary file, rename and previous copy; verify with simulated failures at every step that a complete vault remains
-- [ ] 4.5 Tests, then changing the passphrase; verify that only the new one opens the file
-- [ ] 4.6 Tests, then `VaultSession` as the only owner of the open vault (D16); verify that concurrent changes are all kept, a failed save changes nothing, and locking does not cancel a running save
-- [ ] 4.7 Tests, then keeping entries without a supported code unchanged; verify that all their fields survive a save
+- [x] 4.1 Define the entry and folder model and the vault port, with an in-memory fake; verify that a contract test passes against the fake
+- [x] 4.2 Tests, then the KDBX implementation with the mapping of D2; verify that it passes the same contract test and the exchange tests of 2.1
+- [x] 4.3 Tests, then creating and opening with the errors for a wrong passphrase, damaged file, unknown format and additional key; verify every scenario of the `vault` spec for these
+- [x] 4.4 Tests, then safe saving with temporary file, rename and previous copy; verify with simulated failures at every step that a complete vault remains
+- [x] 4.5 Tests, then changing the passphrase; verify that only the new one opens the file
+- [x] 4.6 Tests, then `VaultSession` as the only owner of the open vault (D16); verify that concurrent changes are all kept, a failed save changes nothing, and locking does not cancel a running save
+- [x] 4.7 Tests, then keeping entries without a supported code unchanged; verify that all their fields survive a save
 
 ## 5. App lock (`:domain`, `:app`)
 
-- [ ] 5.1 Tests, then the lock state machine with quick unlock, attempts and automatic lock; verify a test for every pair of state and event
-- [ ] 5.2 Tests, then the access key (D14), the stored PIN data and the persistent attempt counter (D5); verify that the count survives a restart and ending the app during a check, the fifth failure deletes the stored hash, and the same PIN works again after the passphrase
-- [ ] 5.3 Tests, then storing the access data when the passphrase changes; verify with simulated interruptions at every step that the passphrase that opens the vault also finds its data, and that quick unlock keeps working
-- [ ] 5.4 Implement the Keystore keys for fingerprint and PIN (D4, D5); verify with instrumented tests that wrong PINs fail and data from another key cannot be read
+- [x] 5.1 Tests, then the lock state machine with quick unlock, attempts and automatic lock; verify a test for every pair of state and event
+- [x] 5.2 Tests, then the access key (D14), the stored PIN data and the persistent attempt counter (D5); verify that the count survives a restart and ending the app during a check, the fifth failure deletes the stored hash, and the same PIN works again after the passphrase
+- [x] 5.3 Tests, then storing the access data when the passphrase changes; verify with simulated interruptions at every step that the passphrase that opens the vault also finds its data, and that quick unlock keeps working
+- [x] 5.4 Implement the Keystore keys for fingerprint and PIN (D4, D5); verify with instrumented tests that wrong PINs fail and data from another key cannot be read
 - [ ] 5.5 Implement the biometric prompt; verify recognition, cancelling, no enrolled fingerprint, and a newly enrolled fingerprint (device)
 - [ ] 5.6 Block screenshots and the app switcher preview, and exclude the data from Android's backup; verify the merged manifest and the behaviour (device)
 - [ ] 5.7 Tests, then removing the vault from the phone (D19); verify the scenarios of the `vault` spec, with simulated interruptions at every step, and that no data and no Keystore key remains (device)
@@ -52,7 +52,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 ## 6. Design brief
 
 - [ ] 6.1 Hand the brief of D11 and the specs to Claude Design; verify that it covers every surface and state of D11
-- [ ] 6.2 Add the Cloudsync theme to `:ui` as the interim look (D10); verify that light and dark theme have the Cloudsync colour values
+- [x] 6.2 Add the Cloudsync theme to `:ui` as the interim look (D10); verify that light and dark theme have the Cloudsync colour values
 
 ## 7. First usable app: setup, unlock, code list
 

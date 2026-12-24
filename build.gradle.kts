@@ -7,9 +7,11 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
+    id("nextauth.module-rules") apply false
 }
 
-// Runs the unit tests of every module and writes their line and branch coverage as JaCoCo XML and HTML:
+// Runs the unit tests of every module and writes their line and branch coverage as JaCoCo XML and HTML.
+// SonarCloud reads the XML (sonar-project.properties):
 //   domain, vault, nextcloud: build/reports/jacoco/test/
 //   ui: build/reports/coverage/test/
 //   app: build/reports/coverage/test/debug/
@@ -28,6 +30,7 @@ tasks.register("coverageReports") {
 // ktlint checks the formatting of every module, detekt everything else in the Kotlin code. Android lint, for what only
 // knows the platform, is configured in :app and :ui.
 subprojects {
+    apply(plugin = "nextauth.module-rules")
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "io.gitlab.arturbosch.detekt")
 
@@ -36,6 +39,7 @@ subprojects {
         parallel = true
         // All source sets, also those of :ui, which has no src/main.
         source.setFrom("src")
-        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        // The second one adds to the first, which is the same in all repositories.
+        config.setFrom(rootProject.files("config/detekt/detekt.yml", "config/detekt/nextauth.yml"))
     }
 }

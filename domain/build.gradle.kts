@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    // What :vault, :ui and :app also need for their tests: fakes and the contract tests of the ports.
+    `java-test-fixtures`
     jacoco
 }
 
@@ -9,6 +11,10 @@ kotlin {
 
 dependencies {
     api(libs.kotlinx.coroutines.core)
+
+    testFixturesImplementation(platform(libs.junit5.bom))
+    testFixturesImplementation(libs.junit5.jupiter)
+    testFixturesImplementation(libs.kotlin.test)
 
     testImplementation(platform(libs.junit5.bom))
     testImplementation(libs.junit5.jupiter)

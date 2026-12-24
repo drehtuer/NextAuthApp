@@ -1,0 +1,101 @@
+# Runs the static checks, builds the app, runs the unit tests and sends the analysis with their coverage to SonarCloud.
+# It uses the same image as the devcontainer's toolchain (ghcr.io/drehtuer/android from
+# github.com/drehtuer/BuildContainers; the devcontainer uses android-emulator, the same layers plus the emulator).
+# A failure here is reproduced locally with the same Gradle command:
+#   devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check \
+#     coverageReports :ui:compileKotlinJvm :app:assembleDebug :app:assembleDebugAndroidTest
+name: Build
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:23843bf54f18182a15d13705202fea8c2ef17a320c250756833206da67493ebd
+    env:
+      # Only whether the token exists; the token itself goes to the scan step alone. Forks have no secrets.
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # SonarCloud needs the history to detect new code and to attribute issues.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # Robolectric downloads its Android runtime outside Gradle, and Maven Central rate-limits that download. Its
+      # cache is keyed on Java's user.home, which in the container is /home/builder, not $HOME.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/builder/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Check, build and test with coverage
+        run: >-
+          ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check
+          coverageReports :ui:compileKotlinJvm :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: SonarCloud scan
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            */build/reports/
+            */build/test-results/
+          retention-days: 7
+
+  # Exchanges vault files with KeePassXC. A job of its own, because installing KeePassXC needs root. It is reproduced
+  # locally with:
+  #   devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
+  exchange:
+    name: exchange
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:23843bf54f18182a15d13705202fea8c2ef17a320c250756833206da67493ebd
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install KeePassXC
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends keepassxc-minimal
+
+      - name: Exchange files with KeePassXC
+        run: ./gradlew :vault:exchangeTest
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exchange-reports
+          path: |
+            vault/build/reports/
+            vault/build/test-results/
+          retention-days: 7

@@ -1,0 +1,126 @@
+= NextAuthApp
+ifndef::env-github[]
+include::docs/.attributes-page.adoc[]
+endif::[]
+
+:build-url: https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml
+image:{build-url}/badge.svg[Build,link={build-url}]
+image:https://img.shields.io/github/license/drehtuer/NextAuthApp[License: GPL-3.0,link=LICENSE]
+
+____
+An authenticator app for Android that keeps its backup on your own Nextcloud.
+____
+
+NextAuth generates time-based one-time codes (TOTP). The accounts are kept in an encrypted KeePass file that other
+KeePass apps can open as well, and that can be synchronised with a Nextcloud server. No other server is contacted.
+
+The target device is a Google Pixel 10a on Android 17.
+
+NOTE: The app is being built and not usable yet. The plan and its progress are in
+link:openspec/changes/add-authenticator-app/tasks.md[the task list].
+
+== Building
+
+Builds run in the devcontainer, which uses the shared images of
+https://github.com/drehtuer/BuildContainers[BuildContainers]:
+
+[source,sh]
+----
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . ./gradlew coverageReports :app:assembleDebug
+----
+
+The second command runs all tests and builds `app/build/outputs/apk/debug/app-debug.apk`.
+Each module writes its coverage report below its `build/reports/`.
+
+The devcontainer adds KeePassXC to the image, for the tests that exchange vault files with it:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
+----
+
+=== Keystore tests
+
+The keys in the Android Keystore are tested on an emulator or phone that is connected by adb. This also leaves the app
+and its test app there:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :app:installDebug :app:installDebugAndroidTest
+devcontainer exec --workspace-folder . adb shell am instrument -w \
+  -e package de.drehtuer.nextauth.keystore \
+  de.drehtuer.nextauth.test/androidx.test.runner.AndroidJUnitRunner
+----
+
+The test of the fingerprint key is skipped on a device without a fingerprint, such as the emulator in the devcontainer.
+
+`FingerprintByHandTest` needs a phone with a fingerprint and a person. Its tests run one at a time, with the options
+`-e byHand true -e class de.drehtuer.nextauth.keystore.FingerprintByHandTest#<test>` in place of the package:
+
+[cols="1,2",options="header"]
+|===
+| Test
+| What to do
+
+| `recognised`
+| Confirm both prompts with the finger. For the first one, try a wrong finger before; the prompt has to stay open.
+
+| `cancelled`
+| Press "Cancel".
+
+| `beforeANewFingerprint`
+| Confirm the prompt. Then add another fingerprint in the phone's settings.
+
+| `afterANewFingerprint`
+| Confirm the prompt. The added fingerprint can be deleted afterwards.
+|===
+
+=== Opening time
+
+How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb
+in the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :app:installDebug :app:installDebugAndroidTest
+devcontainer exec --workspace-folder . adb shell am instrument -w \
+  -e class de.drehtuer.nextauth.VaultOpeningTimeTest \
+  de.drehtuer.nextauth.test/androidx.test.runner.AndroidJUnitRunner
+devcontainer exec --workspace-folder . adb logcat -d -s OpeningTime
+----
+
+=== Static checks
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check
+----
+
+* *ktlint* checks the formatting, with the style in `.editorconfig`; `./gradlew ktlintFormat` fixes what it can.
+* *detekt* checks the Kotlin code for complexity, likely bugs and naming, with the overrides in
+`config/detekt/detekt.yml`, which ansible-github manages, and
+`config/detekt/nextauth.yml` with what only this repository needs.
+* *Android lint* checks `:app` and `:ui` against the platform. Warnings fail the build like errors.
+* *checkModuleRules* checks that the modules depend only on what
+xref:docs/architecture.adoc#building-blocks[the architecture] allows. The rules are in `build-logic`, which has its own
+tests.
+
+CI runs these checks, the tests and the build on every pull request, and sends the analysis with the coverage to
+https://sonarcloud.io/project/overview?id=drehtuer_NextAuthApp[SonarCloud] (`sonar-project.properties`).
+
+== Documentation
+
+* xref:docs/architecture.adoc[Architecture]: modules, interfaces, state machines and stored data
+* link:SECURITY.md[Security policy]: how to report a vulnerability
+
+== Planning
+
+The design, specifications and tasks are kept with https://github.com/Fission-AI/OpenSpec[OpenSpec] in
+link:openspec/[openspec/].
+
+== License
+
+NextAuth is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See
+link:LICENSE[LICENSE].

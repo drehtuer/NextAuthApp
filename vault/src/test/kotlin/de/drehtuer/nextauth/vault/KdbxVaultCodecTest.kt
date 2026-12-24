@@ -1,0 +1,303 @@
+package de.drehtuer.nextauth.vault
+
+import app.keemobile.kotpass.constants.PredefinedIcon
+import app.keemobile.kotpass.cryptography.EncryptedValue
+import app.keemobile.kotpass.database.Credentials
+import app.keemobile.kotpass.database.KeePassDatabase
+import app.keemobile.kotpass.database.header.KdfParameters
+import app.keemobile.kotpass.database.modifiers.binaries
+import app.keemobile.kotpass.database.modifiers.modifyBinaries
+import app.keemobile.kotpass.database.modifiers.modifyMeta
+import app.keemobile.kotpass.database.modifiers.modifyParentGroup
+import app.keemobile.kotpass.models.BinaryData
+import app.keemobile.kotpass.models.BinaryReference
+import app.keemobile.kotpass.models.CustomIcon
+import app.keemobile.kotpass.models.Entry
+import app.keemobile.kotpass.models.EntryFields
+import app.keemobile.kotpass.models.EntryValue
+import app.keemobile.kotpass.models.Meta
+import app.keemobile.kotpass.models.TimeData
+import de.drehtuer.nextauth.domain.vault.DecodeProblem
+import de.drehtuer.nextauth.domain.vault.DecodeResult
+import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.RecycleBin
+import de.drehtuer.nextauth.domain.vault.TEST_TIME
+import de.drehtuer.nextauth.domain.vault.Vault
+import de.drehtuer.nextauth.domain.vault.VaultCodecContract
+import de.drehtuer.nextauth.domain.vault.testFolder
+import java.security.MessageDigest
+import java.util.UUID
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import okio.Buffer
+import okio.ByteString.Companion.toByteString
+import org.junit.jupiter.api.Test
+
+class KdbxVaultCodecTest : VaultCodecContract() {
+    override val codec = KdbxVaultCodec()
+
+    private val passphraseHash = PassphraseHash.of(PASSPHRASE)
+
+    @Test
+    fun `a new vault has the format of the design`() {
+        val database = save(emptyVault())
+        assertEquals("4.1", database.header.version.let { "${it.major}.${it.minor}" })
+        assertArgon2(database, memory = 64UL * MEBIBYTE, iterations = 2U)
+        assertTrue(database.content.meta.recycleBinEnabled)
+        assertEquals("NextAuth", database.content.meta.generator)
+    }
+
+    @Test
+    fun `an opened vault keeps its key derivation`() {
+        val file = encode(emptyDatabase().withArgon2(memory = MEBIBYTE, iterations = 3U))
+        assertArgon2(save(openFile(file)), memory = MEBIBYTE, iterations = 3U)
+    }
+
+    @Test
+    fun `a KDBX 3 file is saved in the format of new vaults`() {
+        val old = KeePassDatabase.Ver3x.create("Old", Meta(name = "Old name"), passphraseCredentials())
+            .modifyParentGroup { copy(entries = testDatabase().content.group.entries) }
+        val vault = openFile(encode(old))
+        assertEquals(listOf("Example"), vault.entries.map { it.content.provider })
+
+        val saved = save(vault)
+        assertArgon2(saved, memory = 64UL * MEBIBYTE, iterations = 2U)
+        assertEquals("Old name", saved.content.meta.name)
+    }
+
+    @Test
+    fun `only the changed field of an entry changes`() {
+        val file = encode(richDatabase())
+        val vault = openFile(file)
+        val entry = vault.entries.single()
+        val renamed = vault.copy(entries = listOf(entry.copy(content = entry.content.copy(provider = "Example Shop"))))
+
+        val before = decode(file).content.group.entries.single()
+        val after = save(renamed).content.group.entries.single()
+        assertEquals("Example Shop", after.fields.title?.content)
+        assertEquals(before.textsWithoutTitle(), after.textsWithoutTitle())
+        assertIs<EntryValue.Encrypted>(after.fields["PIN"])
+        assertEquals(before.withoutValues(), after.withoutValues())
+    }
+
+    @Test
+    fun `an entry takes its attachments and its icon into another vault`() {
+        val moved = openFile(encode(richDatabase())).entries.single()
+        val target = emptyVault()
+        val saved = save(target.copy(entries = listOf(moved.copy(folder = target.topLevel.id))))
+
+        val entry = saved.content.group.entries.single()
+        val attachments = entry.binaries.map { saved.binaries.getValue(it.hash).getContent().decodeToString() }
+        assertEquals(listOf("an attachment"), attachments)
+        val old = saved.binaries.getValue(entry.history.single().binaries.single().hash)
+        assertEquals("an old attachment", old.getContent().decodeToString())
+        assertContentEquals(ICON, saved.content.meta.customIcons.getValue(checkNotNull(entry.customIconUuid)).data)
+    }
+
+    @Test
+    fun `an entry and a folder with a new ID are saved under it`() {
+        val vault = openFile(encode(richDatabase()))
+        val folder = vault.topLevel.copy(id = UUID.randomUUID())
+        val entry = vault.entries.single().copy(id = UUID.randomUUID(), folder = folder.id)
+
+        val saved = save(vault.copy(folders = listOf(folder), entries = listOf(entry))).content.group
+        assertEquals(folder.id, saved.uuid)
+        assertEquals(entry.id, saved.entries.single().uuid)
+        assertEquals(entry.id, saved.entries.single().history.single().uuid)
+    }
+
+    @Test
+    fun `icons that no entry uses are kept`() {
+        val unused = UUID.randomUUID()
+        val database = emptyDatabase().modifyMeta {
+            copy(customIcons = mapOf(unused to CustomIcon(ICON, "Name", null)))
+        }
+        assertEquals(setOf(unused), save(openFile(encode(database))).content.meta.customIcons.keys)
+    }
+
+    @Test
+    fun `a missing icon is ignored`() {
+        val database = emptyDatabase().modifyParentGroup { copy(customIconUuid = UUID.randomUUID()) }
+        assertEquals(emptyMap(), save(openFile(encode(database))).content.meta.customIcons)
+    }
+
+    @Test
+    fun `a new recycle bin is set up like KeePass does it`() {
+        val vault = emptyVault()
+        val bin = testFolder("Recycle Bin", vault.topLevel.id)
+        val since = Instant.fromEpochSeconds(1_800_000_100)
+        val content = save(vault.copy(folders = vault.folders + bin, recycleBin = RecycleBin(bin.id, since))).content
+
+        assertEquals(bin.id, content.meta.recycleBinUuid)
+        assertEquals(since.epochSeconds, content.meta.recycleBinChanged?.epochSecond)
+        assertTrue(content.meta.recycleBinEnabled)
+        assertEquals(PredefinedIcon.TrashBin, content.group.groups.single().icon)
+    }
+
+    @Test
+    fun `a recycle bin that does not exist is ignored`() {
+        val database = emptyDatabase()
+        for (id in listOf(null, UUID(0, 0), UUID.randomUUID(), database.content.group.uuid)) {
+            assertNull(openFile(encode(database.modifyMeta { copy(recycleBinUuid = id) })).recycleBin)
+        }
+    }
+
+    @Test
+    fun `other tags stay next to the favourite mark`() {
+        val entry = Entry(UUID.randomUUID(), tags = listOf("one", "Favorite", "two"))
+        val vault = openFile(encode(emptyDatabase().modifyParentGroup { copy(entries = listOf(entry)) }))
+        assertTrue(vault.entries.single().content.favourite)
+        assertEquals(listOf("one", "Favorite", "two"), savedTags(vault, favourite = true))
+        assertEquals(listOf("one", "two"), savedTags(vault, favourite = false))
+    }
+
+    @Test
+    fun `missing times and fields get a default`() {
+        val noTimes = TimeData(null, null, null, null, null)
+        val entry = Entry(UUID.randomUUID(), times = noTimes, fields = EntryFields.of())
+        val empty = assertIs<KeePassDatabase.Ver4x>(emptyDatabase())
+        // Not with modifyParentGroup, which sets the times.
+        val group = empty.content.group.copy(times = noTimes, entries = listOf(entry))
+        val database = empty.copy(content = empty.content.copy(group = group))
+        val opened = openFile(encode(database))
+        assertEquals("", opened.entries.single().content.provider)
+        assertEquals(Instant.fromEpochSeconds(0), opened.entries.single().created)
+        assertEquals(Instant.fromEpochSeconds(0), opened.topLevel.moved)
+    }
+
+    @Test
+    fun `the text forms of opaque data contain nothing from the vault`() {
+        val vault = openFile(encode(richDatabase()))
+        val texts = listOf(vault.opaque, vault.topLevel.opaque, vault.entries.single().content.opaque).map { "$it" }
+        assertEquals(listOf("DatabaseData(hidden)", "FolderData(hidden)", "EntryData(hidden)"), texts)
+    }
+
+    /** The file does not say that it needs a key file, so the app cannot tell this from a wrong passphrase. */
+    @Test
+    fun `a file that needs a key file is not opened`() {
+        val credentials = Credentials.from(EncryptedValue.fromString(PASSPHRASE), "a key file".encodeToByteArray())
+        val database = KeePassDatabase.Ver4x.create("NextAuth", Meta(), credentials)
+        assertFails(DecodeProblem.WRONG_PASSPHRASE, encode(database), passphraseHash)
+    }
+
+    @Test
+    fun `a wrong passphrase of a KDBX 3 file is recognised`() {
+        val file = encode(KeePassDatabase.Ver3x.create("Old", Meta(), passphraseCredentials()))
+        // Without a checksum of the key, the result of decrypting is random, so that several have to be tried.
+        for (number in 1..200) {
+            assertFails(DecodeProblem.WRONG_PASSPHRASE, file, PassphraseHash.of("wrong $number"))
+        }
+    }
+
+    @Test
+    fun `files of other KeePass versions are recognised`() {
+        val file = encode(emptyDatabase())
+        val keePass1 = file.copyOf().also { it[4] = 0x65 }
+        val version5 = file.copyOf().also { it[10] = 5 }
+        val version2 = file.copyOf().also { it[10] = 2 }
+        for (other in listOf(keePass1, version5, version2)) assertFails(DecodeProblem.UNKNOWN_FORMAT, other)
+    }
+
+    @Test
+    fun `every damaged byte is noticed`() {
+        val file = encode(richDatabase().withArgon2(memory = MEBIBYTE, iterations = 1U))
+        val positions = (12 until file.size).filter { it < 300 || it % 97 == 0 }
+        for (position in positions) {
+            val damaged = file.copyOf().also { it[position] = (it[position] + 1).toByte() }
+            val result = codec.decode(damaged, passphraseHash)
+            assertIs<DecodeResult.Failed>(result, "byte $position")
+        }
+    }
+
+    @Test
+    fun `a file with the same ID twice is damaged`() {
+        val entry = testDatabase().content.group.entries.first()
+        val database = emptyDatabase().modifyParentGroup { copy(entries = listOf(entry, entry)) }
+        assertFails(DecodeProblem.DAMAGED, encode(database), passphraseHash)
+    }
+
+    @Test
+    fun `a file that needs too much memory is recognised`() {
+        val file = encode(emptyDatabase().withArgon2(memory = MEBIBYTE, iterations = 1U))
+        val memory = Runtime.getRuntime().maxMemory().toULong() * 2U
+        assertFails(DecodeProblem.TOO_MUCH_MEMORY, file.withMemory(memory), passphraseHash)
+    }
+
+    /** Replaces the memory in the header and corrects the checksum behind it. The key is derived before it is used. */
+    private fun ByteArray.withMemory(memory: ULong): ByteArray {
+        val buffer = Buffer().write(this)
+        val value = buffer.indexOf(byteArrayOf('M'.code.toByte(), 8, 0, 0, 0).toByteString()).toInt() + 5
+        val headerSize = buffer.indexOf(byteArrayOf(0, 4, 0, 0, 0, 13, 10, 13, 10).toByteString()).toInt() + 9
+        val changed = copyOf()
+        for (index in 0 until 8) changed[value + index] = (memory shr (8 * index)).toByte()
+        MessageDigest.getInstance("SHA-256").digest(changed.copyOf(headerSize)).copyInto(changed, headerSize)
+        return changed
+    }
+
+    private fun Entry.textsWithoutTitle() = fields.map { (name, value) -> name to value.content }.toMap() - "Title"
+
+    /** Without what contains protected values, which kotpass compares with their random salt. */
+    private fun Entry.withoutValues() = copy(fields = EntryFields.of(), history = emptyList())
+
+    private fun savedTags(vault: Vault, favourite: Boolean): List<String> {
+        val entry = vault.entries.single()
+        val changed = entry.copy(content = entry.content.copy(favourite = favourite))
+        return save(vault.copy(entries = listOf(changed))).content.group.entries.single().tags
+    }
+
+    private fun emptyVault() = Vault.empty(UUID.randomUUID(), TEST_TIME)
+
+    private fun openFile(file: ByteArray): Vault =
+        assertIs<DecodeResult.Opened>(codec.decode(file, passphraseHash)).vault
+
+    private fun save(vault: Vault) = assertIs<KeePassDatabase.Ver4x>(decode(codec.encode(vault, passphraseHash)))
+
+    private fun assertArgon2(database: KeePassDatabase.Ver4x, memory: ULong, iterations: ULong) {
+        val parameters = assertIs<KdfParameters.Argon2>(database.header.kdfParameters)
+        assertEquals(KdfParameters.Argon2.Variant.Argon2id, parameters.variant)
+        assertEquals(
+            listOf(memory, iterations, 2UL),
+            parameters.run {
+                listOf(memory, iterations, parallelism.toULong())
+            },
+        )
+    }
+
+    private fun KeePassDatabase.withArgon2(memory: ULong, iterations: ULong): KeePassDatabase {
+        val database = assertIs<KeePassDatabase.Ver4x>(this)
+        val parameters = assertIs<KdfParameters.Argon2>(database.header.kdfParameters)
+        return database.copy(
+            header = database.header.copy(kdfParameters = parameters.copy(memory = memory, iterations = iterations)),
+        )
+    }
+
+    /** One entry with data that the app does not show. */
+    private fun richDatabase(): KeePassDatabase {
+        val attachment = BinaryData.Uncompressed(false, "an attachment".encodeToByteArray())
+        val old = BinaryData.Uncompressed(true, "an old attachment".encodeToByteArray())
+        val icon = UUID.randomUUID()
+        val example = testDatabase().content.group.entries.first()
+        val entry = example.copy(
+            customIconUuid = icon,
+            foregroundColor = "#FF0000",
+            fields = example.fields + ("PIN" to secret("1234")) + ("Password" to secret("a made-up password")),
+            binaries = listOf(BinaryReference(attachment.hash, "file.txt")),
+            history = listOf(example.copy(binaries = listOf(BinaryReference(old.hash, "old.txt")))),
+        )
+        return emptyDatabase()
+            .modifyParentGroup { copy(entries = listOf(entry)) }
+            .modifyMeta { copy(customIcons = mapOf(icon to CustomIcon(ICON, "Name", null))) }
+            .modifyBinaries { mapOf(attachment.hash to attachment, old.hash to old) }
+    }
+
+    private fun secret(text: String) = EntryValue.Encrypted(EncryptedValue.fromString(text))
+
+    private companion object {
+        val ICON = byteArrayOf(1, 2, 3)
+        const val MEBIBYTE = 1024UL * 1024UL
+    }
+}

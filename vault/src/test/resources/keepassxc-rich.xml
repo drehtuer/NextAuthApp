@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Everything KeePassXC can store. Its values are made up; the key is the usual example key. -->
+<KeePassFile>
+<Meta>
+<Generator>KeePassXC</Generator><DatabaseName>Rich</DatabaseName><DatabaseDescription>A description</DatabaseDescription>
+<DefaultUserName>default</DefaultUserName><MaintenanceHistoryDays>100</MaintenanceHistoryDays><Color>#0000FF</Color>
+<MasterKeyChangeRec>200</MasterKeyChangeRec><MasterKeyChangeForce>300</MasterKeyChangeForce>
+<HistoryMaxItems>20</HistoryMaxItems><HistoryMaxSize>1000000</HistoryMaxSize>
+<RecycleBinEnabled>True</RecycleBinEnabled>
+<CustomIcons><Icon><UUID>AAAAAAAAAAAAAAAAAAAAmQ==</UUID><Data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</Data><Name>An icon</Name><LastModificationTime>2026-05-02T10:00:00Z</LastModificationTime></Icon></CustomIcons>
+<CustomData><Item><Key>meta-data</Key><Value>meta value</Value><LastModificationTime>2026-05-01T10:00:00Z</LastModificationTime></Item></CustomData>
+</Meta>
+<Root>
+<Group><UUID>AAAAAAAAAAAAAAAAAAAAAQ==</UUID><Name>NextAuth</Name><Times>
+<CreationTime>2026-01-05T10:00:00Z</CreationTime><LastModificationTime>2026-02-05T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-05T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-05T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-05T11:00:00Z</LocationChanged>
+</Times>
+<Entry><UUID>AAAAAAAAAAAAAAAAAAAAIA==</UUID><IconID>3</IconID><CustomIconUUID>AAAAAAAAAAAAAAAAAAAAmQ==</CustomIconUUID><ForegroundColor>#FF0000</ForegroundColor><BackgroundColor>#00FF00</BackgroundColor><OverrideURL>cmd://example</OverrideURL><Tags>Favorite;second tag</Tags><QualityCheck>False</QualityCheck><PreviousParentGroup>AAAAAAAAAAAAAAAAAAAAAg==</PreviousParentGroup>
+<Times>
+<CreationTime>2026-01-04T10:00:00Z</CreationTime><LastModificationTime>2026-02-04T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-04T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-04T10:00:00Z</ExpiryTime>
+<Expires>True</Expires><UsageCount>7</UsageCount><LocationChanged>2026-01-04T11:00:00Z</LocationChanged>
+</Times>
+<String><Key>Title</Key><Value>Rich</Value></String><String><Key>UserName</Key><Value>rich</Value></String><String><Key>Password</Key><Value ProtectInMemory="True">p &lt;&amp;&gt; ä</Value></String><String><Key>URL</Key><Value>https://example.org</Value></String><String><Key>Notes</Key><Value>  padded, then a tab	and an empty line
+
+end  </Value></String><String><Key>otp</Key><Value ProtectInMemory="True">otpauth://totp/Rich:rich?secret=JBSWY3DPEHPK3PXP&amp;issuer=Rich</Value></String><String><Key>Custom</Key><Value>plain custom value</Value></String><String><Key>Custom secret</Key><Value ProtectInMemory="True">protected custom value</Value></String><String><Key>Spaces</Key><Value>   </Value></String><String><Key>Padded secret</Key><Value ProtectInMemory="True">  padded  </Value></String><String><Key>Empty</Key><Value></Value></String>
+<CustomData><Item><Key>entry-data</Key><Value>entry value</Value><LastModificationTime>2026-05-01T10:00:00Z</LastModificationTime></Item></CustomData><AutoType><Enabled>False</Enabled><DataTransferObfuscation>1</DataTransferObfuscation><DefaultSequence>{USERNAME}{ENTER}</DefaultSequence><Association><Window>A window</Window><KeystrokeSequence>{PASSWORD}</KeystrokeSequence></Association><Association><Window>Without sequence</Window><KeystrokeSequence></KeystrokeSequence></Association></AutoType><History><Entry><UUID>AAAAAAAAAAAAAAAAAAAAIA==</UUID><IconID>3</IconID>
+<Times>
+<CreationTime>2026-01-02T10:00:00Z</CreationTime><LastModificationTime>2026-02-02T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-02T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-02T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-02T11:00:00Z</LocationChanged>
+</Times>
+<String><Key>Title</Key><Value>Old name</Value></String><String><Key>UserName</Key><Value>rich</Value></String><String><Key>otp</Key><Value ProtectInMemory="True">otpauth://totp/Old:rich?secret=JBSWY3DPEHPK3PXP</Value></String>
+</Entry><Entry><UUID>AAAAAAAAAAAAAAAAAAAAIA==</UUID><IconID>3</IconID>
+<Times>
+<CreationTime>2026-01-03T10:00:00Z</CreationTime><LastModificationTime>2026-02-03T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-03T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-03T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-03T11:00:00Z</LocationChanged>
+</Times>
+<String><Key>Title</Key><Value>Newer name</Value></String><String><Key>UserName</Key><Value>rich</Value></String>
+</Entry></History></Entry>
+<Entry><UUID>AAAAAAAAAAAAAAAAAAAAIQ==</UUID><IconID>3</IconID>
+<Times>
+<CreationTime>2026-01-01T10:00:00Z</CreationTime><LastModificationTime>2026-02-01T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-01T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-01T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-01T11:00:00Z</LocationChanged>
+</Times>
+<String><Key>Title</Key><Value>To recycle</Value></String>
+</Entry>
+<Entry><UUID>AAAAAAAAAAAAAAAAAAAAIg==</UUID><IconID>3</IconID>
+<Times>
+<CreationTime>2026-01-01T10:00:00Z</CreationTime><LastModificationTime>2026-02-01T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-01T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-01T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-01T11:00:00Z</LocationChanged>
+</Times>
+<String><Key>Title</Key><Value>To delete</Value></String>
+</Entry>
+<Group><UUID>AAAAAAAAAAAAAAAAAAAAAg==</UUID><Name>Folder</Name><Notes>Notes of a folder</Notes><IconID>5</IconID><CustomIconUUID>AAAAAAAAAAAAAAAAAAAAmQ==</CustomIconUUID><Times>
+<CreationTime>2026-01-06T10:00:00Z</CreationTime><LastModificationTime>2026-02-06T10:00:00Z</LastModificationTime>
+<LastAccessTime>2026-03-06T10:00:00Z</LastAccessTime><ExpiryTime>2027-04-06T10:00:00Z</ExpiryTime>
+<Expires>False</Expires><UsageCount>0</UsageCount><LocationChanged>2026-01-06T11:00:00Z</LocationChanged>
+</Times>
+<IsExpanded>False</IsExpanded><DefaultAutoTypeSequence>{TITLE}</DefaultAutoTypeSequence><EnableAutoType>false</EnableAutoType><EnableSearching>true</EnableSearching>
+<Tags>group tag</Tags><PreviousParentGroup>AAAAAAAAAAAAAAAAAAAAAQ==</PreviousParentGroup><CustomData><Item><Key>group-data</Key><Value>group value</Value><LastModificationTime>2026-05-01T10:00:00Z</LastModificationTime></Item></CustomData>
+</Group>
+</Group>
+<DeletedObjects><DeletedObject><UUID>AAAAAAAAAAAAAAAAAAAAMA==</UUID><DeletionTime>2026-06-01T10:00:00Z</DeletionTime></DeletedObject></DeletedObjects>
+</Root>
+</KeePassFile>
