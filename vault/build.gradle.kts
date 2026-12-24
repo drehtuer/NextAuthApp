@@ -14,6 +14,7 @@ dependencies {
     // Types of kotpass's API, which it declares only for the runtime.
     implementation(libs.okio)
 
+    testImplementation(testFixtures(project(":domain")))
     testImplementation(platform(libs.junit5.bom))
     testImplementation(libs.junit5.jupiter)
     testImplementation(libs.kotlin.test)
