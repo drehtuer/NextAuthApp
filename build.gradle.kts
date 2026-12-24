@@ -10,7 +10,8 @@ plugins {
     id("nextauth.module-rules") apply false
 }
 
-// Runs the unit tests of every module and writes their line and branch coverage as JaCoCo XML and HTML:
+// Runs the unit tests of every module and writes their line and branch coverage as JaCoCo XML and HTML.
+// SonarCloud reads the XML (sonar-project.properties):
 //   domain, vault, nextcloud: build/reports/jacoco/test/
 //   ui: build/reports/coverage/test/
 //   app: build/reports/coverage/test/debug/
