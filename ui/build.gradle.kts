@@ -47,6 +47,7 @@ kotlin {
             implementation(libs.compose.material3)
         }
         getByName("androidHostTest").dependencies {
+            implementation(project.dependencies.testFixtures(project(":domain")))
             implementation(libs.junit4)
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

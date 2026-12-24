@@ -23,7 +23,6 @@ import de.drehtuer.nextauth.ui.navigation.Screen.Scan
 import de.drehtuer.nextauth.ui.navigation.Screen.Settings
 import de.drehtuer.nextauth.ui.navigation.Screen.Unlock
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -126,16 +125,5 @@ class ScreenTest {
         assertEquals(Unlock(), Screen.start(hasVault = true))
         assertEquals(Unlock(loginWaits = true), Screen.start(hasVault = true, loginWaits = true))
         assertEquals(firstConnect, Screen.start(hasVault = false, loginWaits = true))
-    }
-
-    @Test
-    fun `the navigator follows the events`() {
-        val navigator = Navigator(FirstStart)
-        navigator.dispatch(Open(CreateVault))
-        navigator.dispatch(Unlocked(true))
-        assertEquals(CreateVault, navigator.screen.value)
-        navigator.dispatch(VaultStored)
-        assertEquals(firstSetup, navigator.screen.value)
-        assertFalse(navigator.screen.value.canGoBack)
     }
 }

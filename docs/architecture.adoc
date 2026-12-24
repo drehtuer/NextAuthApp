@@ -141,6 +141,10 @@ stateDiagram-v2
 ----
 
 * Events that are not drawn for a state are ignored.
+* `LockController` runs the state machine and owns the <<vault-session,session>>. Screens and synchronisation
+follow both.
+* The first vault, new or from a file, is stored before the state changes. A chosen file is written anew instead of
+copied, so that `auth.kdbx` is always KDBX 4.1. `LockController` never replaces a vault that is already there.
 * `Locked` carries the active quick unlock method, the remaining PIN attempts, and why the passphrase is needed if quick
 unlock is not possible (too many attempts, new biometric).
 * A PIN or fingerprint is accepted when it releases the access key, before the vault is opened. A wrong PIN is therefore
@@ -400,6 +404,10 @@ screen. Back leads from a folder to the one above it.
 `QuickUnlockSetup` at the first start, because the user has to choose first.
 * Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for one action are dialogs
 of the current screen.
+* `AppModel` in `:ui` holds the current screen together with the model of this screen, which contains what the user has
+entered. Leaving a screen discards its model. Both belong to the process: turning the phone keeps the input, and nothing
+of it is written to the storage, not even by Android.
+* While a vault is created or opened, the user cannot leave the screen, because the result decides on the next one.
 * Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login
 leads through the browser. A picked image is handled in `EntryList`.
 
