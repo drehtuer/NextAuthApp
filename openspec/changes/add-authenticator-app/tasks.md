@@ -37,7 +37,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 4.4 Tests, then safe saving with temporary file, rename and previous copy; verify with simulated failures at every step that a complete vault remains
 - [x] 4.5 Tests, then changing the passphrase; verify that only the new one opens the file
 - [x] 4.6 Tests, then `VaultSession` as the only owner of the open vault (D16); verify that concurrent changes are all kept, a failed save changes nothing, and locking does not cancel a running save
-- [ ] 4.7 Tests, then keeping entries without a supported code unchanged; verify that all their fields survive a save
+- [x] 4.7 Tests, then keeping entries without a supported code unchanged; verify that all their fields survive a save
 
 ## 5. App lock (`:domain`, `:app`)
 
