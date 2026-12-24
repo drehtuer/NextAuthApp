@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +40,7 @@ internal fun EntryRow(
     isCopied: Boolean,
     onToggle: () -> Unit,
     onCopy: () -> Unit,
+    onDetails: () -> Unit,
 ) {
     val hasCode = content.parameters != null
     val action = if (code == null) "Show the code" else "Hide the code"
@@ -66,6 +68,10 @@ internal fun EntryRow(
                 )
             }
         }
+        TextButton(
+            onDetails,
+            Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Details of ${content.name}" },
+        ) { Text("⋮", Modifier.clearAndSetSemantics {}) }
     }
 }
 

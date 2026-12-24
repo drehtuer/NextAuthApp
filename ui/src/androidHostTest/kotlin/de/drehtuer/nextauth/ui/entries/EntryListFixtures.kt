@@ -3,7 +3,7 @@ package de.drehtuer.nextauth.ui.entries
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasContentDescription
 import de.drehtuer.nextauth.domain.otp.OtpKey
 import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.Vault
@@ -33,7 +33,8 @@ internal fun phoneWithEntries(): TestPhone {
 }
 
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.entryNamed(name: String) = onNodeWithContentDescription(name, substring = true)
+internal fun ComposeUiTest.entryNamed(name: String) =
+    onNode(hasContentDescription(name, substring = true) and !hasContentDescription("Details", substring = true))
 
 /** What a screen reader says for the entry. */
 @OptIn(ExperimentalTestApi::class)

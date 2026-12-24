@@ -30,7 +30,7 @@ class EntryRowTest {
     private fun code(seconds: Int) = CurrentCode("123456", CodeValidity(seconds.seconds, 30.seconds))
 
     private fun row(code: CurrentCode?, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
-        setContent { NextAuthTheme { EntryRow(testContent("GitHub"), code, isCopied = false, {}, {}) } }
+        setContent { NextAuthTheme { EntryRow(testContent("GitHub"), code, isCopied = false, {}, {}, {}) } }
         test()
     }
 

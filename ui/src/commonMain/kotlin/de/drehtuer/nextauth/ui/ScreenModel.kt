@@ -11,6 +11,9 @@ interface ScreenModel {
     val hasStepBack: Boolean get() = false
 
     fun stepBack() = Unit
+
+    /** The user has left the app, which may still be unlocked on return. */
+    fun left() = Unit
 }
 
 /** A [screen] with its [model], which is null if the screen has no state of its own. */

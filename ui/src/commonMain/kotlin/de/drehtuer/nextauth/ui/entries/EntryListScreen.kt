@@ -42,6 +42,7 @@ private val STEP = 200.milliseconds
 internal class EntryListActions(
     val onScan: () -> Unit,
     val onType: () -> Unit,
+    val onDetails: (VaultEntry) -> Unit,
     val onLock: () -> Unit,
     val onCopy: (String) -> Unit,
 )
@@ -65,7 +66,7 @@ internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
         if (entries.isEmpty()) {
             EmptyVault(actions, Modifier.padding(padding))
         } else {
-            Entries(model, entries, actions.onCopy, padding)
+            Entries(model, entries, actions, padding)
         }
     }
 }
@@ -96,7 +97,7 @@ private fun EmptyVault(actions: EntryListActions, modifier: Modifier) {
 private fun Entries(
     model: EntryListModel,
     entries: List<VaultEntry>,
-    onCopy: (String) -> Unit,
+    actions: EntryListActions,
     padding: PaddingValues,
 ) {
     LaunchedEffect(model.revealed) {
@@ -115,7 +116,8 @@ private fun Entries(
                 code,
                 isCopied = code != null && model.isCopied(code),
                 onToggle = { model.toggle(entry) },
-                onCopy = { if (code != null) onCopy(model.copy(code)) },
+                onCopy = { if (code != null) actions.onCopy(model.copy(code)) },
+                onDetails = { actions.onDetails(entry) },
             )
             HorizontalDivider()
         }

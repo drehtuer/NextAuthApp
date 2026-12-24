@@ -48,6 +48,9 @@ sealed interface LockEvent {
     /** The fingerprint or PIN was right. */
     data object QuickUnlockAccepted : LockEvent
 
+    /** The user has entered the passphrase again while the app was unlocked. */
+    data object PassphraseConfirmed : LockEvent
+
     data class PinRejected(val remainingAttempts: Int) : LockEvent
 
     /** A biometric was added on the phone, so that the old key no longer works. */
@@ -82,25 +85,44 @@ fun LockState.after(event: LockEvent): LockState = when (this) {
         else -> this
     }
 
-    is LockState.Unlocked -> when (event) {
-        LockEvent.LockRequested, LockEvent.BackgroundTimeExceeded -> LockState.Locked(quickUnlock)
-        is LockEvent.QuickUnlockChosen -> LockState.Unlocked(QuickUnlock(event.method))
-        else -> this
-    }
+    is LockState.Unlocked -> afterInUnlocked(event)
 }
 
 private fun LockState.Locked.afterInLocked(event: LockEvent): LockState = when (event) {
     LockEvent.PassphraseEntered -> LockState.Opening(quickUnlock)
     LockEvent.VaultRemoved -> LockState.NoVault
     LockEvent.QuickUnlockAccepted -> if (quickUnlock.isUsable) LockState.Opening(quickUnlock) else this
-    is LockEvent.PinRejected -> ifUsable(QuickUnlockMethod.PIN) { it.afterRejection(event.remainingAttempts) }
-    LockEvent.BiometricChanged ->
-        ifUsable(QuickUnlockMethod.FINGERPRINT) { it.copy(passphraseReason = PassphraseReason.NEW_BIOMETRIC) }
+    is LockEvent.PinRejected, LockEvent.BiometricChanged -> {
+        val after = quickUnlock.afterFailure(event)
+        if (after == quickUnlock) this else LockState.Locked(after)
+    }
     else -> this
 }
 
-private fun LockState.Locked.ifUsable(method: QuickUnlockMethod, change: (QuickUnlock) -> QuickUnlock): LockState =
-    if (quickUnlock.isUsable && quickUnlock.method == method) LockState.Locked(change(quickUnlock)) else this
+private fun LockState.Unlocked.afterInUnlocked(event: LockEvent): LockState = when (event) {
+    LockEvent.LockRequested, LockEvent.BackgroundTimeExceeded -> LockState.Locked(quickUnlock)
+    is LockEvent.QuickUnlockChosen -> LockState.Unlocked(QuickUnlock(event.method))
+    // From unlocking again for a single action.
+    LockEvent.PassphraseConfirmed -> LockState.Unlocked(quickUnlock.afterOpening())
+    LockEvent.QuickUnlockAccepted -> if (quickUnlock.isUsable) {
+        LockState.Unlocked(
+            quickUnlock.afterOpening(),
+        )
+    } else {
+        this
+    }
+    is LockEvent.PinRejected, LockEvent.BiometricChanged -> LockState.Unlocked(quickUnlock.afterFailure(event))
+    else -> this
+}
+
+/** What is left of a usable method after an attempt that failed. Others do not change. */
+private fun QuickUnlock.afterFailure(event: LockEvent): QuickUnlock = when {
+    !isUsable -> this
+    event is LockEvent.PinRejected && method == QuickUnlockMethod.PIN -> afterRejection(event.remainingAttempts)
+    event == LockEvent.BiometricChanged && method == QuickUnlockMethod.FINGERPRINT ->
+        copy(passphraseReason = PassphraseReason.NEW_BIOMETRIC)
+    else -> this
+}
 
 private fun QuickUnlock.afterRejection(remainingAttempts: Int) = copy(
     remainingAttempts = remainingAttempts,

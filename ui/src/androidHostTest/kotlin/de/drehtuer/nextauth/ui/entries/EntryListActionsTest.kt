@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.drehtuer.nextauth.domain.vault.Vault
@@ -47,6 +48,14 @@ class EntryListActionsTest {
         assertEquals("Password, alice, no code", spoken("Password"))
         entryNamed("Password").performClick()
         onAllNodesWithText("Copy").fetchSemanticsNodes().let { assertEquals(0, it.size) }
+    }
+
+    @Test
+    fun `every entry leads to its details, also without a code`() = list {
+        onNodeWithContentDescription("Details of Password, alice").performClick()
+        waitForIdle()
+        val entry = phone.storedVault().entries.single { it.content.provider == "Password" }
+        assertEquals(Screen.EntryDetails(entry.id.toString()), phone.screen)
     }
 
     @Test

@@ -7,6 +7,7 @@ import de.drehtuer.nextauth.domain.lock.LockController
 import de.drehtuer.nextauth.domain.lock.QuickUnlockKeys
 import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.lock.RemovableData
+import de.drehtuer.nextauth.domain.lock.UnlockAgain
 import de.drehtuer.nextauth.domain.lock.VaultAccess
 import de.drehtuer.nextauth.domain.lock.VaultOpener
 import de.drehtuer.nextauth.domain.lock.VaultRemoval
@@ -68,6 +69,8 @@ class AppObjects(
             lock,
             QuickUnlockSetup(lock, settings) { fingerprintSupport(context) },
             ServerCopyCheck(store, syncRecords, Dispatchers.IO),
+            UnlockAgain(lock, access),
+            qrCodes,
             now = Clock.System::now,
         ),
         scope,

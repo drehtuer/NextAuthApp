@@ -9,6 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import de.drehtuer.nextauth.ui.details.EntryDetailsModel
+import de.drehtuer.nextauth.ui.details.EntryDetailsScreen
 import de.drehtuer.nextauth.ui.entries.EntryListActions
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.EntryListScreen
@@ -43,10 +45,12 @@ fun App(app: AppModel, platform: Platform) {
                     EntryListActions(
                         onScan = { app.open(Screen.Scan) },
                         onType = { app.open(Screen.ManualEntry) },
+                        onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
                         app::lock,
                         platform::copyCode,
                     ),
                 )
+                is EntryDetailsModel -> EntryDetailsScreen(model, app::back, platform::openLink)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
                 is UnlockModel -> UnlockScreen(model)

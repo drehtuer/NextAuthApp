@@ -11,6 +11,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import de.drehtuer.nextauth.domain.lock.FakePhone
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
+import de.drehtuer.nextauth.domain.qr.GreyPicture
+import de.drehtuer.nextauth.domain.qr.QrCodes
+import de.drehtuer.nextauth.domain.qr.QrPattern
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
@@ -32,7 +35,10 @@ class TestPhone(vault: Vault? = null) : Platform {
     private var current: Pair<FakePhone.Process, AppModel>? = null
     private val running
         get() = current ?: storage.Process().let { process ->
-            val services = AppServices(process.lock, process.quickUnlock, process.serverCopy, now = { time })
+            val services =
+                AppServices(process.lock, process.quickUnlock, process.serverCopy, process.unlockAgain, qrCodes, now = {
+                    time
+                })
             process to AppModel(services, CoroutineScope(Dispatchers.Unconfined))
         }.also { current = it }
 
@@ -74,6 +80,14 @@ class TestPhone(vault: Vault? = null) : Platform {
     /** What the user answers when asked for the camera. */
     var cameraAnswer = CameraAccess.ALLOWED
 
+    /** The texts that QR codes were created of. */
+    val qrTexts = mutableListOf<String>()
+    private val qrCodes = object : QrCodes {
+        override fun read(picture: GreyPicture) = error("not used")
+
+        override fun create(text: String) = QrPattern(1, booleanArrayOf(true)).also { qrTexts += text }
+    }
+
     /** What the app has asked the system for. */
     val requests = mutableListOf<String>()
 
@@ -93,6 +107,10 @@ class TestPhone(vault: Vault? = null) : Platform {
     override fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier) {
         showToCamera = onCodes
         Text("Camera picture", modifier)
+    }
+
+    override fun openLink(link: String) {
+        requests += link
     }
 
     override fun pickImage() {

@@ -3,6 +3,7 @@ package de.drehtuer.nextauth
 import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
@@ -68,6 +69,18 @@ class PhonePlatformTest {
         val intent = shadowOf(activity).nextStartedActivity
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
         assertEquals(Uri.parse("package:de.drehtuer.nextauth"), intent.data)
+    }
+
+    @Test
+    fun `opens a link in the browser, or nothing without one`() {
+        platform.openLink("https://example.org/login")
+        val intent = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(Uri.parse("https://example.org/login"), intent.data)
+
+        shadowOf(application).checkActivities(true)
+        platform.openLink("https://example.org/login")
+        assertNull(shadowOf(activity).nextStartedActivity)
     }
 
     @Test

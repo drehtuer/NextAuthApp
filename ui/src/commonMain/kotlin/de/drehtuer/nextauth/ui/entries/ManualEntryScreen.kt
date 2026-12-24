@@ -1,10 +1,5 @@
 package de.drehtuer.nextauth.ui.entries
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,17 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import de.drehtuer.nextauth.domain.otp.OtpAlgorithm
 import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.EntryProblem
+import de.drehtuer.nextauth.domain.vault.FolderChoice
 import de.drehtuer.nextauth.ui.common.Choices
+import de.drehtuer.nextauth.ui.common.InputField
 import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import java.util.UUID
 
 @Composable
 internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
@@ -34,10 +30,7 @@ internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
         // This kind of keyboard does not learn what is typed.
         InputField("Key", model.key, KeyboardType.Password, model.problemText(EntryProblem.INVALID_KEY))
         InputField("Link (optional)", model.link, KeyboardType.Uri, model.problemText(EntryProblem.INVALID_LINK))
-        if (model.folders.isNotEmpty()) {
-            val names = model.folders.associate { it.id to it.path.joinToString(" / ") }
-            Choices("Folder", listOf(null) + names.keys, model.folder, { names[it] ?: "None" }) { model.folder = it }
-        }
+        FolderChoices(model.folders, model.folder) { model.folder = it }
         // A problem there must not stay hidden.
         if (isAdvanced || EntryProblem.INVALID_PERIOD in model.problems) {
             AdvancedSettings(model)
@@ -74,28 +67,6 @@ private fun AdvancedSettings(model: ManualEntryModel) {
     )
 }
 
-@Composable
-private fun InputField(
-    label: String,
-    state: TextFieldState,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    problem: String? = null,
-) {
-    OutlinedTextField(
-        state,
-        Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        supportingText = problem?.let { { ProblemText(it) } },
-        isError = problem != null,
-        keyboardOptions = KeyboardOptions(
-            autoCorrectEnabled = false,
-            keyboardType = keyboardType,
-            imeAction = ImeAction.Next,
-        ),
-        lineLimits = TextFieldLineLimits.SingleLine,
-    )
-}
-
 /** Names the entry that has the same key, if there is one. */
 @Composable
 internal fun DuplicateQuestion(adding: EntryAdding) {
@@ -107,4 +78,12 @@ internal fun DuplicateQuestion(adding: EntryAdding) {
         adding::save,
         adding::cancel,
     )
+}
+
+/** The top level or one of the [folders]. Nothing if there are none. */
+@Composable
+internal fun FolderChoices(folders: List<FolderChoice>, selected: UUID?, onSelect: (UUID?) -> Unit) {
+    if (folders.isEmpty()) return
+    val names = folders.associate { it.id to it.path.joinToString(" / ") }
+    Choices("Folder", listOf(null) + names.keys, selected, { names[it] ?: "None" }, onSelect)
 }
