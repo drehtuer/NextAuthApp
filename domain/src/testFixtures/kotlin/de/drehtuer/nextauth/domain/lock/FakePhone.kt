@@ -43,6 +43,7 @@ class FakePhone {
             hasVault = files.exists(),
             now = { TEST_TIME },
         )
+        val unlockAgain = UnlockAgain(lock, access)
         val quickUnlock = QuickUnlockSetup(lock, settings, fingerprint = { fingerprint })
     }
 

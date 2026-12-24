@@ -75,7 +75,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 - [ ] 9.1 Tests, then sorting of folders and entries, favourites and searching in `:domain`; verify the scenarios for all of them
 - [ ] 9.2 Tests, then folders and moving entries, in the vault and the screens; verify the scenarios for folders and moving
-- [ ] 9.3 Tests, then the entry details with editing, link, and showing the key after unlocking again; verify the matching scenarios
+- [x] 9.3 Tests, then the entry details with editing, link, and showing the key after unlocking again; verify the matching scenarios
 - [ ] 9.4 Tests, then recycle bin, restoring and permanent deletion; verify the scenarios, and that KeePassXC shows the same recycle bin
 - [ ] 9.5 Tests, then marking favourites and showing them on top, stored as a tag (D2); verify the scenarios, and that KeePassXC shows the tag
 - [ ] 9.6 Tests, then the settings with the licence list, passphrase change and exporting a copy; verify that the exported file opens in KeePassXC

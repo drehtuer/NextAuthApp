@@ -3,9 +3,10 @@ package de.drehtuer.nextauth.ui
 import de.drehtuer.nextauth.domain.lock.LockController
 import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
+import de.drehtuer.nextauth.domain.lock.UnlockAgain
+import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.ui.common.PickedFile
-import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.NavigationEvent
@@ -26,6 +27,8 @@ class AppServices(
     val lock: LockController,
     val quickUnlock: QuickUnlockSetup,
     val serverCopy: ServerCopyCheck,
+    val unlockAgain: UnlockAgain,
+    val qrCodes: QrCodes,
     val now: () -> Instant,
 )
 
@@ -83,7 +86,7 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
 
     /** The user has left the app, which may still be unlocked on return. */
     fun left() {
-        (current.value.model as? EntryListModel)?.hideCode()
+        current.value.model?.left()
     }
 
     fun lock() = services.lock.lock()

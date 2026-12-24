@@ -28,7 +28,11 @@ class LockStateMachineTest {
         LockState.Opening(blockedPin),
         LockState.Opening(oldFingerprint),
         LockState.Unlocked(pin),
+        LockState.Unlocked(usedPin),
+        LockState.Unlocked(blockedPin),
+        LockState.Unlocked(fingerprint),
         LockState.Unlocked(oldFingerprint),
+        LockState.Unlocked(none),
     )
 
     private val events = listOf(
@@ -38,6 +42,7 @@ class LockStateMachineTest {
         LockEvent.PinRejected(remainingAttempts = 1),
         LockEvent.PinRejected(remainingAttempts = 0),
         LockEvent.BiometricChanged,
+        LockEvent.PassphraseConfirmed,
         LockEvent.VaultOpened,
         LockEvent.OpeningFailed(DecodeProblem.WRONG_PASSPHRASE),
         LockEvent.QuickUnlockChosen(QuickUnlockMethod.FINGERPRINT),
@@ -76,6 +81,15 @@ class LockStateMachineTest {
             val chosen = LockEvent.QuickUnlockChosen(QuickUnlockMethod.FINGERPRINT)
             put(unlocked to chosen, LockState.Unlocked(fingerprint))
         }
+        // Unlocking again for a single action counts the same attempts.
+        for (withPin in listOf(pin, usedPin).map(LockState::Unlocked)) {
+            put(withPin to LockEvent.PinRejected(1), LockState.Unlocked(pin.copy(remainingAttempts = 1)))
+            put(withPin to LockEvent.PinRejected(0), LockState.Unlocked(blockedPin))
+            put(withPin to LockEvent.QuickUnlockAccepted, LockState.Unlocked(pin))
+            put(withPin to LockEvent.PassphraseConfirmed, LockState.Unlocked(pin))
+        }
+        put(LockState.Unlocked(blockedPin) to LockEvent.PassphraseConfirmed, LockState.Unlocked(pin))
+        put(LockState.Unlocked(fingerprint) to LockEvent.BiometricChanged, LockState.Unlocked(oldFingerprint))
     }
 
     @TestFactory

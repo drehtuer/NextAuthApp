@@ -76,13 +76,10 @@ class LockController(
     suspend fun unlock(input: QuickUnlockInput): AccessResult? {
         // Not within the lock of the mutex, because this waits for the user.
         val result = access.unlock(input)
-        when (result) {
-            is AccessResult.Accepted -> mutex.alone {
-                open(LockEvent.QuickUnlockAccepted) { opener.open(result.hashes) }
-            }
-            is AccessResult.PinRejected -> dispatch(LockEvent.PinRejected(result.remainingAttempts))
-            AccessResult.BiometricChanged -> dispatch(LockEvent.BiometricChanged)
-            else -> Unit
+        if (result is AccessResult.Accepted) {
+            mutex.alone { open(LockEvent.QuickUnlockAccepted) { opener.open(result.hashes) } }
+        } else {
+            report(result)
         }
         return result.takeUnless { it is AccessResult.Accepted }
     }
@@ -133,7 +130,15 @@ class LockController(
         return FirstVaultResult.Stored
     }
 
-    private fun dispatch(event: LockEvent) = current.update { it.after(event) }
+    internal fun dispatch(event: LockEvent) = current.update { it.after(event) }
+}
+
+/** Tells the state machine what an attempt has changed. */
+internal fun LockController.report(result: AccessResult) = when (result) {
+    is AccessResult.Accepted -> dispatch(LockEvent.QuickUnlockAccepted)
+    is AccessResult.PinRejected -> dispatch(LockEvent.PinRejected(result.remainingAttempts))
+    AccessResult.BiometricChanged -> dispatch(LockEvent.BiometricChanged)
+    else -> Unit
 }
 
 /** Never replaces a vault, whatever the caller does. */

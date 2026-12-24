@@ -47,7 +47,8 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
         time = now()
     }
 
-    fun hideCode() {
+    /** Hides the code. */
+    override fun left() {
         revealed = null
         copied = null
     }

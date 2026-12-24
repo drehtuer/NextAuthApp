@@ -4,6 +4,7 @@ import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.details.EntryDetailsModel
 import de.drehtuer.nextauth.ui.entries.EntryAdding
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.ManualEntryModel
@@ -46,6 +47,7 @@ internal class ScreenModels(
         )
         Screen.Scan -> ShownScreen(screen, services.lock.session.value?.let(::scan))
         Screen.ManualEntry -> ShownScreen(screen, services.lock.session.value?.let(::manualEntry))
+        is Screen.EntryDetails -> ShownScreen(screen, services.lock.session.value?.let { details(it, screen.entry) })
         else -> ShownScreen(screen)
     }
 
@@ -57,6 +59,10 @@ internal class ScreenModels(
 
     private fun manualEntry(session: VaultSession) =
         ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
+
+    private fun details(session: VaultSession, entry: String) = services.run {
+        EntryDetailsModel(session, UUID.fromString(entry), unlockAgain, qrCodes, now, scope)
+    }
 
     private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, onAdded = ::finishedWith)
 

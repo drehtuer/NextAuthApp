@@ -161,8 +161,8 @@ result survives locking and is used after unlocking. Keys that were already read
 * Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored data>>
 and the Keystore keys, drops a waiting login, and revokes the app password if the server is reachable. The previous copy
 and then `auth.kdbx` are deleted last, so that an interrupted removal leaves a vault that still opens with the passphrase.
-* Unlocking again for a single action, such as showing a key, uses the same methods and the same attempt counter, but
-does not change the state.
+* Unlocking again for a single action, such as showing a key, uses the same methods and the same attempt counter. The
+app stays in `Unlocked`, which takes over the remaining attempts. `UnlockAgain` does this.
 
 == Access to the vault
 
@@ -402,7 +402,8 @@ stateDiagram-v2
 ----
 
 * After an entry was added, `EntryList` appears with its code visible, because the website usually asks for it now.
-* Going back in `ManualEntry` asks before it discards what was typed.
+* Going back in `ManualEntry`, or while an entry is edited, asks before it discards what was typed.
+* `EntryDetails` hides a visible key and its QR code when the user leaves the app.
 * `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
 is visible. Each row has the height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the

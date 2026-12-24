@@ -23,6 +23,9 @@ interface Platform {
     @Composable
     fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier)
 
+    /** Opens the web address [link] in the browser. */
+    fun openLink(link: String)
+
     /** Lets the user choose an image. The answer goes to [AppModel.imageChosen]. */
     fun pickImage()
 

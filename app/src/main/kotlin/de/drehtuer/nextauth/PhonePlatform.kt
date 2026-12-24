@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -12,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.core.net.toUri
 import de.drehtuer.nextauth.qr.QrCamera
 import de.drehtuer.nextauth.qr.greyPicture
 import de.drehtuer.nextauth.storage.pickedFile
@@ -68,6 +70,12 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
     override fun openAppSettings() = activity.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null)),
     )
+
+    override fun openLink(link: String) = try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
+    } catch (_: ActivityNotFoundException) {
+        // Without a browser there is nothing to open it with.
+    }
 
     @Composable
     override fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier) =
