@@ -120,7 +120,8 @@ Opens a KeePass file that the user has chosen on the phone.
 
 | OPEN-1 | File chosen | Its name, and the passphrase.
 | OPEN-2 | Opening | Takes about one second, for files of other apps also several.
-| OPEN-3 | Wrong passphrase | The file does not say whether it also needs a key file or hardware key. Proposed: "Wrong passphrase, or the file also needs a key file or hardware key".
+| OPEN-3 | Wrong passphrase | The file does not say whether it also needs a key file or hardware key. The text is:
+"Wrong passphrase, or the file also needs a key file or hardware key".
 | OPEN-4 | File cannot be used | Damaged; not a KeePass file; needs more memory than the phone gives the app. Another file can be chosen.
 | OPEN-5 | Not saved | As CREATE-5.
 |===
@@ -429,7 +430,7 @@ equal width.
 
 == Wording so far
 
-These texts exist in the code or the open questions. All others are for the design to write. Short and plain, in
+These texts exist in the code or were decided by the user. All others are for the design to write. Short and plain, in
 sentence case, and without blaming the user.
 
 [cols="3,5"]
@@ -437,7 +438,7 @@ sentence case, and without blaming the user.
 | Text | Where
 
 | "Confirm your fingerprint for NextAuth", "Cancel" | Title and button of Android's fingerprint prompt
-| "Wrong passphrase, or the file also needs a key file or hardware key" | OPEN-3, a proposal
+| "Wrong passphrase, or the file also needs a key file or hardware key" | OPEN-3, decided
 |===
 
 == What the handoff contains

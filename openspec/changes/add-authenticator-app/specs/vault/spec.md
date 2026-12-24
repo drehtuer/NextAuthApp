@@ -47,8 +47,12 @@ The app SHALL let the user open an existing vault with its passphrase, from Next
 - **THEN** the app says so, and the file stays unchanged
 
 #### Scenario: Not a usable file
-- **WHEN** the chosen file is damaged, not a KeePass file, or needs a key file or hardware key
+- **WHEN** the chosen file is damaged or not a KeePass file
 - **THEN** the app names the reason and does not use the file
+
+#### Scenario: File that may need an additional key
+- **WHEN** a file that was not opened on this phone before cannot be decrypted with the entered passphrase
+- **THEN** the app says "Wrong passphrase, or the file also needs a key file or hardware key", because the file does not tell the two apart, and does not use the file
 
 ### Requirement: Passphrase input from a keyboard
 Passphrase fields SHALL accept pasted text and input from a connected USB or Bluetooth keyboard, and treat the Enter key as confirmation.
