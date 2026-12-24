@@ -114,7 +114,8 @@ class VaultStoreTest {
     @Test
     fun `the key is never derived twice at the same time`() = runTest {
         val running = AtomicInteger()
-        val overlap = CountDownLatch(1)
+        val secondCall = CountDownLatch(1)
+        val overlaps = AtomicInteger()
         val waiting = object : VaultCodec {
             override fun decode(file: ByteArray, hash: PassphraseHash) = wait { codec.decode(file, hash) }
 
@@ -122,8 +123,8 @@ class VaultStoreTest {
 
             /** Gives another call the time to start before this one ends. */
             private fun <T> wait(block: () -> T): T {
-                if (running.incrementAndGet() > 1) overlap.countDown()
-                overlap.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
+                if (running.incrementAndGet() > 1) secondCall.countDown()
+                if (secondCall.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)) overlaps.incrementAndGet()
                 return block().also { running.decrementAndGet() }
             }
         }
@@ -132,7 +133,7 @@ class VaultStoreTest {
         List(4) { number ->
             async { if (number % 2 == 0) store.open(hash) else store.save(second, hash) }
         }.awaitAll()
-        assertEquals(1, overlap.count, "Two calls ran at the same time")
+        assertEquals(0, overlaps.get(), "Calls that ran at the same time")
         assertEquals(DecodeResult.Opened(second), store.open(hash))
     }
 
