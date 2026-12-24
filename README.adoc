@@ -40,6 +40,20 @@ The devcontainer adds KeePassXC to the image, for the tests that exchange vault 
 devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
 ----
 
+=== Opening time
+
+How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb
+in the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :app:installDebug :app:installDebugAndroidTest
+devcontainer exec --workspace-folder . adb shell am instrument -w \
+  -e class de.drehtuer.nextauth.VaultOpeningTimeTest \
+  de.drehtuer.nextauth.test/androidx.test.runner.AndroidJUnitRunner
+devcontainer exec --workspace-folder . adb logcat -d -s OpeningTime
+----
+
 === Static checks
 
 [source,sh]
