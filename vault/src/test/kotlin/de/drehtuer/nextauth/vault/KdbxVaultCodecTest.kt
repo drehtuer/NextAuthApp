@@ -85,6 +85,19 @@ class KdbxVaultCodecTest : VaultCodecContract() {
     }
 
     @Test
+    fun `earlier versions keep their times when an entry is edited twice`() {
+        val vault = openFile(encode(richDatabase()))
+        val entry = vault.entries.single()
+        val versions = listOf(1L, 2L).map {
+            entry.content.copy(provider = "Version $it", modified = Instant.fromEpochSeconds(1_900_000_000 + it))
+        }
+        val edited = entry.copy(content = versions.last(), history = listOf(entry.content, versions.first()))
+        val opened = openFile(codec.encode(vault.copy(entries = listOf(edited)), passphraseHash)).entries.single()
+        assertEquals(edited.history.map { it.modified }, opened.history.map { it.modified })
+        assertEquals(edited.content.modified, opened.content.modified)
+    }
+
+    @Test
     fun `an entry takes its attachments and its icon into another vault`() {
         val moved = openFile(encode(richDatabase())).entries.single()
         val target = emptyVault()
