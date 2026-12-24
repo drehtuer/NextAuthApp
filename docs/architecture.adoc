@@ -155,7 +155,7 @@ rejected without the delay of opening.
 gains no attempt.
 * The background time is measured with a clock that the user cannot set and that keeps running while the phone sleeps. It
 is checked by a timer and again on return, because Android may suspend the app in between. `AutoLock` does this. Turning
-the phone is not leaving the app.
+the phone is not leaving the app, and neither is a new window that takes the place of the old one (`VisibleWindows`).
 * The camera is part of the app, but the image picker, the file picker and the browser put it into the background. Their
 result survives locking and is used after unlocking. Keys that were already read for an import are dropped.
 * Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored data>>

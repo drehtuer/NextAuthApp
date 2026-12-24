@@ -62,7 +62,7 @@ class AppObjects(
         now = Clock.System::now,
     )
 
-    val autoLock = AutoLock(lock, settings, scope) { SystemClock.elapsedRealtime().milliseconds }
+    private val autoLock = AutoLock(lock, settings, scope) { SystemClock.elapsedRealtime().milliseconds }
 
     val app = AppModel(
         AppServices(
@@ -74,5 +74,13 @@ class AppObjects(
             now = Clock.System::now,
         ),
         scope,
+    )
+
+    val windows = VisibleWindows(
+        onReturned = autoLock::appReturned,
+        onLeft = {
+            app.left()
+            autoLock.appLeft()
+        },
     )
 }
