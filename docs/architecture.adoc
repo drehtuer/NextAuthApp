@@ -32,7 +32,9 @@ flowchart TD
 
 `:domain`:: Makes every decision: codes, parsing, sorting, searching, editing, merging, and the state machines below.
 Depends on no other module and on no Android, KeePass or HTTP type.
-`:vault`:: Translates between KDBX bytes and the domain model. The only module that knows kotpass.
+`:vault`:: Translates between KDBX bytes and the domain model. The only module that knows kotpass. The one exception is
+`VaultOpeningTimeTest`, an instrumented test in `:app`: it measures kotpass on the phone with different encryption
+parameters, which `:vault` does not offer.
 `:nextcloud`:: Talks to the server. The only module that knows OkHttp and the only one that opens connections.
 `:ui`:: Shows domain state and passes on what the user does. Builds for Android and the JVM, so it contains no Android
 code. What only the platform can do (camera view, pickers, browser, clipboard) it receives from `:app`.
@@ -250,8 +252,9 @@ sequenceDiagram
     alt unchanged
         R-->>E: ETag 3
         E->>E: store ETag 3 and SHA-256
-    else changed meanwhile
-        R-->>E: changed
+    else changed meanwhile, or locked
+        R-->>E: changed, or locked
+        E->>E: if locked, wait briefly
         E->>E: start again, at most 3 times
     end
 ----
@@ -259,6 +262,9 @@ sequenceDiagram
 If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that nothing
 is left to upload. An edit made during the download turns this into a merge. An interruption between any two steps only
 leads to another merge of the same content.
+
+The server reports the file as locked while another upload is running. If that is still so after the last attempt, the
+cycle ends in `Failed`. The changes are stored in `auth.kdbx` and wait for the next trigger.
 
 == Connecting
 
