@@ -489,3 +489,6 @@ the version on the server if the passphrase was changed on this phone since then
 |===
 
 Secrets are never logged. Types that hold one leave it out of their text form, and tests check this.
+
+Other apps can read the screen through Android's accessibility interface if the user allows it. A field for a passphrase
+or PIN gives them only dots, unless the user has made the input visible.
