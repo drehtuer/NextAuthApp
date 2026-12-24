@@ -9,8 +9,7 @@ import kotlin.time.Instant
  * opaque data and the order are those of the [server], because this app never changes them itself.
  */
 fun merge(server: Vault, phone: Vault): Vault {
-    val shared = sharedFolders(server, phone)
-    val sides = listOf(server, phone).map { MergeSide(it.withFolderIds(shared)) }
+    val sides = listOf(server.withFoldersSharedWith(phone), phone.withFoldersSharedWith(server)).map(::MergeSide)
     val recycleBin = sides.mapNotNull { it.vault.recycleBin }.maxWithOrNull(compareBy({ it.since }, { it.folder }))
     val folders = FolderMerge(sides, recycleBin?.folder).merge()
     val entries = EntryMerge(sides, FolderTree(folders, recycleBin?.folder)).merge()
@@ -53,38 +52,44 @@ internal class FolderTree(folders: List<VaultFolder>, private val bin: UUID?) {
 }
 
 /**
- * Folders with different IDs that are the same for the merge, each with the ID to use. They exist if the vaults were
- * created independently: the top levels, of which the older one is kept, and the recycle bins, of which the one set up
- * last is kept.
+ * This vault with the folder IDs that a merge with [other] uses. Two folders have different IDs, but are the same for
+ * the merge, if the vaults were created independently: the top levels, of which the older one is kept, and the recycle
+ * bins, of which the one set up last is kept.
  */
-private fun sharedFolders(a: Vault, b: Vault): Map<UUID, UUID> = buildMap {
-    val (top, otherTop) = listOf(a.topLevel, b.topLevel).sortedWith(compareBy({ it.created }, { it.id }))
-    if (top.id != otherTop.id) put(otherTop.id, top.id)
-    val bins = listOf(a, b).mapNotNull { vault -> vault.recycleBin?.let { it to vault } }
-        .sortedWith(compareBy({ (bin) -> bin.since }, { (bin) -> bin.folder }))
-    if (bins.size == 2) {
-        val (old, vaultOfOld) = bins.first()
-        val (new, vaultOfNew) = bins.last()
-        // If one side knows both folders, its user has replaced the recycle bin, and the old one is a normal folder.
-        val areIndependent = vaultOfOld.folders.none { it.id == new.folder } &&
-            vaultOfNew.folders.none { it.id == old.folder }
-        if (areIndependent) put(old.folder, new.folder)
+private fun Vault.withFoldersSharedWith(other: Vault): Vault {
+    val ids = buildMap {
+        if (!keepsTopLevel(other)) put(topLevel.id, other.topLevel.id)
+        if (recycleBin != null && other.recycleBin != null && losesRecycleBin(recycleBin, other, other.recycleBin)) {
+            put(recycleBin.folder, other.recycleBin.folder)
+        }
+    }
+    fun UUID.shared() = ids[this] ?: this
+    return if (ids.isEmpty()) {
+        this
+    } else {
+        copy(
+            folders = folders.map {
+                it.copy(id = it.id.shared(), parent = it.parent?.shared(), previousFolder = it.previousFolder?.shared())
+            },
+            entries = entries.map {
+                it.copy(folder = it.folder.shared(), previousFolder = it.previousFolder?.shared())
+            },
+            recycleBin = recycleBin?.let { it.copy(folder = it.folder.shared()) },
+        )
     }
 }
 
-private fun Vault.withFolderIds(ids: Map<UUID, UUID>): Vault {
-    if (ids.isEmpty()) return this
-    fun UUID.shared() = ids[this] ?: this
-    val top = topLevel.id.shared()
-    val bin = recycleBin?.copy(folder = recycleBin.folder.shared())
-    return copy(
-        // In a strange vault, the top level of the other one can be a normal folder, whose content then moves up.
-        folders = folders.filter { it.parent == null || it.id.shared() != top }.map {
-            it.copy(id = it.id.shared(), parent = it.parent?.shared(), previousFolder = it.previousFolder?.shared())
-        },
-        entries = entries.map {
-            it.copy(folder = it.folder.shared(), previousFolder = it.previousFolder?.shared())
-        },
-        recycleBin = bin?.takeIf { it.folder != top },
-    )
+/** If the top level of one vault is a normal folder in the other, it stays that. Otherwise the older one is kept. */
+private fun Vault.keepsTopLevel(other: Vault): Boolean = when {
+    topLevel.id == other.topLevel.id || hasInside(other.topLevel.id) -> true
+    other.hasInside(topLevel.id) -> false
+    else -> compareValuesBy(topLevel, other.topLevel, { it.created }, { it.id }) < 0
 }
+
+/** If one side knows both folders, its user has replaced the recycle bin, and the old one is a normal folder. */
+private fun Vault.losesRecycleBin(bin: RecycleBin, other: Vault, otherBin: RecycleBin): Boolean =
+    !hasInside(otherBin.folder) &&
+        !other.hasInside(bin.folder) &&
+        compareValuesBy(bin, otherBin, { it.since }, { it.folder }) < 0
+
+private fun Vault.hasInside(id: UUID) = folders.any { it.id == id && it.parent != null }
