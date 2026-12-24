@@ -320,9 +320,14 @@ stateDiagram-v2
 * In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged. The
 merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the passphrase>>.
 * The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
-granted revokes the app password. This also happens if the user cancels in `Polling` and the answer grants access.
+granted revokes the app password. This also happens if the user cancels in `Polling` and the answer grants access. A
+running step ends first. Then everything it has stored for this connection is deleted, including a vault that was just
+opened from the server on an empty phone. Entries that were already merged stay on both sides.
+* An interruption leaves no half connection, because the account is stored last. Without it, the app is not connected.
+* `CheckingPath` uploads the phone's vault only if there is no file at the path (`If-None-Match: *`). A file that is
+there, or appears meanwhile, leads to `ExistingVault`, which also tells whether it has the phone's passphrase.
 * Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another account
-is a new connection.
+is a new connection. `Polling` ends only after the new app password was stored.
 * The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app is
 in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and the
 next check follows when the app gets the focus again or the user asks for it.

@@ -83,7 +83,7 @@ internal class SyncCycle(
     private suspend fun upload(local: Local, replaces: String?): SyncOutcome? {
         val outcome = withContext(NonCancellable) {
             if (replaces != null) delay(etagWait.remaining(replaces))
-            when (val result = send(local.file, replaces)) {
+            when (val result = remote.uploadWithFolders(local.file, replaces)) {
                 is UploadResult.Uploaded -> {
                     result.etag?.let { etagWait.seen(it, age = null) }
                     record(result.etag, local)
@@ -97,14 +97,6 @@ internal class SyncCycle(
             // Another device was faster.
             else -> null
         }
-    }
-
-    private suspend fun send(file: ByteArray, replaces: String?): UploadResult {
-        val result = remote.upload(file, replaces)
-        if (result != UploadResult.FolderMissing || replaces != null) return result
-        val problem = remote.createFolders()
-        val second = if (problem == null) remote.upload(file, replaces) else UploadResult.Failed(problem)
-        return if (second == UploadResult.FolderMissing) UploadResult.Failed(RemoteProblem.NOT_A_VAULT) else second
     }
 
     private fun record(etag: String?, synchronised: Local): SyncOutcome {
@@ -136,12 +128,7 @@ internal class SyncCycle(
             delay(LOCK_WAIT)
             null
         }
-        RemoteProblem.ACCESS_REJECTED -> SyncOutcome.SignedOut
-        RemoteProblem.UNREACHABLE -> SyncOutcome.Failed(SyncProblem.UNREACHABLE)
-        RemoteProblem.UNTRUSTED_CERTIFICATE -> SyncOutcome.Failed(SyncProblem.UNTRUSTED_CERTIFICATE)
-        RemoteProblem.STORAGE_FULL -> SyncOutcome.Failed(SyncProblem.SERVER_STORAGE_FULL)
-        RemoteProblem.NOT_A_VAULT -> SyncOutcome.Failed(SyncProblem.NOT_A_VAULT)
-        RemoteProblem.SERVER_ERROR -> SyncOutcome.Failed(SyncProblem.SERVER_ERROR)
+        else -> toOutcome()
     }
 
     private companion object {
@@ -150,7 +137,26 @@ internal class SyncCycle(
     }
 }
 
-private fun DecodeProblem.toOutcome(): SyncOutcome = when (this) {
+/** Like an upload, but creates the folders of the path if they are missing. */
+internal suspend fun VaultRemote.uploadWithFolders(file: ByteArray, replaces: String?): UploadResult {
+    val result = upload(file, replaces)
+    if (result != UploadResult.FolderMissing || replaces != null) return result
+    val problem = createFolders()
+    val second = if (problem == null) upload(file, replaces) else UploadResult.Failed(problem)
+    return if (second == UploadResult.FolderMissing) UploadResult.Failed(RemoteProblem.NOT_A_VAULT) else second
+}
+
+internal fun RemoteProblem.toOutcome(): SyncOutcome = when (this) {
+    RemoteProblem.LOCKED -> SyncOutcome.Failed(SyncProblem.BUSY)
+    RemoteProblem.ACCESS_REJECTED -> SyncOutcome.SignedOut
+    RemoteProblem.UNREACHABLE -> SyncOutcome.Failed(SyncProblem.UNREACHABLE)
+    RemoteProblem.UNTRUSTED_CERTIFICATE -> SyncOutcome.Failed(SyncProblem.UNTRUSTED_CERTIFICATE)
+    RemoteProblem.STORAGE_FULL -> SyncOutcome.Failed(SyncProblem.SERVER_STORAGE_FULL)
+    RemoteProblem.NOT_A_VAULT -> SyncOutcome.Failed(SyncProblem.NOT_A_VAULT)
+    RemoteProblem.SERVER_ERROR -> SyncOutcome.Failed(SyncProblem.SERVER_ERROR)
+}
+
+internal fun DecodeProblem.toOutcome(): SyncOutcome = when (this) {
     DecodeProblem.WRONG_PASSPHRASE -> SyncOutcome.PassphraseNeeded(rejected = false)
     DecodeProblem.UNKNOWN_FORMAT -> SyncOutcome.Failed(SyncProblem.NOT_A_VAULT)
     DecodeProblem.DAMAGED -> SyncOutcome.Failed(SyncProblem.DAMAGED_FILE)

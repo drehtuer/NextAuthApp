@@ -1,6 +1,8 @@
 package de.drehtuer.nextauth.domain.nextcloud
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,12 +18,14 @@ import kotlinx.coroutines.launch
 class LoginController(
     private val machine: LoginStateMachine,
     private val service: LoginFlowService,
+    private val connector: Connector,
     private val scope: CoroutineScope,
     initial: LoginState = LoginState.EnteringUrl(),
 ) {
     private val current = MutableStateFlow(initial)
     private val pageRequests = Channel<String>(Channel.CONFLATED)
     private var canCheck = false
+    private var connecting: Job? = null
 
     val state: StateFlow<LoginState> = current.asStateFlow()
 
@@ -57,7 +61,23 @@ class LoginController(
                 scope.launch { dispatch(LoginEvent.StartFinished(service.start(effect.serverUrl))) }
             is LoginEffect.OpenPage -> pageRequests.trySend(effect.url)
             is LoginEffect.Poll -> scope.launch { dispatch(LoginEvent.PollFinished(service.poll(effect.start))) }
-            is LoginEffect.Revoke -> scope.launch { service.revoke(effect.account) }
+            is LoginEffect.CheckPath -> connect { check(effect.account, effect.path) }
+            is LoginEffect.UseExisting -> connect { useExisting(effect.account, effect.path, effect.hash) }
+            is LoginEffect.Renew -> connect { renew(effect.account) }
+            is LoginEffect.Revoke -> {
+                val running = synchronized(this) { connecting }
+                scope.launch {
+                    // Only when nothing runs any more is it certain what has been stored.
+                    running?.cancelAndJoin()
+                    connector.forget(effect.account, effect.removesVault)
+                    service.revoke(effect.account)
+                }
+            }
         }
+    }
+
+    private fun connect(action: suspend Connector.() -> ConnectResult) {
+        val job = scope.launch { dispatch(LoginEvent.ConnectFinished(connector.action())) }
+        synchronized(this) { connecting = job }
     }
 }

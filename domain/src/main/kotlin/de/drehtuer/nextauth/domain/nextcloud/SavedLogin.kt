@@ -33,7 +33,13 @@ fun LoginState.toSavedValues(): Map<String, String> = when (this) {
     )
     is LoginState.Polling -> LoginState.WaitingForBrowser(serverUrl, start, startedAt).toSavedValues()
     is LoginState.Expired -> mapOf(STEP to EXPIRED, SERVER to serverUrl)
-    is LoginState.Granted, LoginState.Cancelled -> emptyMap()
+    // These belong to an app password, which is not saved, or need nothing any more.
+    is LoginState.ChoosingPath,
+    is LoginState.CheckingPath,
+    is LoginState.ExistingVault,
+    is LoginState.Done,
+    LoginState.Cancelled,
+    -> emptyMap()
 }
 
 /** The login to continue with after a restart, or null if [values] contain none. */

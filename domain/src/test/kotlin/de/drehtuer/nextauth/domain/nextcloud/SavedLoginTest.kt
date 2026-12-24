@@ -32,8 +32,17 @@ class SavedLoginTest {
 
     @Test
     fun `the app password is never saved`() {
-        assertEquals(emptyMap(), LoginState.Granted(TEST_ACCOUNT).toSavedValues())
-        assertEquals(emptyMap(), LoginState.Cancelled.toSavedValues())
+        for (state in listOf(
+            LoginState.ChoosingPath(TEST_ACCOUNT),
+            LoginState.CheckingPath(TEST_ACCOUNT, RemotePath.DEFAULT),
+            LoginState.ExistingVault(TEST_ACCOUNT, RemotePath.DEFAULT, FoundVault(true, false)),
+            LoginState.Done(),
+            LoginState.Cancelled,
+        )) {
+            assertEquals(emptyMap(), state.toSavedValues())
+        }
+        val renewing = LoginState.Polling(server, TEST_LOGIN, startedAt, renewed = TEST_ACCOUNT)
+        assertEquals(false, TEST_ACCOUNT.appPassword in renewing.toSavedValues().values)
     }
 
     @Test
