@@ -6,9 +6,19 @@ import kotlin.test.assertTrue
 
 /** Runs `keepassxc-cli` on the file [database], which opens with [passphrase]. */
 class KeePassXc(private val database: File, private val passphrase: String) {
-    /** Creates [database] from [xml] in KeePass's XML format. */
-    fun import(xml: File) {
-        run("import", "-q", "-p", "-t", "100", xml.path, database.path, input = "$passphrase\n$passphrase\n")
+    /**
+     * Creates [database] with the content of the test resource [name], which is in KeePass's XML format.
+     *
+     * `keepassxc-cli` creates files only as KDBX 3.1, but keeps the format of an existing one. Therefore it merges the
+     * content into an empty vault in the format of the app, and writes that file.
+     */
+    fun importResource(name: String, directory: File) {
+        val xml = directory.resolve("import.xml")
+        xml.writeBytes(checkNotNull(javaClass.getResourceAsStream(name)).readBytes())
+        val imported = directory.resolve("imported.kdbx")
+        run("import", "-q", "-p", "-t", "100", xml.path, imported.path, input = "$passphrase\n$passphrase\n")
+        database.writeBytes(encode(emptyDatabase()))
+        run("merge", "-q", "-s", database.path, imported.path)
     }
 
     /** The paths of all groups (ending with `/`) and entries. */
