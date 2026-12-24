@@ -11,3 +11,11 @@ interface PassphraseRecords {
     /** Deletes the data of all other passphrases than that of [hash], if there is data for it. */
     suspend fun keepOnly(hash: PassphraseHash)
 }
+
+/** Several records that change together. */
+class CombinedPassphraseRecords(private vararg val records: PassphraseRecords) : PassphraseRecords {
+    override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash): Boolean =
+        records.all { it.add(currentHash, newHash) }.also { if (!it) keepOnly(currentHash) }
+
+    override suspend fun keepOnly(hash: PassphraseHash) = records.forEach { it.keepOnly(hash) }
+}

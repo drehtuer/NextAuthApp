@@ -1,5 +1,7 @@
 package de.drehtuer.nextauth.domain.lock
 
+import de.drehtuer.nextauth.domain.sync.SyncRecords
+import de.drehtuer.nextauth.domain.vault.CombinedPassphraseRecords
 import de.drehtuer.nextauth.domain.vault.DecodeProblem
 import de.drehtuer.nextauth.domain.vault.DecodeResult
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
@@ -12,8 +14,10 @@ sealed interface OpenResult {
     data class Failed(val problem: DecodeProblem) : OpenResult
 }
 
-/** Opens the vault on the phone, and brings the data for quick unlock in line with the passphrase that opened it. */
-class VaultOpener(private val store: VaultStore, private val access: VaultAccess) {
+/** Opens the vault on the phone, and brings the stored data in line with the passphrase that opened it. */
+class VaultOpener(private val store: VaultStore, private val access: VaultAccess, private val sync: SyncRecords) {
+    private val records = CombinedPassphraseRecords(access, sync)
+
     /** Opens the vault with the hash of the entered passphrase. */
     suspend fun open(hash: PassphraseHash): OpenResult = open(listOf(hash))
 
@@ -34,7 +38,8 @@ class VaultOpener(private val store: VaultStore, private val access: VaultAccess
         is DecodeResult.Failed -> OpenResult.Failed(result.problem)
         is DecodeResult.Opened -> {
             access.vaultOpened(hash)
-            OpenResult.Opened(VaultSession(result.vault, hash, store, access))
+            sync.keepOnly(hash)
+            OpenResult.Opened(VaultSession(result.vault, hash, store, records))
         }
     }
 

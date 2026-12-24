@@ -1,12 +1,15 @@
 package de.drehtuer.nextauth.domain.sync
 
+import de.drehtuer.nextauth.domain.lock.FakeAccessStore
+import de.drehtuer.nextauth.domain.lock.FakeQuickUnlockKeys
+import de.drehtuer.nextauth.domain.lock.OpenResult
+import de.drehtuer.nextauth.domain.lock.VaultAccess
+import de.drehtuer.nextauth.domain.lock.VaultOpener
 import de.drehtuer.nextauth.domain.nextcloud.FakeVaultRemote
 import de.drehtuer.nextauth.domain.nextcloud.RemotePath
 import de.drehtuer.nextauth.domain.vault.ChangeResult
-import de.drehtuer.nextauth.domain.vault.DecodeResult
 import de.drehtuer.nextauth.domain.vault.FakeVaultFiles
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
-import de.drehtuer.nextauth.domain.vault.PassphraseRecords
 import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultCodec
@@ -47,8 +50,8 @@ internal class SyncTestDevice(
         val dispatcher = StandardTestDispatcher(scope.testScheduler)
         val syncRecords = SyncRecords(syncStoreOfApp)
         val store = VaultStore(codec, filesOfApp, dispatcher, syncRecords::forgetVersion)
-        val vault = (store.open(hash) as DecodeResult.Opened).vault
-        session = VaultSession(vault, hash, store, NoRecords)
+        val opener = VaultOpener(store, VaultAccess(FakeAccessStore(), FakeQuickUnlockKeys()), syncRecords)
+        session = (opener.open(hash) as OpenResult.Opened).session
         engine =
             SyncEngine({
                 remote.takeIf { isSignedIn }
@@ -67,13 +70,12 @@ internal class SyncTestDevice(
         assertEquals(ChangeResult.SAVED, result)
     }
 
-    fun providers(): Set<String> = checkNotNull(session.vault.value).providers()
-
-    private object NoRecords : PassphraseRecords {
-        override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash) = true
-
-        override suspend fun keepOnly(hash: PassphraseHash) = Unit
+    suspend fun changePassphrase(newHash: PassphraseHash) {
+        assertEquals(ChangeResult.SAVED, session.changePassphrase(hash, newHash))
+        hash = newHash
     }
+
+    fun providers(): Set<String> = checkNotNull(session.vault.value).providers()
 }
 
 internal fun Vault.providers(): Set<String> = entries.map { it.content.provider }.toSet()

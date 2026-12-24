@@ -82,8 +82,14 @@ class InterruptedSyncTest {
         val interruptedAt = endsAt
         endsAt = Int.MAX_VALUE
         phone.open()
-        for (device in listOf(phone, other, phone)) assertEquals(SyncOutcome.Done, device.sync())
-        val onServer = (codec.decode(checkNotNull(remote.file), hash) as DecodeResult.Opened).vault
+        for (device in listOf(phone, other, phone)) {
+            val outcome = device.sync()
+            val needsPassphrase = device == other && outcome == SyncOutcome.PassphraseNeeded(rejected = false)
+            val last = if (needsPassphrase) device.sync(SyncRequest(passphrase = phone.hash)) else outcome
+            assertEquals(SyncOutcome.Done, last, "Ended at step $interruptedAt")
+        }
+        assertEquals(emptyList(), phone.syncStore.data?.previousHashes)
+        val onServer = (codec.decode(checkNotNull(remote.file), phone.hash) as DecodeResult.Opened).vault
         for (providers in listOf(onServer.providers(), phone.providers(), other.providers())) {
             assertEquals(expected, providers, "Ended at step $interruptedAt")
         }
@@ -104,6 +110,13 @@ class InterruptedSyncTest {
     @Test
     fun `a merge`() = testEveryStep(setOf("Here", "There")) { phone, other ->
         phone.add("Here")
+        other.add("There")
+        other.sync()
+    }
+
+    @Test
+    fun `a merge after the passphrase was changed on this phone`() = testEveryStep(setOf("There")) { phone, other ->
+        phone.changePassphrase(PassphraseHash.of("the new passphrase"))
         other.add("There")
         other.sync()
     }

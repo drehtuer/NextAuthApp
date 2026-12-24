@@ -183,7 +183,9 @@ asking for the PIN or fingerprint.
 PIN works again.
 * Changing the quick unlock method creates a new access key and deletes the Keystore key of the old method.
 * The hash that opens the version on the server is kept only while that version still needs another passphrase than the
-phone's vault. The two keys derived from the `PassphraseHash` differ in their HKDF context.
+phone's vault. After several changes in a row, all hashes since the last upload are kept, because any of them can be the
+right one after an interruption. An upload deletes only those that were there when it started, so that a passphrase
+changed meanwhile loses nothing. The two keys derived from the `PassphraseHash` differ in their HKDF context.
 * When the passphrase changes, the stored data for the new one is written first, then `auth.kdbx`, and then the data for
 the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that opens
 `auth.kdbx` also finds its data.
@@ -455,8 +457,8 @@ key is stored outside `auth.kdbx`.
 | Server, login name, encrypted app password
 
 | Sync
-| Path, ETag and SHA-256 of the last synchronised version, time of the last success, encrypted hash that opens the
-version on the server if it differs
+| Path, ETag and SHA-256 of the last synchronised version, time of the last success, encrypted hashes of which one opens
+the version on the server if the passphrase was changed on this phone since then
 
 | Settings
 | Lock time, sort orders
