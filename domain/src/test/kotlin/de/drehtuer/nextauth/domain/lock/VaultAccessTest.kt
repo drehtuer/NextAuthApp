@@ -62,6 +62,7 @@ class VaultAccessTest {
         keys.failure = null
         store.fails = true
         assertEquals(KeyFailure.NOT_AVAILABLE, access.choose(fingerprint, hash))
+        assertEquals(KeyFailure.NOT_AVAILABLE, access.choose(null, hash))
         assertEquals(AccessResult.PassphraseNeeded, access.unlock(fingerprint))
         store.fails = false
         assertEquals(AccessResult.Accepted(listOf(hash)), access.unlock(pin))

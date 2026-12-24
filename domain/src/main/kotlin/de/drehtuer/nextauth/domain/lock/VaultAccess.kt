@@ -59,7 +59,11 @@ class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockK
      */
     suspend fun choose(input: QuickUnlockInput?, hash: PassphraseHash): KeyFailure? = mutex.withLock {
         val before = store.load()?.method
-        val failure = if (input == null) deleteData() else setUp(input, hash)
+        val failure = when {
+            input != null -> setUp(input, hash)
+            store.delete() -> null
+            else -> KeyFailure.NOT_AVAILABLE
+        }
         if (failure == null && before != null && before != input?.method) keys.delete(before)
         failure
     }
@@ -78,6 +82,12 @@ class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockK
         } else {
             store.save(data.copy(secrets = listOf(secretFor(hash, accessKey)), failedAttempts = 0))
         }
+    }
+
+    /** Deletes the data for quick unlock and all its keys. False if this failed. */
+    suspend fun delete(): Boolean = mutex.withLock {
+        // First the data, so that it never exists without its key.
+        store.delete().also { if (it) QuickUnlockMethod.entries.forEach(keys::delete) }
     }
 
     override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash): Boolean = mutex.withLock {
@@ -105,8 +115,6 @@ class VaultAccess(private val store: AccessStore, private val keys: QuickUnlockK
             }
         }
     }
-
-    private fun deleteData(): KeyFailure? = if (store.delete()) null else KeyFailure.NOT_AVAILABLE
 
     private fun accept(data: AccessData, accessKey: SecretBytes): AccessResult {
         store.save(data.copy(failedAttempts = 0))

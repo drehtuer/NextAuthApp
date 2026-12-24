@@ -36,6 +36,9 @@ class VaultStore(
         replace(vault, newHash).also { if (it == StoreResult.STORED) files.deletePrevious() }
     }
 
+    /** Deletes the vault and its previous copy from the phone, after a running save. False if this failed. */
+    suspend fun delete(): Boolean = alone { files.delete() }
+
     private fun replace(vault: Vault, hash: PassphraseHash): StoreResult {
         if (hasToRestore) {
             val restored = files.restorePrevious()
