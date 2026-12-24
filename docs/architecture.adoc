@@ -402,11 +402,11 @@ vault file is accessed by WebDAV below `/remote.php/dav/files/<user>/`:
 
 | Download
 | `GET`, with `If-None-Match: <ETag>` if a version is known
-| File and ETag, unchanged, missing
+| File, ETag and age, unchanged, missing
 
 | First upload
 | `PUT` with `If-None-Match: *`
-| Uploaded, already exists
+| Uploaded, already exists, folder missing
 
 | Further uploads
 | `PUT` with `If-Match: <ETag>`
@@ -421,6 +421,13 @@ Every operation can also fail with unreachable, untrusted certificate, credentia
 another server error. An upload reports the new ETag only if the server sent it with the answer. Otherwise it stays
 unknown, and the next cycle downloads the file. It is never asked for separately, because another device could have
 changed the file by then.
+
+The path contains the user ID. It can differ from the login name, so the first request asks for it at
+`/ocs/v2.php/cloud/user`. A folder at the path of the vault, or a file of more than 32 MiB, is reported as not being a
+vault.
+
+Nextcloud can give two versions that were uploaded in the same second the same ETag (`design.md`, D6). `EtagWait` in
+`:domain` therefore tells how long to wait before a version is replaced, so that it is at least one second old.
 
 == Stored data
 
