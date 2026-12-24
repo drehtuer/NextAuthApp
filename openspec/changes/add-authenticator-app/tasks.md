@@ -88,7 +88,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 11. Nextcloud (`:nextcloud`, `:app`)
 
-- [ ] 11.1 Tests, then address checking and Login Flow v2, based on the NextRss or NextGallery code; verify the login scenarios with a mock server, that no request is sent while the browser is in front, that one check follows when the app is in focus again, and that a waiting login survives locking and the end of the process
+- [x] 11.1 Tests, then address checking and Login Flow v2, based on the NextRss or NextGallery code; verify the login scenarios with a mock server, that no request is sent while the browser is in front, that one check follows when the app is in focus again, and that a waiting login survives locking and the end of the process
 - [ ] 11.2 Tests, then reading the ETag, download, conditional upload and creating folders; verify the requests and the answers 401, 404, 412, 423 and 507 with a mock server
 - [ ] 11.3 Tests, then the sync state machine of D6 and recognising unsent changes (D15); verify a test for every pair of state and event, an edit during a running synchronisation, and an interruption between any two steps
 - [ ] 11.4 Tests, then keeping the previous passphrase hash until the upload with the new passphrase succeeds (D6); verify the scenarios for a passphrase changed on this phone, and that the stored hash is unreadable without the new passphrase and deleted after the upload
