@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Size
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.nio.ByteBuffer
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -22,27 +23,19 @@ class PictureFilesTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val codes = ZxingQrCodes()
 
-    private fun file(bitmap: Bitmap): Uri = File(context.cacheDir, "picture.png").run {
-        outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        Uri.fromFile(this)
+    @Test
+    fun `reads the QR code of a screenshot`() = runTest {
+        val file = File(context.cacheDir, "picture.png")
+        qrImage(URI, file)
+        val picture = assertNotNull(context.contentResolver.greyPicture(Uri.fromFile(file)))
+        assertEquals(listOf(URI), codes.read(picture))
     }
 
     @Test
-    fun `reads the QR code of a screenshot`() = runTest {
-        val pattern = assertNotNull(codes.create(URI))
-        val scale = 5
-        val margin = 40
-        val side = pattern.size * scale + 2 * margin
-        val bitmap = Bitmap.createBitmap(side, side + 100, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(Color.WHITE)
-        for (x in 0..<pattern.size * scale) {
-            for (y in 0..<pattern.size * scale) {
-                if (pattern.isDark(x / scale, y / scale)) bitmap.setPixel(x + margin, y + margin, Color.BLUE)
-            }
-        }
-        val picture = assertNotNull(context.contentResolver.greyPicture(file(bitmap)))
-        assertEquals(side to side + 100, picture.width to picture.height)
-        assertEquals(listOf(URI), codes.read(picture))
+    fun `a camera picture has its own distance between the rows`() {
+        val picture = greyPicture(ByteBuffer.wrap(byteArrayOf(1, 2, 0, 3, 4)), width = 2, height = 2, rowStride = 3)
+        assertEquals(listOf<Byte>(1, 2, 0, 3, 4), picture.pixels.toList())
+        assertEquals(3, picture.rowStride)
     }
 
     @Test

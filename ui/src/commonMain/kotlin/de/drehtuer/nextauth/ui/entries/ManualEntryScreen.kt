@@ -44,10 +44,19 @@ internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
         } else {
             TextButton({ isAdvanced = true }) { Text("Advanced settings") }
         }
-        model.failure?.let { ProblemText(it.failureText) }
+        model.adding.failure?.let { ProblemText(it.failureText) }
         MainButton("Add", model.isBusy, "Saving the entry", model::add)
     }
-    model.question?.let { QuestionDialog(model, it) }
+    DuplicateQuestion(model.adding)
+    if (model.isDiscarding) {
+        Question(
+            "Discard the entry?",
+            "What you have typed is not saved.",
+            "Discard",
+            model::discard,
+            model::keep,
+        )
+    }
 }
 
 private fun ManualEntryModel.problemText(problem: EntryProblem) = problem.text.takeIf { problem in problems }
@@ -87,20 +96,15 @@ private fun InputField(
     )
 }
 
+/** Names the entry that has the same key, if there is one. */
 @Composable
-private fun QuestionDialog(model: ManualEntryModel, question: EntryQuestion) = when (question) {
-    is EntryQuestion.Duplicate -> Question(
+internal fun DuplicateQuestion(adding: EntryAdding) {
+    val existing = adding.duplicate ?: return
+    Question(
         "Add it again?",
-        "There is already an entry with this key: ${question.existing.content.name}. It stays as it is.",
+        "There is already an entry with this key: ${existing.content.name}. It stays as it is.",
         "Add another one",
-        model::addAnyway,
-        model::dismissQuestion,
-    )
-    EntryQuestion.Discard -> Question(
-        "Discard the entry?",
-        "What you have typed is not saved.",
-        "Discard",
-        model::discard,
-        model::dismissQuestion,
+        adding::save,
+        adding::cancel,
     )
 }

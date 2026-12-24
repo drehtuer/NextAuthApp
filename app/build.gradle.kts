@@ -79,6 +79,10 @@ dependencies {
     implementation(project(":ui"))
 
     implementation(libs.activity.compose)
+    implementation(libs.compose.foundation)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.compose)
+    implementation(libs.camera.lifecycle)
     implementation(libs.zxing.core)
 
     testImplementation(testFixtures(project(":domain")))

@@ -6,23 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.collectAsState
-import de.drehtuer.nextauth.storage.pickedFile
 import de.drehtuer.nextauth.ui.App
-import de.drehtuer.nextauth.ui.Platform
-import kotlinx.coroutines.launch
 
-class MainActivity :
-    ComponentActivity(),
-    Platform {
+class MainActivity : ComponentActivity() {
     private val objects get() = (application as NextAuthApplication).objects
 
-    // Registered here, so that the answer also arrives if Android has ended the app meanwhile.
-    private val vaultFilePicker = registerForActivityResult(OpenDocument()) { uri ->
-        val resolver = applicationContext.contentResolver
-        if (uri != null) objects.scope.launch { objects.app.vaultFileChosen(resolver.pickedFile(uri)) }
-    }
+    private val platform = PhonePlatform(this) { objects }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,7 +23,7 @@ class MainActivity :
             // Read, so that this is done again for the next screen.
             app.shown.collectAsState().value
             BackHandler(enabled = app.canGoBack, onBack = app::back)
-            App(app, platform = this)
+            App(app, platform)
         }
     }
 
@@ -44,6 +34,7 @@ class MainActivity :
 
     override fun onResume() {
         super.onResume()
+        platform.checkCamera()
         objects.app.resumed()
     }
 
@@ -54,11 +45,6 @@ class MainActivity :
         objects.app.left()
         objects.autoLock.appLeft()
     }
-
-    // KeePass files have no type of their own that all apps know.
-    override fun pickVaultFile() = vaultFilePicker.launch(arrayOf("*/*"))
-
-    override fun copyCode(code: String) = copySensitive(this, code)
 
     /** Keeps the app out of screenshots, screen recordings, shared screens and the preview in the app switcher. */
     private fun hideContentFromOthers() {

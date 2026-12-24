@@ -8,8 +8,9 @@ is not kept up to date.
 == Where the project stands
 
 * *Built and tested:* codes, the encrypted vault, saving, changing the passphrase, locking, and quick unlock.
-* *Built in a plain look:* FirstStart, CreateVault, OpenVault, QuickUnlockSetup, Unlock, ManualEntry, and EntryList
-without folders, favourites and search. Their layout and wording are placeholders and bind the design to nothing.
+* *Built in a plain look:* FirstStart, CreateVault, OpenVault, QuickUnlockSetup, Unlock, Scan, ManualEntry, and
+EntryList without folders, favourites and search. Their layout and wording are placeholders and bind the design to
+nothing.
 * *Waiting for the design:* every screen, the wording and the app icon.
 * *Fixed:* what the app does, which screens there are and what leads from one to the other. If the design needs a change
 there, please propose it as a question instead of drawing it, because it changes the specs.

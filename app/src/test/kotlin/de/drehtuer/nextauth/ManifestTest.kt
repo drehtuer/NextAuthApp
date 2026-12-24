@@ -33,7 +33,11 @@ class ManifestTest {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val permissions = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
         // INTERNET is for the user's Nextcloud and comes with OkHttp.
-        val needed = setOf("android.permission.USE_BIOMETRIC", "android.permission.INTERNET")
+        val needed = setOf(
+            "android.permission.CAMERA",
+            "android.permission.INTERNET",
+            "android.permission.USE_BIOMETRIC",
+        )
         assertEquals(needed, permissions.toSet())
     }
 
