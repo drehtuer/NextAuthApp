@@ -3,7 +3,6 @@ package de.drehtuer.nextauth.ui.scan
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +20,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.toSize
 import de.drehtuer.nextauth.domain.qr.FoundCode
 
 /** The smallest area that is easy to hit. */
@@ -30,22 +31,25 @@ private val TOUCH_SIZE = 48.dp
 private val LINE_WIDTH = 4.dp
 private const val FILL_ALPHA = 0.3f
 
+/** The codes whose middle is in a view of this [size]. The camera sees more than the view shows. */
+internal fun List<FoundCode>.shownIn(size: IntSize): List<FoundCode> {
+    val view = Rect(Offset.Zero, size.toSize())
+    return filter { code -> code.bounds?.let { view.contains(it.center) } == true }
+}
+
 /** Marks the [codes], whose corners are pixels of this view, and calls [onChoose] with the one that the user taps. */
 @Composable
 internal fun CodeHighlights(codes: List<FoundCode>, onChoose: (FoundCode) -> Unit, modifier: Modifier) =
-    BoxWithConstraints(modifier.clipToBounds()) {
-        val view = Rect(Offset.Zero, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
+    Box(modifier.clipToBounds()) {
         val color = MaterialTheme.colorScheme.primary
-        // The camera sees more than the view shows.
-        val shown = codes.filter { code -> code.bounds?.let { view.contains(it.center) } == true }
         Canvas(Modifier.matchParentSize()) {
-            for (code in shown) {
+            for (code in codes) {
                 val outline = code.outline()
                 drawPath(outline, color, alpha = FILL_ALPHA)
                 drawPath(outline, color, style = Stroke(LINE_WIDTH.toPx(), join = StrokeJoin.Round))
             }
         }
-        for (code in shown) key(code.text) { TouchArea(checkNotNull(code.bounds)) { onChoose(code) } }
+        for (code in codes) key(code.text) { code.bounds?.let { TouchArea(it) { onChoose(code) } } }
     }
 
 @Composable

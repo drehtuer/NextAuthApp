@@ -78,6 +78,9 @@ class CodeHighlightsTest {
         runOnIdle { phone.showToCamera(listOf(FoundCode(code, emptyList()))) }
         waitForIdle()
         onNodeWithContentDescription("Use this QR code").assertDoesNotExist()
+        onNodeWithText("Tap the highlighted QR code", substring = true).assertDoesNotExist()
+        show("outside" to 5000f)
+        onNodeWithText("Tap the highlighted QR code", substring = true).assertDoesNotExist()
         show(code to 10f)
         onNodeWithText("Camera picture").performTouchInput { click(bottomRight - Offset(5f, 5f)) }
         waitForIdle()
