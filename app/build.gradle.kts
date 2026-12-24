@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    jacoco
 }
 
 android {
@@ -29,11 +30,44 @@ android {
     buildFeatures {
         compose = true
     }
+
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
+    }
+
+    testCoverage {
+        jacocoVersion = libs.versions.jacoco.get()
+    }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = true
+        // Also lints :ui, so that a finding that only shows in the merged app is caught.
+        checkDependencies = true
+        // These only report that a newer version exists, which would fail a build that changed nothing.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_21
+    }
+}
+
+// Robolectric loads classes without a code source; JaCoCo skips those unless told otherwise.
+tasks.withType<Test>().configureEach {
+    // Robolectric reads FileDescriptor internals through SharedSecrets, which Java 21 blocks by default.
+    jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+    configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
     }
 }
 
@@ -44,4 +78,11 @@ dependencies {
     implementation(project(":ui"))
 
     implementation(libs.activity.compose)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.compose.ui.test.junit4)
 }

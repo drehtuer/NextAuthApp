@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    jacoco
 }
 
 kotlin {
@@ -20,6 +21,20 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_21
         }
+        lint {
+            abortOnError = true
+            warningsAsErrors = true
+            // These only report that a newer version exists, which would fail a build that changed nothing.
+            disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+        }
+        // The screens are tested here, on the JVM with Robolectric.
+        withHostTest {
+            isIncludeAndroidResources = true
+            enableCoverage = true
+        }
+        testCoverage {
+            jacocoVersion = libs.versions.jacoco.get()
+        }
     }
 
     // Not shipped. It is compiled to keep Android code out of the screens (design.md, D1).
@@ -31,5 +46,23 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
         }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit4)
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
+            implementation(libs.compose.ui.test.junit4)
+        }
+    }
+}
+
+// Robolectric loads classes without a code source; JaCoCo skips those unless told otherwise.
+tasks.withType<Test>().configureEach {
+    // Robolectric reads FileDescriptor internals through SharedSecrets, which Java 21 blocks by default.
+    jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+    configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
     }
 }
