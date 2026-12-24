@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.domain.qr
 
+import de.drehtuer.nextauth.domain.google.GoogleExportPart
 import de.drehtuer.nextauth.domain.otp.OtpAuthProblem
 import de.drehtuer.nextauth.domain.otp.OtpAuthResult
 import de.drehtuer.nextauth.domain.otp.OtpAuthUri
@@ -15,8 +16,6 @@ sealed interface ScannedCode {
     data class Unusable(val problem: OtpAuthProblem) : ScannedCode
 
     companion object {
-        private const val EXPORT_SCHEME = "otpauth-migration://"
-
         /**
          * The meaning of the QR codes of one picture, or null if there are none. The first one that can be used counts,
          * because a website can show others next to it.
@@ -29,7 +28,7 @@ sealed interface ScannedCode {
         }
 
         private fun of(text: String): ScannedCode {
-            if (text.trim().startsWith(EXPORT_SCHEME, ignoreCase = true)) return GoogleExport
+            if (text.trim().startsWith(GoogleExportPart.SCHEME, ignoreCase = true)) return GoogleExport
             return when (val result = OtpAuthUri.read(text)) {
                 is OtpAuthResult.Read -> Entry(NewEntry(result.account))
                 is OtpAuthResult.Rejected -> Unusable(result.problem)
