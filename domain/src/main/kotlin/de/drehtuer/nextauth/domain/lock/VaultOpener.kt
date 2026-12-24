@@ -5,6 +5,7 @@ import de.drehtuer.nextauth.domain.vault.CombinedPassphraseRecords
 import de.drehtuer.nextauth.domain.vault.DecodeProblem
 import de.drehtuer.nextauth.domain.vault.DecodeResult
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.VaultStore
 
@@ -36,11 +37,14 @@ class VaultOpener(private val store: VaultStore, private val access: VaultAccess
 
     private suspend fun tryToOpen(hash: PassphraseHash): OpenResult = when (val result = store.open(hash)) {
         is DecodeResult.Failed -> OpenResult.Failed(result.problem)
-        is DecodeResult.Opened -> {
-            access.vaultOpened(hash)
-            sync.keepOnly(hash)
-            OpenResult.Opened(VaultSession(result.vault, hash, store, records))
-        }
+        is DecodeResult.Opened -> OpenResult.Opened(opened(result.vault, hash))
+    }
+
+    /** The session for the [vault] on the phone, which was just opened or stored with [hash]. */
+    internal suspend fun opened(vault: Vault, hash: PassphraseHash): VaultSession {
+        access.vaultOpened(hash)
+        sync.keepOnly(hash)
+        return VaultSession(vault, hash, store, records)
     }
 
     private companion object {

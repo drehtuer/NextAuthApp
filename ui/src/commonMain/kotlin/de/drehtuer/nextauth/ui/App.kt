@@ -9,19 +9,37 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import de.drehtuer.nextauth.ui.navigation.Navigator
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
+import de.drehtuer.nextauth.ui.vault.CreateVaultModel
+import de.drehtuer.nextauth.ui.vault.CreateVaultScreen
+import de.drehtuer.nextauth.ui.vault.FirstStartScreen
+import de.drehtuer.nextauth.ui.vault.OpenVaultModel
+import de.drehtuer.nextauth.ui.vault.OpenVaultScreen
 
-/** The root of the user interface. It shows the current screen of the [navigator]. */
+/** The root of the user interface. It shows the current screen of [app]. */
 @Composable
-fun App(navigator: Navigator) {
-    val screen by navigator.screen.collectAsState()
+fun App(app: AppModel, platform: Platform) {
+    val shown by app.shown.collectAsState()
     NextAuthTheme {
         Surface(Modifier.fillMaxSize()) {
-            Placeholder(screen)
+            when (val model = shown.model) {
+                is CreateVaultModel -> CreateVaultScreen(model, app::back)
+                is OpenVaultModel -> OpenVaultScreen(model, app::back, platform::pickVaultFile)
+                else -> ScreenWithoutModel(shown.screen, app, platform)
+            }
         }
     }
+}
+
+@Composable
+private fun ScreenWithoutModel(screen: Screen, app: AppModel, platform: Platform) = when (screen) {
+    Screen.FirstStart -> FirstStartScreen(
+        onCreate = { app.open(Screen.CreateVault) },
+        onNextcloud = { app.open(Screen.Connect(hasVault = false)) },
+        onFile = platform::pickVaultFile,
+    )
+    else -> Placeholder(screen)
 }
 
 /** Stands for a screen that does not exist yet. */

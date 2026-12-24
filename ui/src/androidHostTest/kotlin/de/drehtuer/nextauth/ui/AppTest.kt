@@ -4,8 +4,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
-import de.drehtuer.nextauth.ui.navigation.NavigationEvent
-import de.drehtuer.nextauth.ui.navigation.Navigator
 import de.drehtuer.nextauth.ui.navigation.Screen
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,15 +13,15 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppTest {
     @Test
-    fun `shows the current screen, and only the unlock screen after locking`() {
-        val navigator = Navigator(Screen.EntryList)
+    fun `follows the current screen`() {
+        val phone = TestPhone()
         runComposeUiTest {
-            setContent { App(navigator) }
-            onNodeWithText("NextAuth: EntryList").assertIsDisplayed()
-            navigator.dispatch(NavigationEvent.Locked)
+            setContent { App(phone.app, phone) }
+            onNodeWithText("Create a vault").assertIsDisplayed()
+            phone.app.open(Screen.Connect(hasVault = false))
             waitForIdle()
-            onNodeWithText("NextAuth: Unlock").assertIsDisplayed()
-            onNodeWithText("NextAuth: EntryList").assertDoesNotExist()
+            onNodeWithText("NextAuth: Connect").assertIsDisplayed()
+            onNodeWithText("Create a vault").assertDoesNotExist()
         }
     }
 }
