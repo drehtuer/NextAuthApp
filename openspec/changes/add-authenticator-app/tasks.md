@@ -20,7 +20,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 2.2 Test that opening with the stored 32-byte passphrase hash gives the same result as opening with the passphrase, passing it to kotpass as key file content (D4); verify with files from kotpass and KeePassXC
 - [x] 2.3 Test which data is lost when kotpass reads and saves a file from KeePassXC with history, recycle bin, attachments and custom fields; verify that the findings are recorded in design.md
 - [ ] 2.4 Measure opening time and memory use with Argon2id at 64 MiB and more (device); verify that the chosen values, about one second, are recorded in design.md
-- [ ] 2.5 Test against a real Nextcloud server that uploads with an outdated `If-Match`, and with `If-None-Match: *` on an existing file, are refused with 412, and which ETag headers a successful upload returns; verify that the findings are recorded in design.md
+- [x] 2.5 Test against a real Nextcloud server that uploads with an outdated `If-Match`, and with `If-None-Match: *` on an existing file, are refused with 412, and which ETag headers a successful upload returns; verify that the findings are recorded in design.md
 
 ## 3. Codes and `otpauth` (`:domain`)
 
