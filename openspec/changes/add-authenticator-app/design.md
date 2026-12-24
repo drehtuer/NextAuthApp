@@ -79,7 +79,7 @@ New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iteratio
  afterwards    fingerprint or PIN --> Keystore key --> hash --> opens auth.kdbx
 ```
 
-The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. A random access key sits between the Keystore and the hash (D14). kotpass 0.13.0 has no function that takes this hash, but according to its source, passing the 32 bytes as key file content without a passphrase gives the same key. The hash still opens the file, so it is treated as secret.
+The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. A random access key sits between the Keystore and the hash (D14). kotpass 0.13.0 has no function that takes this hash, but passing the 32 bytes as key file content without a passphrase gives the same key. Tests with files from kotpass and KeePassXC confirm this in both directions (task 2.2). kotpass overwrites the array it is given, so it gets a copy. The hash still opens the file, so it is treated as secret.
 
 A Keystore key cannot leave the phone. The passphrase is therefore the only way in on a new phone, and the app says so when the vault is created.
 
