@@ -24,7 +24,9 @@ import de.drehtuer.nextauth.domain.vault.RecycleBin
 import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultCodecContract
+import de.drehtuer.nextauth.domain.vault.merge
 import de.drehtuer.nextauth.domain.vault.testFolder
+import de.drehtuer.nextauth.domain.vault.withoutOpaqueData
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.test.assertContentEquals
@@ -95,6 +97,17 @@ class KdbxVaultCodecTest : VaultCodecContract() {
         val opened = openFile(codec.encode(vault.copy(entries = listOf(edited)), passphraseHash)).entries.single()
         assertEquals(edited.history.map { it.modified }, opened.history.map { it.modified })
         assertEquals(edited.content.modified, opened.content.modified)
+    }
+
+    @Test
+    fun `a merge recognises an edited vault that was saved and read again`() {
+        val vault = openFile(encode(richDatabase()))
+        val entry = vault.entries.single()
+        val content = entry.content.copy(provider = "Edited", modified = Instant.fromEpochSeconds(1_900_000_000))
+        val inMemory = vault.copy(entries = listOf(entry.copy(content = content, history = listOf(entry.content))))
+        val onServer = openFile(codec.encode(inMemory, passphraseHash))
+        assertEquals(onServer, merge(onServer, inMemory))
+        assertEquals(onServer.withoutOpaqueData(), merge(inMemory, onServer).withoutOpaqueData())
     }
 
     @Test
