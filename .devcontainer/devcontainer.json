@@ -1,10 +1,6 @@
 {
-  // Shared build image from github.com/drehtuer/BuildContainers: the `android`
-  // toolchain (JDK 21, SDK 37.x) plus the emulator and the API 37 ATD system
-  // image for instrumented tests. CI builds with `android`, the same layers
-  // without the emulator. Renovate updates both digests together.
   "name": "NextAuth (Android)",
-  "image": "ghcr.io/drehtuer/android-emulator:latest@sha256:9880eaed35edf861032b602bd9253b1c2d53c192ad46781d14f145c471733ddd",
+  "build": { "dockerfile": "Dockerfile" },
   "remoteUser": "builder",
   "runArgs": ["--device=/dev/kvm"],
   "mounts": [
