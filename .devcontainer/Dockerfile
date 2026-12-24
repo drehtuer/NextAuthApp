@@ -1,7 +1,7 @@
 # The shared build image from github.com/drehtuer/BuildContainers: the `android` toolchain (JDK 21, SDK 37.x) plus the
 # emulator and the API 37 ATD system image for instrumented tests. CI builds with `android`, the same layers without the
 # emulator. Renovate updates both digests together.
-FROM ghcr.io/drehtuer/android-emulator:latest@sha256:9880eaed35edf861032b602bd9253b1c2d53c192ad46781d14f145c471733ddd
+FROM ghcr.io/drehtuer/android-emulator:latest@sha256:fc9e84203f12f954292dae3b17f2cb8e6fc71aa3a207b8146bd6916b6d9469f5
 
 # keepassxc-cli, with which the tests of :vault exchange files (./gradlew :vault:exchangeTest). CI installs the same
 # package in .github/workflows/build.yml.
