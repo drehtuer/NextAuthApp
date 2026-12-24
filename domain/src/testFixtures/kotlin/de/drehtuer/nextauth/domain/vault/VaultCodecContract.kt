@@ -31,9 +31,25 @@ abstract class VaultCodecContract {
     @Test
     fun `another passphrase does not open the vault`() {
         val file = codec.encode(testVault(), hash)
-        val result = codec.decode(file, PassphraseHash.of("another passphrase"))
-        assertEquals(DecodeResult.Failed(DecodeProblem.WRONG_PASSPHRASE), result)
+        assertFails(DecodeProblem.WRONG_PASSPHRASE, file, PassphraseHash.of("another passphrase"))
     }
+
+    @Test
+    fun `a file that is something else is recognised`() {
+        for (text in listOf("", "a", "a text that is longer than the header of any vault".repeat(10))) {
+            assertFails(DecodeProblem.UNKNOWN_FORMAT, text.encodeToByteArray())
+        }
+    }
+
+    @Test
+    fun `an incomplete file is damaged`() {
+        val file = codec.encode(testVault(), hash)
+        assertFails(DecodeProblem.DAMAGED, file.copyOf(file.size / 2))
+        assertFails(DecodeProblem.DAMAGED, file.copyOf(file.size - 1))
+    }
+
+    protected fun assertFails(problem: DecodeProblem, file: ByteArray, hash: PassphraseHash = this.hash) =
+        assertEquals(DecodeResult.Failed(problem), codec.decode(file, hash))
 
     protected fun open(file: ByteArray): Vault = assertIs<DecodeResult.Opened>(codec.decode(file, hash)).vault
 }
