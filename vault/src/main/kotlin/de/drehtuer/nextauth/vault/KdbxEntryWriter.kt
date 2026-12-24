@@ -30,6 +30,7 @@ private fun writeContent(entry: VaultEntry, content: EntryContent): Entry {
     )
     val isFavourite = FAVOURITE_TAG in base.tags
     return base.copy(
+        uuid = entry.id,
         fields = base.fields
             .with(BasicField.Title(), content.provider)
             .with(BasicField.UserName(), content.account)
