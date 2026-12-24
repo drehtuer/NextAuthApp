@@ -40,6 +40,38 @@ class VaultStoreTest {
     }
 
     @Test
+    fun `a file from the server is opened and saved as it is`() = runTest {
+        val file = codec.encode(first, newHash)
+        assertEquals(DecodeResult.Opened(first), store().decode(file, newHash))
+        assertNull(store().file())
+        store().save(second, hash)
+        assertEquals(StoreResult.STORED, store().save(file))
+        assertContentEquals(file, store().file())
+        assertEquals(DecodeResult.Opened(second), codec.decode(checkNotNull(files.previous), hash))
+    }
+
+    @Test
+    fun `the previous copy becomes the vault only after what has to happen before`() = runTest {
+        store().save(first, hash)
+        store().save(second, hash)
+        val damaged = "FAKE 0".encodeToByteArray()
+        files.vault = damaged
+        var isAllowed = false
+        val store = VaultStore(codec, files, StandardTestDispatcher(testScheduler)) {
+            assertContentEquals(damaged, files.vault)
+            isAllowed
+        }
+        store.open(hash)
+        assertNull(store.file())
+        assertEquals(StoreResult.FAILED, store.save(second, hash))
+        assertContentEquals(damaged, files.vault)
+        isAllowed = true
+        assertContentEquals(files.previous, store.file())
+        isAllowed = false
+        assertEquals(StoreResult.STORED, store.save(second, hash))
+    }
+
+    @Test
     fun `without a readable file the vault is damaged`() = runTest {
         assertFails(DecodeProblem.DAMAGED)
     }

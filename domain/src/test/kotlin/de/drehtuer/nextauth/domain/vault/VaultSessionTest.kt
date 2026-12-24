@@ -1,5 +1,7 @@
 package de.drehtuer.nextauth.domain.vault
 
+import de.drehtuer.nextauth.domain.sync.FileDigest
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -195,6 +197,91 @@ class VaultSessionTest {
         files.failure = null
         session.change { it.withEntry("After") }
         assertTrue("After" in savedVault(hash).providers())
+    }
+
+    private fun received(vault: Vault, hash: PassphraseHash = this.hash, isNew: Boolean = false) =
+        ReceivedVault(codec.encode(vault, hash), vault, hash, isNew)
+
+    @Test
+    fun `a received version is stored as it is if the phone has nothing new`() = runTest {
+        files.vault = codec.encode(vault, hash)
+        val session = session()
+        val shorter = vault.copy(entries = vault.entries.take(1))
+        for ((other, digest) in listOf(
+            // Without changes on this phone, even an entry that is missing in the other version is not brought back.
+            shorter to FileDigest.of(checkNotNull(files.vault)),
+            shorter.withEntry("There") to null,
+        )) {
+            val received = received(other)
+            assertEquals(ChangeResult.SAVED, session.receive(received, digest))
+            assertContentEquals(received.file, files.vault)
+            assertEquals(other, session.vault.value)
+        }
+        assertEquals(0, saves)
+        assertEquals(0, session.edits.value)
+    }
+
+    @Test
+    fun `a received version is merged with changes of the phone`() = runTest {
+        files.vault = codec.encode(vault, hash)
+        val session = session()
+        session.change { it.withEntry("Here") }
+        assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("There")), null))
+        assertTrue(savedVault().providers().containsAll(listOf("Here", "There")))
+        assertEquals(session.vault.value, savedVault())
+        assertEquals(1, session.edits.value)
+        val file = files.vault
+        assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash), null))
+        assertContentEquals(file, files.vault)
+    }
+
+    @Test
+    fun `a received version with another passphrase is stored with the one of the phone or with the new one`() =
+        runTest {
+            files.vault = codec.encode(vault, hash)
+            val session = session()
+            assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("Old"), newHash), null))
+            assertTrue("Old" in savedVault(hash).providers())
+            records.fails = true
+            assertEquals(ChangeResult.FAILED, session.receive(received(vault, newHash, isNew = true), null))
+            assertEquals(session.vault.value, savedVault(hash))
+            records.fails = false
+            assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash, isNew = true), null))
+            assertEquals(session.vault.value, savedVault(newHash))
+            assertTrue("Old" in savedVault(newHash).providers())
+            assertEquals(newHash, session.currentHash)
+            assertEquals(listOf(newHash), records.hashes)
+        }
+
+    @Test
+    fun `a received version changes nothing if the phone's file cannot be read or written`() = runTest {
+        val session = session()
+        assertNull(session.withFile { it })
+        assertEquals(ChangeResult.FAILED, session.receive(received(vault), null))
+        files.vault = codec.encode(vault, hash)
+        files.failure = StoreResult.STORAGE_FULL
+        assertEquals(ChangeResult.STORAGE_FULL, session.receive(received(vault.withEntry("There")), null))
+        assertEquals(vault, session.vault.value)
+        assertContentEquals(files.vault, session.withFile { it })
+        session.lock()
+        assertEquals(ChangeResult.LOCKED, session.receive(received(vault), null))
+        assertNull(session.withFile { it })
+        assertNull(session.currentHash)
+    }
+
+    @Test
+    fun `only saved changes of the user are counted`() = runTest {
+        val session = session()
+        session.change { it }
+        files.failure = StoreResult.FAILED
+        session.change { it.withEntry("Lost") }
+        session.changePassphrase(hash, newHash)
+        assertEquals(0, session.edits.value)
+        files.failure = null
+        session.change { it.withEntry("New") }
+        assertEquals(1, session.edits.value)
+        session.changePassphrase(hash, newHash)
+        assertEquals(2, session.edits.value)
     }
 
     private fun savedVault(hash: PassphraseHash = this.hash): Vault =

@@ -155,7 +155,7 @@ If the passphrase was changed on this phone, the file on the server still needs 
 
 If the remote file is missing although it was synchronised before, the app asks instead of uploading or deleting anything.
 
-Local files are written to a temporary file, flushed, and renamed. The previous version is kept as a second copy.
+Local files are written to a temporary file, flushed, and renamed. The previous version is kept as a second copy. If it has to replace a damaged vault, the app first forgets which version was synchronised last. The older copy would otherwise look like an unsent change and replace the newer version on the server; without that version, both are merged.
 
 *Alternatives:* Uploading without a condition loses changes. One file per entry would reveal the number of entries and break compatibility.
 

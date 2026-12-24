@@ -266,11 +266,19 @@ sequenceDiagram
 ----
 
 If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that nothing
-is left to upload. An edit made during the download turns this into a merge. An interruption between any two steps only
-leads to another merge of the same content.
+is left to upload. The same happens if the merge has the content of the server's file, because the phone then knows
+nothing new. An edit made during the download turns this into a merge. An interruption between any two steps only leads
+to another merge of the same content.
 
 The server reports the file as locked while another upload is running. If that is still so after the last attempt, the
 cycle ends in `Failed`. The changes are stored in `auth.kdbx` and wait for the next trigger.
+
+Locking cancels a cycle. An upload that has been started is still finished and recorded, because it needs only the
+encrypted file. The next cycle waits for it.
+
+If `auth.kdbx` is damaged and its previous copy takes its place, that older version must not be taken for a change made
+on the phone, because it would replace the newer one on the server. Before the copy is restored, the ETag and the
+SHA-256 are therefore deleted from the sync data, and the next cycle merges both sides.
 
 == Connecting
 
