@@ -82,7 +82,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 10. Merging (`:domain`)
 
-- [ ] 10.1 Tests, then merging of entries, folders, moves, the recycle bin and deletions (D7); verify every merge scenario of the `nextcloud-sync` spec
+- [x] 10.1 Tests, then merging of entries, folders, moves, the recycle bin and deletions (D7); verify every merge scenario of the `nextcloud-sync` spec
 - [ ] 10.2 Add property tests with random changes on two copies; verify that no entry is lost without a deletion record, both sides end up with the same content whatever the order, merging again changes nothing, and folders never form a circle
 - [ ] 10.3 Tests, then merging two vaults that were created independently; verify that all entries and folders of both exist afterwards
 

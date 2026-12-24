@@ -164,6 +164,8 @@ Merging follows the KeePass approach and is a pure function in `:domain`:
 - The folder of an entry is decided separately, by the time it was last moved.
 - Moving an entry to the recycle bin, by itself or with its folder, wins only if it is later than the last modification on the other side. Otherwise the entry returns to its folder from the other side, or to the top level if that folder is in the recycle bin or gone. Its move time becomes the time of that modification, so that both sides reach the same result.
 - A permanent deletion wins only if it is later than the last modification on the other side.
+- For both rules, moving an entry to another folder counts as a modification. An entry that was moved into a folder after the other side had recycled it is therefore not lost with it.
+- Two versions of an entry are the same if their time and everything the app knows of them are the same. What the app does not interpret is then taken from the server, because the app never changes it.
 - An entry that exists on one side only, without a deletion record, is kept.
 - If the folder moves of both sides together would put a folder inside itself, the oldest of these moves is undone.
 - Of two recycle bins, which only vaults created independently have, the one set up last is kept and takes in the content of the other.

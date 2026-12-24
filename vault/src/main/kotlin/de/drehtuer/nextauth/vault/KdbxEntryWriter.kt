@@ -24,13 +24,13 @@ internal fun writeEntry(entry: VaultEntry): Entry {
 }
 
 private fun writeContent(entry: VaultEntry, content: EntryContent): Entry {
-    val base = (content.opaque as? EntryData)?.entry ?: Entry(
-        entry.id,
-        times = null.with(entry.created, content.modified, entry.moved),
-    )
+    val base = (content.opaque as? EntryData)?.entry ?: Entry(entry.id, times = null)
     val isFavourite = FAVOURITE_TAG in base.tags
     return base.copy(
         uuid = entry.id,
+        // The opaque data can be that of an earlier version, if the entry was edited since it was read.
+        times = base.times?.copy(lastModificationTime = content.modified.toJavaInstant())
+            ?: null.with(entry.created, content.modified, entry.moved),
         fields = base.fields
             .with(BasicField.Title(), content.provider)
             .with(BasicField.UserName(), content.account)
