@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import de.drehtuer.nextauth.domain.lock.UnlockAgain
 import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.EntryProblem
@@ -15,10 +14,11 @@ import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.domain.vault.withEditedEntry
+import de.drehtuer.nextauth.domain.vault.withRecycledEntry
+import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.lock.UnlockAgainModel
 import java.util.UUID
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -52,16 +52,20 @@ class EntryEditing(entry: VaultEntry, vault: Vault) {
     }
 }
 
-/** Shows the entry with the ID [id], and changes it. */
+/**
+ * Shows the entry with the ID [id], and changes it.
+ *
+ * @param onDeleted is called after the entry was moved to the recycle bin
+ */
 class EntryDetailsModel(
     private val session: VaultSession,
     val id: UUID,
-    private val unlockAgain: UnlockAgain,
-    val qrCodes: QrCodes,
-    private val now: () -> Instant,
+    private val services: AppServices,
     private val scope: CoroutineScope,
+    private val onDeleted: () -> Unit,
 ) : ScreenModel {
     val vault: StateFlow<Vault?> get() = session.vault
+    val qrCodes: QrCodes get() = services.qrCodes
 
     /** What the user has typed, or null if the entry is only shown. */
     var editing by mutableStateOf<EntryEditing?>(null)
@@ -70,6 +74,9 @@ class EntryDetailsModel(
     /** Whether the user is asked before the input is lost. */
     var isDiscarding by mutableStateOf(false)
         private set
+
+    /** Whether the user is asked before the entry is deleted. */
+    var isDeleting by mutableStateOf(false)
 
     /** Why the last change was not saved. */
     var failure by mutableStateOf<ChangeResult?>(null)
@@ -109,11 +116,17 @@ class EntryDetailsModel(
     fun save() {
         val editing = editing
         if (isBusy || editing == null || !editing.check()) return
-        change { it.withEditedEntry(id, editing.texts, editing.folder ?: it.topLevel.id, now()) }
+        change(::discard) { it.withEditedEntry(id, editing.texts, editing.folder ?: it.topLevel.id, services.now()) }
+    }
+
+    /** Moves the entry to the recycle bin, after the user was asked. */
+    fun delete() {
+        isDeleting = false
+        if (!isBusy) change(onDeleted) { it.withRecycledEntry(id, newBin = UUID.randomUUID(), services.now()) }
     }
 
     fun askForKey() {
-        asking = UnlockAgainModel(unlockAgain, scope) {
+        asking = UnlockAgainModel(services.unlockAgain, scope) {
             // The user can have cancelled or left while the input was checked.
             if (asking != null) isKeyVisible = true
             asking = null
@@ -128,13 +141,13 @@ class EntryDetailsModel(
         isKeyVisible = false
     }
 
-    private fun change(edit: (Vault) -> Vault) {
+    private fun change(onSaved: () -> Unit, edit: (Vault) -> Vault) {
         isBusy = true
         failure = null
         scope.launch {
             val result = session.change(edit)
             isBusy = false
-            if (result == ChangeResult.SAVED) discard() else failure = result
+            if (result == ChangeResult.SAVED) onSaved() else failure = result
         }
     }
 }
