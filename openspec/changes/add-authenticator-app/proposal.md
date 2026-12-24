@@ -30,7 +30,7 @@ Common authenticator apps keep their backups with their vendor. The user wants t
 ### New Capabilities
 
 - `otp-codes`: Generating the codes, revealing them one at a time with their remaining time, and copying them.
-- `vault`: The app's KeePass file: creating, opening, saving and exporting it, its compatibility with other KeePass apps, and its passphrase.
+- `vault`: The app's KeePass file: creating, opening, saving, exporting and removing it, its compatibility with other KeePass apps, and its passphrase.
 - `app-lock`: Opening the app with fingerprint, PIN or passphrase, automatic locking, and hiding its content from screenshots and the app switcher.
 - `entry-import`: Adding entries by QR code, image, manual input and Google Authenticator export.
 - `entry-organisation`: Folders, sorting, favourites, searching, editing, provider links and deletion.

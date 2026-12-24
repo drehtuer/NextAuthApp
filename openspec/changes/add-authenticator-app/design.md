@@ -79,7 +79,7 @@ New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iteratio
  afterwards    fingerprint or PIN --> Keystore key --> hash --> opens auth.kdbx
 ```
 
-The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. The hash still opens the file, so it is treated as secret.
+The app stores the 32-byte hash KeePass derives from the passphrase, never the passphrase itself. A random access key sits between the Keystore and the hash (D14). kotpass 0.13.0 has no function that takes this hash, but according to its source, passing the 32 bytes as key file content without a passphrase gives the same key. The hash still opens the file, so it is treated as secret.
 
 A Keystore key cannot leave the phone. The passphrase is therefore the only way in on a new phone, and the app says so when the vault is created.
 
@@ -88,7 +88,7 @@ A Keystore key cannot leave the phone. The passphrase is therefore the only way 
 The user picks fingerprint, PIN, or none. The passphrase always works.
 
 - **Fingerprint:** a Keystore key that requires strong biometric authentication for each use and becomes invalid when a new biometric is enrolled. The hardware enforces this.
-- **PIN:** at least 6 digits. The key that encrypts the hash is derived from the PIN and from a Keystore HMAC key, so guesses can only be made on this phone. The app counts failures persistently, and after 5 it deletes the stored hash and asks for the passphrase.
+- **PIN:** at least 6 digits. The key that encrypts the access key (D14) is derived from the PIN and from a Keystore HMAC key, so guesses can only be made on this phone. The app counts failures persistently, and after 5 it deletes the stored hash and asks for the passphrase.
 
 The PIN is weaker, because the app and not the hardware enforces its limit. It exists for phones without a biometric sensor and for users who do not want biometrics.
 
@@ -96,7 +96,7 @@ The PIN is weaker, because the app and not the hardware enforces its limit. It e
 
 ### D6: Synchronise the whole file, conditionally
 
-The app keeps a local copy, the ETag of the last synchronised version, and a flag for unsent changes. It synchronises after unlocking, after each change, and on request.
+The app keeps a local copy, and the ETag and SHA-256 of the last synchronised version. There are unsent changes if the SHA-256 of the local copy differs (D15). It synchronises after unlocking, after each change, and on request.
 
 | Remote changed | Local changed | Action |
 |---|---|---|
@@ -125,6 +125,8 @@ Merging follows the KeePass approach and is a pure function in `:domain`:
 - Moving an entry to the recycle bin, by itself or with its folder, wins only if it is later than the last modification on the other side. Otherwise the entry returns to its folder from the other side, or to the top level if that folder is in the recycle bin or gone. Its move time becomes the time of that modification, so that both sides reach the same result.
 - A permanent deletion wins only if it is later than the last modification on the other side.
 - An entry that exists on one side only, without a deletion record, is kept.
+- If the folder moves of both sides together would put a folder inside itself, the oldest of these moves is undone.
+- Of two recycle bins, which only vaults created independently have, the one set up last is kept and takes in the content of the other.
 
 ### D8: Scanning without Google Play Services
 
@@ -153,7 +155,7 @@ Only the phone is designed now. A desktop version may follow, so the design shou
 | First start | Create a vault, open one from Nextcloud, open one from a file |
 | Create vault | Passphrase twice, too short, not matching, advice on where to keep it, confirmation that it is stored elsewhere |
 | Quick unlock setup | Fingerprint, PIN, none; no fingerprint enrolled; PIN entry and repeat |
-| Unlock | Fingerprint prompt, PIN with remaining attempts, passphrase, wrong input, opening (about one second), why the passphrase is needed again |
+| Unlock | Fingerprint prompt, PIN with remaining attempts, passphrase, wrong input, opening (about one second), why the passphrase is needed again, remove the vault with warning and confirmation |
 | Entry list | Favourites, folders, entries without code, one revealed code with countdown circle and copy action, about to expire, copied, empty vault, sync status |
 | Search | Input, results with their folder, no results |
 | Folder | Content in the chosen order, favourites marked but not moved, empty, create, rename, delete, move entries |
@@ -184,9 +186,57 @@ The project is licensed under GPL-3.0, like the other Next apps. The planned lib
 
 Tests come first and run on the JVM wherever possible. Code generation is checked against the test vectors of RFC 6238 and RFC 4226. The lock and sync state machines have a test for every pair of state and event. CI exchanges vault files with `keepassxc-cli` in both directions. Keystore, biometrics and camera are tested on the Pixel 10a.
 
+### D14: A random access key between quick unlock and the passphrase hash
+
+Fingerprint and PIN protect a random access key, and this key encrypts the hash. The access key is also stored encrypted under a key derived from the hash. Without it, changing the passphrase, or entering the passphrase after five wrong PINs, would need the fingerprint or the PIN again to store the new hash, because the Keystore key asks for a fingerprint for encrypting too.
+
+*Alternative:* A Keystore key pair, whose public half encrypts without a fingerprint. It covers only the fingerprint, and the PIN would need a second mechanism.
+
+### D15: Unsent changes are recognised by comparing content
+
+A stored flag can disagree with the file when the app ends between writing the two. The SHA-256 of the file cannot.
+
+### D16: One owner for the open vault
+
+All changes, also those of a merge, go through one session object, one after the other. Otherwise an edit made during a synchronisation could be overwritten by its result.
+
+*Alternative:* Locking the vault for edits while synchronising. It would delay the user on a slow server.
+
+### D17: The domain model carries all data of the file
+
+Merging in `:domain` needs history, times and deletion records, and must not lose fields the app does not show. The model therefore contains them, the unknown ones as opaque parts.
+
+*Alternative:* Merging kotpass objects in `:vault`. The most critical logic would then depend on a library that D3 wants to be replaceable.
+
+### D18: First connection never replaces the phone's vault
+
+If both sides have a vault, the app offers only merging or another path, because replacing could lose entries that exist only on the phone. The merged vault takes the server's passphrase: other devices already use it, and D6 has the same rule for a passphrase changed on another device.
+
+*Alternatives:* Replacing after a warning. Keeping the phone's passphrase, which would make every other device ask for it.
+
+### D19: The vault can be removed on the unlock screen
+
+Without the passphrase and quick unlock, the app would otherwise be stuck on the unlock screen until the user clears its data in Android. Removing asks for no secret, because whoever holds the unlocked phone could uninstall the app as well. The vault on the server is never touched.
+
+*Alternative:* Leaving it to Android's settings. It works, but gives no warning about unsent changes and does not revoke the access on the server.
+
+## Architecture
+
+The implementation must follow `docs/architecture.adoc`. A deviation is raised with the user first. The document is new; all its sections belong to this change:
+
+- Building blocks, Ports: the modules of D1, their dependencies and the interfaces between them
+- Vault model, Vault session: content of the model, and who may change it
+- Lock, Access to the vault: the lock state machine, and the keys behind each way to unlock
+- Merge: the properties synchronisation relies on
+- Synchronisation, Connecting: their state machines and the order of the steps
+- Screens: the navigation as one state machine
+- Nextcloud: the WebDAV requests
+- Stored data: what is on the phone outside the vault
+
 ## Risks / Trade-offs
 
 - [kotpass is unmaintained or has a defect] → Interface (D3), early test on the phone, exchange tests with KeePassXC in CI. The MIT licence permits a fork.
+- [Someone with the unlocked phone removes the vault] → Possible without this function too, by uninstalling the app. The copy on Nextcloud stays.
 - [The user loses the passphrase and the phone] → Nothing can open the vault. Creating a vault requires confirming that the passphrase is stored elsewhere.
 - [Nextcloud's login needs a code from this app, and the phone is lost] → The app suggests keeping Nextcloud's recovery codes, and can export a copy of the vault.
 - [One leaked password database reveals this vault's passphrase] → The app cannot prevent it. It advises keeping the passphrase apart from other passwords. See Open Questions.
@@ -198,6 +248,7 @@ Tests come first and run on the JVM wherever possible. Code generation is checke
 
 ## Open Questions
 
+- **Does Nextcloud honour the conditions on uploads, and return the new ETag?** Unconfirmed. The source of sabre/dav, which Nextcloud uses, refuses an upload with 412 if `If-Match` or `If-None-Match: *` is not met. Nextcloud's documentation mentions neither header and promises `OC-ETag` only for created files. Task 2.5 answers it. Without an ETag the next cycle downloads the file once more; without the conditions D6 has to be revisited. Affects the section Nextcloud.
 - **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
   - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.
   - *Typed by the key, no app code:* one part is remembered, the YubiKey types the rest over USB-C. The key needs only a touch for this, no PIN, so the remembered part is required.

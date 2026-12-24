@@ -103,3 +103,30 @@ The app SHALL let the user save a copy of the encrypted vault to a location of t
 #### Scenario: Copy saved
 - **WHEN** the user exports the vault to a folder on the phone
 - **THEN** the copy opens with the same passphrase
+
+### Requirement: Remove the vault from this phone
+The unlock screen SHALL let the user remove the vault from this phone without the passphrase, for example when it is forgotten or the vault is damaged. This removes the vault, the quick unlock data, the settings and the Nextcloud connection from the phone, and revokes the app's access on the server if it is reachable. It MUST NOT change or delete the vault on the server or exported copies.
+
+#### Scenario: Warning
+- **WHEN** the user chooses to remove the vault
+- **THEN** the app states that this cannot be undone, that copies on Nextcloud or exported ones still need their passphrase, and whether this phone has changes that are not on Nextcloud or no Nextcloud is connected
+
+#### Scenario: Confirmed
+- **WHEN** the user confirms the removal in a separate step
+- **THEN** the app is as after its first start, and offers to create a vault or open one
+
+#### Scenario: Cancelled
+- **WHEN** the user does not confirm
+- **THEN** nothing is removed and the app stays locked
+
+#### Scenario: Vault on the server
+- **WHEN** the vault was removed from a phone that was connected to Nextcloud
+- **THEN** the file on the server is unchanged, and other devices keep synchronising with it
+
+#### Scenario: Server not reachable
+- **WHEN** the user removes the vault without a connection
+- **THEN** it is removed from the phone, and the app advises revoking the access in Nextcloud
+
+#### Scenario: Interrupted
+- **WHEN** the app is terminated during the removal
+- **THEN** on the next start it either has no vault, or is locked and the vault still opens with its passphrase
