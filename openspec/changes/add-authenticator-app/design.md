@@ -74,7 +74,19 @@ What kotpass 0.13.0 loses when it reads and saves a file from KeePassXC 2.7.10 (
 
 Everything else in the file is kept: folders, history, recycle bin, deletion records, attachments, custom fields, icons, colours, tags, times, custom data and settings. By its source, kotpass also drops XML elements it does not know, which KeePassXC does not write. The app uses none of the lost data, so this is accepted.
 
-New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iterations are tuned so that opening takes about one second on the Pixel 10a.
+New files use KDBX 4.1 with Argon2id, 64 MiB of memory, 2 iterations and a parallelism of 2 (the default of kotpass). Opening then takes about one second on the Pixel 10a. Measured there with a debug build and an otherwise empty vault (task 2.4), median of three:
+
+| Memory | Iterations | Time to open |
+|---|---|---|
+| 64 MiB | 1 | 0.52 s |
+| **64 MiB** | **2** | **0.98 s** |
+| 64 MiB | 4 | 1.90 s |
+| 128 MiB | 1 | 1.14 s |
+| 128 MiB | 2 | 2.09 s |
+
+kotpass derives the key on the app's heap, which Android limits to 256 MiB on this phone. With 64 MiB, the heap held between 70 and 140 MiB, because the memory of the previous run is not always freed yet. With 128 MiB, it reached the limit. Therefore 64 MiB is the choice, although 128 MiB with 1 iteration takes about as long.
+
+This also limits the files the app can open: a vault that another app saved with much more memory, about 200 MiB or more, probably does not fit. This was not tested.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
 
@@ -281,4 +293,3 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
   - *Not at all.*
 
   The first two need nothing beyond the keyboard input that the `vault` spec already requires. The others would be a separate change.
-- **Final memory and iteration values** for Argon2id follow from the measurements in the first task group.
