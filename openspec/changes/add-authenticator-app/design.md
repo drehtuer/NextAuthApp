@@ -185,6 +185,8 @@ The design is delivered as a handoff based on [Cloudsync](https://claude.ai/arti
 
 Only the phone is designed now. A desktop version may follow, so the design should not rule out wide windows.
 
+The complete handover for Claude Design, with every state, is `docs/design-handover.adoc`.
+
 | Surface | Elements and states |
 |---|---|
 | App icon | Launcher icon, themed icon |
