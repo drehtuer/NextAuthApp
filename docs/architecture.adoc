@@ -91,7 +91,7 @@ biometric.
 
 | `QrCodes`
 | `:app`
-| Decode the QR codes in a picture, and encode a text as a QR code.
+| Decode the QR codes in a picture, also rotated, faint and inverted ones, and encode a text as a QR code.
 |===
 
 == Vault model

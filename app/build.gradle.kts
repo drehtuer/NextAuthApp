@@ -79,6 +79,7 @@ dependencies {
     implementation(project(":ui"))
 
     implementation(libs.activity.compose)
+    implementation(libs.zxing.core)
 
     testImplementation(testFixtures(project(":domain")))
     testImplementation(libs.junit4)
