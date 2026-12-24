@@ -88,6 +88,8 @@ kotpass derives the key on the app's heap, which Android limits to 256 MiB on th
 
 This also limits the files the app can open. If a vault that another app saved needs more memory than the app can get, about 200 MiB on this phone, the app says so. The app checks the header against its checksum before it derives the key, because kotpass does so only afterwards: with a damaged number of iterations, opening would never end.
 
+This check is only possible for KDBX 4. A KDBX 3 file has no checksum of its header, so if its number of rounds is damaged, opening can practically never end, and the app cannot tell this from a large but intended number. This is accepted: the app itself writes only KDBX 4.1, so it concerns only a damaged file that another app saved in the old format. A limit for the rounds would also reject intact files. The vault on the phone is not affected, and closing the app ends the attempt.
+
 A KDBX file does not say that it needs a key file or hardware key: it looks the same as one with a wrong passphrase. For a file that was not opened on this phone before, the message is therefore "Wrong passphrase, or the file also needs a key file or hardware key". A vault that was already opened here is known to need only the passphrase, so unlocking it says only that the passphrase is wrong.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
@@ -284,6 +286,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 - [Someone with access to the server puts back an old version of the file] → Not detected. Nextcloud's file versions and backups help to recover.
 - [The PIN is guessed] → Five attempts, tied to this phone's hardware (D5).
 - [Secrets stay in memory after locking] → References are dropped and arrays overwritten where the libraries allow it. The JVM gives no guarantee.
+- [Opening a damaged KDBX 3 file never ends] → Accepted (D3). The app writes only KDBX 4.1, and closing it ends the attempt.
 - [Google changes its export format] → Unknown data is reported, not guessed.
 
 ## Open Questions
