@@ -57,7 +57,9 @@ The interfaces are declared in `:domain`. Failures a caller has to handle are re
 | Decode bytes with a `PassphraseHash` into a `Vault`, or fail with wrong passphrase, damaged, unknown format, or too
 much memory needed. A file that needs a key file or hardware key as well fails like one with a wrong passphrase, because
 KDBX does not tell them apart. Encode a `Vault` into bytes. Each call derives the key again, which takes about a second
-and at least 64 MiB, so it is never called on the main thread and never twice at the same time.
+and at least 64 MiB, so it is never called on the main thread and never twice at the same time. A damaged header is
+found before the key is derived, except in a KDBX 3 file, whose header has no checksum: a damaged number of rounds there
+can make the call practically endless.
 
 | `VaultFiles`
 | `:app`
