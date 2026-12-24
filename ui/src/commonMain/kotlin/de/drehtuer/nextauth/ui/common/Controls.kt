@@ -20,8 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.inputText
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,7 +44,7 @@ internal fun SecretField(
 ) {
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(if (isVisible) Modifier else Modifier.hiddenFromOtherApps(state)),
         label = { Text(label) },
         textObfuscationMode = if (isVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
         keyboardOptions = KeyboardOptions(
@@ -50,6 +53,16 @@ internal fun SecretField(
         ),
         onKeyboardAction = onEnter?.let { KeyboardActionHandler { _ -> it() } },
     )
+}
+
+/**
+ * The field draws dots, but gives the typed text to the accessibility interface of Android, where other apps can read
+ * it. They get as many dots instead.
+ */
+private fun Modifier.hiddenFromOtherApps(state: TextFieldState) = semantics {
+    val dots = AnnotatedString("•".repeat(state.text.length))
+    editableText = dots
+    inputText = dots
 }
 
 /** A checkbox that can be switched on its whole line. */
