@@ -24,7 +24,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 3. Codes and `otpauth` (`:domain`)
 
-- [ ] 3.1 Tests, then code generation; verify against all test vectors of RFC 6238 and RFC 4226
+- [x] 3.1 Tests, then code generation; verify against all test vectors of RFC 6238 and RFC 4226
 - [ ] 3.2 Tests, then Base32 decoding that accepts spaces, lower case and missing padding; verify that invalid input is rejected
 - [ ] 3.3 Tests, then reading and writing `otpauth://totp/` URIs with defaults, special characters and unsupported types; verify that writing and reading again gives the same entry
 - [ ] 3.4 Tests, then remaining time and expiry warning per period; verify the period boundaries
