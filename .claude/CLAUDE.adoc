@@ -31,7 +31,7 @@ on the phone are only for what cannot run on the JVM.
 `devcontainer exec --workspace-folder . ./gradlew <tasks>`. Its image comes from
 https://github.com/drehtuer/BuildContainers[BuildContainers].
 * Before pushing, run what CI runs: `ktlintCheck detekt lint checkModuleRules :build-logic:check coverageReports
-:ui:compileKotlinJvm :app:assembleDebug`.
+:ui:compileKotlinJvm :app:assembleDebug :vault:exchangeTest`.
 * Fix what ktlint, detekt and lint report. Suppress a finding only where it is wrong, with the reason.
 * A new dependency must have a licence that is compatible with the GPL-3.0.
 
