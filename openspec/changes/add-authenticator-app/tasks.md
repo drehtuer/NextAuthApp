@@ -9,7 +9,7 @@ Tests come first: they are written from the spec scenarios and seen failing befo
 - [x] 1.3 Add the test stack, ktlint, detekt and JaCoCo; verify that one trivial test per module passes and a coverage report is written
 - [x] 1.4 Add a check that `:domain`, `:vault` and `:nextcloud` have no Android dependency and that the modules depend on each other only as documented; verify that it fails for one violation of each kind
 - [x] 1.5 Add the CI workflow with build, tests and checks; verify that it passes on a pull request
-- [ ] 1.6 Add the GPL-3.0 text as `LICENSE` and the licence notice in the README (D12); verify that the licence of every dependency is compatible with GPL-3.0
+- [x] 1.6 Add the GPL-3.0 text as `LICENSE` and the licence notice in the README (D12); verify that the licence of every dependency is compatible with GPL-3.0
 - [ ] 1.7 Write the README and the agent working rules; verify that the documented build commands run as written
 
 ## 2. Prove the KeePass library and conditional uploads (D3, D6)
