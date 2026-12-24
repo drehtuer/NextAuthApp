@@ -260,7 +260,7 @@ Dialogs or sheets of EntryList; please decide.
 
 | MANUAL-1 | Empty | Provider, account, key, link and folder.
 | MANUAL-2 | Advanced settings open | Algorithm (SHA-1, SHA-256, SHA-512), 6 to 8 digits, 1 to 300 seconds. The defaults SHA-1, 6 and 30 are right for almost everyone.
-| MANUAL-3 | Problems | The key is empty or not valid; the link does not begin with `https://` or `http://`; the period is out of range.
+| MANUAL-3 | Problems | Provider and account are both empty; the key is empty or not valid; the link does not begin with `https://` or `http://`; the period is out of range.
 | MANUAL-4 | Discard? | After going back with something typed.
 |===
 
@@ -281,6 +281,7 @@ Google Authenticator shows its export as one or several QR codes, usually on ano
 | IMPORT-5 | Not supported | Entries that cannot be imported, by name and with the reason.
 | IMPORT-6 | Result | How many were imported. Advises deleting the exported images.
 | IMPORT-7 | Discard? | After going back with codes read.
+| IMPORT-8 | Codes missing | The user finishes with "2 of 3 read". It warns that entries are missing, and goes on with those that were read.
 |===
 
 === EntryDetails
@@ -490,7 +491,7 @@ Every requirement that has something to show, and the states that show it.
 | Camera permission | SCAN-2
 | QR code from an image | LIST-13, LIST-14
 | Manual input | MANUAL-1, MANUAL-2, MANUAL-3, MANUAL-4
-| Import from Google Authenticator | IMPORT-1, IMPORT-2, IMPORT-3, IMPORT-7
+| Import from Google Authenticator | IMPORT-1, IMPORT-2, IMPORT-3, IMPORT-7, IMPORT-8
 | Review before importing | IMPORT-4, IMPORT-6
 | Unsupported entries are reported | SCAN-4, IMPORT-5
 | Duplicates | SCAN-5, IMPORT-4

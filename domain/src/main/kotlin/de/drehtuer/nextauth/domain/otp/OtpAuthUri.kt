@@ -84,7 +84,7 @@ object OtpAuthUri {
     }
 
     /** The provider and the account. The label is `account` or `provider:account`. */
-    private fun readLabel(label: String, issuer: String): Pair<String, String> = when {
+    internal fun readLabel(label: String, issuer: String): Pair<String, String> = when {
         issuer.isEmpty() -> label.substringBefore(':', "") to label.substringAfter(':')
         // The issuer can contain a colon itself.
         label.startsWith("$issuer:") -> issuer to label.drop(issuer.length + 1)

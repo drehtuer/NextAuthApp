@@ -209,10 +209,10 @@ The complete handover for Claude Design, with every state, is `docs/design-hando
 | Folder | Content in the chosen order, favourites marked but not moved, empty, create, rename, delete, move entries |
 | Sorting | Criterion and direction, separately for folders and entries |
 | Add entry | Choice of scan, image, manual, Google import |
-| Scan | Viewfinder, camera denied, not a usable code, unsupported type |
+| Scan | Viewfinder, highlighted codes, camera denied, not a usable code, unsupported type |
 | Manual entry | Provider, account, key, link, folder; advanced: algorithm, digits, period; invalid key |
 | Duplicate | Keep both or cancel |
-| Google import | Progress over several codes, review with selection, duplicates, unsupported entries, result |
+| Google import | Progress over several codes, codes missing, review with selection, duplicates, unsupported entries, result |
 | Entry details | Edit, favourite, open link, show key and QR code after unlocking again, delete |
 | Recycle bin | List, restore, delete permanently, empty |
 | Nextcloud connection | Server address, waiting for the browser, errors, file location, existing vault found |

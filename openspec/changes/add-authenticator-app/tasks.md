@@ -65,7 +65,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 8. Scanning and Google import
 
-- [ ] 8.1 Tests, then the parser for the Google export and the collection of several codes (D8); verify order, repetition, foreign, missing and unsupported parts
+- [x] 8.1 Tests, then the parser for the Google export and the collection of several codes (D8); verify order, repetition, foreign, missing and unsupported parts
 - [x] 8.2 Implement the `QrCodes` port with ZXing, decoding camera frames and images and encoding the QR code of an entry; verify with test images, including rotated and low-contrast ones
 - [x] 8.3 Tests, then the scan screen with camera permission and image selection; verify the scenarios for scanning and images
 - [ ] 8.4 Tests, then the import screens with progress, review and result; verify the scenarios of the Google import

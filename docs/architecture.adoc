@@ -428,6 +428,10 @@ with it after unlocking.
 picture with their places in the view. `Scan` highlights them, and uses one only when the user taps it. A code that is
 not recognised for a moment stays highlighted. What its text means is decided in `:domain` (`ScannedCode`). The pictures
 are not stored.
+* An export of Google Authenticator consists of one or several QR codes. `:domain` reads each (`GoogleExportPart`) and
+puts them together in any order (`CollectedExport`). The format is a small part of protocol buffers, so the app reads it
+without a library. A damaged code is rejected as a whole, and an entry without usable codes keeps its name and the
+reason. The keys are only in memory until the import is confirmed.
 
 == Nextcloud
 
