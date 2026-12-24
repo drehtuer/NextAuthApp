@@ -3,7 +3,8 @@ ifndef::env-github[]
 include::docs/.attributes-page.adoc[]
 endif::[]
 
-image:https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml/badge.svg[Build,link=https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml]
+:build-url: https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml
+image:{build-url}/badge.svg[Build,link={build-url}]
 image:https://img.shields.io/github/license/drehtuer/NextAuthApp[License: GPL-3.0,link=LICENSE]
 
 ____
@@ -77,8 +78,8 @@ The test of the fingerprint key is skipped on a device without a fingerprint, su
 
 === Opening time
 
-How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb in
-the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
+How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb
+in the devcontainer, this measures it. It takes about a minute and leaves the app and its test app on the phone:
 
 [source,sh]
 ----
