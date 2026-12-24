@@ -9,6 +9,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import de.drehtuer.nextauth.domain.lock.FakePhone
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.ui.common.PickedFile
 import kotlin.test.assertNull
@@ -26,7 +27,7 @@ class TestPhone(vault: Vault? = null) : Platform {
     private var current: Pair<FakePhone.Process, AppModel>? = null
     private val running
         get() = current ?: storage.Process().let { process ->
-            val services = AppServices(process.lock, process.quickUnlock, process.serverCopy)
+            val services = AppServices(process.lock, process.quickUnlock, process.serverCopy, now = { time })
             process to AppModel(services, CoroutineScope(Dispatchers.Unconfined))
         }.also { current = it }
 
@@ -36,6 +37,12 @@ class TestPhone(vault: Vault? = null) : Platform {
 
     /** How often the user was asked to choose a file. */
     var picks = 0
+
+    /** What the user has copied. */
+    var copied: String? = null
+
+    /** The phone's clock. */
+    var time = TEST_TIME
 
     val screen get() = app.shown.value.screen
 
@@ -55,6 +62,16 @@ class TestPhone(vault: Vault? = null) : Platform {
 
     override fun pickVaultFile() {
         picks++
+    }
+
+    override fun copyCode(code: String) {
+        copied = code
+    }
+
+    /** Opens the vault, for tests of the screens behind. */
+    fun unlocked() = apply {
+        lockWith(null)
+        runBlocking { lock.unlock(PASSPHRASE) }
     }
 
     fun vaultFile(vault: Vault, passphrase: String = PASSPHRASE): PickedFile {

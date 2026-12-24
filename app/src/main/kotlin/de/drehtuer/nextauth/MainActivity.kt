@@ -50,11 +50,15 @@ class MainActivity :
     override fun onStop() {
         super.onStop()
         // When the phone is turned, the activity stops as well, but the user is still there.
-        if (!isChangingConfigurations) objects.autoLock.appLeft()
+        if (isChangingConfigurations) return
+        objects.app.left()
+        objects.autoLock.appLeft()
     }
 
     // KeePass files have no type of their own that all apps know.
     override fun pickVaultFile() = vaultFilePicker.launch(arrayOf("*/*"))
+
+    override fun copyCode(code: String) = copySensitive(this, code)
 
     /** Keeps the app out of screenshots, screen recordings, shared screens and the preview in the app switcher. */
     private fun hideContentFromOthers() {

@@ -64,6 +64,7 @@ class AppObjects(
             lock,
             QuickUnlockSetup(lock, settings) { fingerprintSupport(context) },
             ServerCopyCheck(store, syncRecords, Dispatchers.IO),
+            now = Clock.System::now,
         ),
         scope,
     )

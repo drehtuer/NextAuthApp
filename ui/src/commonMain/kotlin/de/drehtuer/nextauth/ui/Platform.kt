@@ -4,4 +4,7 @@ package de.drehtuer.nextauth.ui
 interface Platform {
     /** Lets the user choose a KeePass file. The answer goes to [AppModel.vaultFileChosen]. */
     fun pickVaultFile()
+
+    /** Copies a [code] to the clipboard so that the system does not show it. */
+    fun copyCode(code: String)
 }
