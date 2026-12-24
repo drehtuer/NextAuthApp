@@ -59,8 +59,9 @@ and at least 64 MiB, so it is never called on the main thread and never twice at
 
 | `VaultFiles`
 | `:app`
-| Read, replace, export and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version is kept
-as the previous copy, which is only read when `auth.kdbx` is missing or damaged. Can fail with storage full.
+| Read, replace, export and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version
+is kept as the previous copy, which is only read when `auth.kdbx` is missing or damaged, and then becomes `auth.kdbx`
+again before anything is saved. Can fail with storage full.
 
 | `QuickUnlockKeys`
 | `:app`
