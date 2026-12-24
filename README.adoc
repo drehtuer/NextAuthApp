@@ -39,6 +39,21 @@ The devcontainer adds KeePassXC to the image, for the tests that exchange vault 
 devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
 ----
 
+=== Keystore tests
+
+The keys in the Android Keystore are tested on an emulator or phone that is connected by adb. This also leaves the app
+and its test app there:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :app:installDebug :app:installDebugAndroidTest
+devcontainer exec --workspace-folder . adb shell am instrument -w \
+  -e package de.drehtuer.nextauth.keystore \
+  de.drehtuer.nextauth.test/androidx.test.runner.AndroidJUnitRunner
+----
+
+The test of the fingerprint key is skipped on a device without a fingerprint, such as the emulator in the devcontainer.
+
 === Opening time
 
 How long the Pixel 10a needs to open a vault decides the parameters of its encryption. With the phone connected by adb in
