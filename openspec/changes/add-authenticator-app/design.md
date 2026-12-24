@@ -67,6 +67,13 @@ Fields and groups that the app does not show are kept as far as the library read
 
 `:vault` hides kotpass behind a port of `:domain`, so it can be patched, forked or replaced. The first task group tests it on the Pixel 10a before anything is built on it: opening time, memory use, and exchange with KeePassXC. If it fails, D3 is revisited before continuing.
 
+What kotpass 0.13.0 loses when it reads and saves a file from KeePassXC 2.7.10 (task 2.3; a test compares the whole content):
+
+- Spaces and line breaks at the start and end of values that are not protected, for example of a note. A value of only spaces becomes empty. Protected values, such as `otp` and passwords, are not affected.
+- Auto-type associations without a keystroke sequence.
+
+Everything else in the file is kept: folders, history, recycle bin, deletion records, attachments, custom fields, icons, colours, tags, times, custom data and settings. By its source, kotpass also drops XML elements it does not know, which KeePassXC does not write. The app uses none of the lost data, so this is accepted.
+
 New files use KDBX 4.1 with Argon2id and at least 64 MiB of memory. The iterations are tuned so that opening takes about one second on the Pixel 10a.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
