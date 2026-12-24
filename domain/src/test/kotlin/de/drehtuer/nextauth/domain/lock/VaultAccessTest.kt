@@ -6,6 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -117,13 +118,14 @@ class VaultAccessTest {
         assertEquals(QuickUnlock(QuickUnlockMethod.PIN, 5), access.quickUnlock())
     }
 
+    /** With real threads, because two attempts on a single one cannot read the same count. */
     @Test
     fun `parallel attempts are counted one by one`() = runTest {
         access.choose(pin, hash)
-        val access = access
-        val results = List(7) { async { access.unlock(wrongPin) } }.awaitAll()
+        val access = VaultAccess(SlowStore(store), keys)
+        val results = List(7) { async(Dispatchers.IO) { access.unlock(wrongPin) } }.awaitAll()
         val expected = List(5) { AccessResult.PinRejected(4 - it) } + List(2) { AccessResult.PassphraseNeeded }
-        assertEquals(expected, results)
+        assertEquals(expected.groupingBy { it }.eachCount(), results.groupingBy { it }.eachCount())
     }
 
     @Test
@@ -217,4 +219,13 @@ class VaultAccessTest {
     }
 
     private class Interruption : Error()
+
+    /** Gives another attempt the time to read the same data, before the one that has read it saves a change. */
+    private class SlowStore(private val store: AccessStore) : AccessStore by store {
+        override fun load(): AccessData? = store.load().also { Thread.sleep(WAIT_MILLIS) }
+    }
+
+    private companion object {
+        const val WAIT_MILLIS = 50L
+    }
 }
