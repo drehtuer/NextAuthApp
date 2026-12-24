@@ -28,7 +28,7 @@ class PictureFilesTest {
         val file = File(context.cacheDir, "picture.png")
         qrImage(URI, file)
         val picture = assertNotNull(context.contentResolver.greyPicture(Uri.fromFile(file)))
-        assertEquals(listOf(URI), codes.read(picture))
+        assertEquals(listOf(URI), codes.read(picture).map { it.text })
     }
 
     @Test

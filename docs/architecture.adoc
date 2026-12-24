@@ -91,7 +91,7 @@ biometric.
 
 | `QrCodes`
 | `:app`
-| Decode the QR codes in a picture, also rotated, faint and inverted ones, and encode a text as a QR code.
+| Find the QR codes in a picture with their corners, also rotated, faint and inverted ones. Encode a text as a QR code.
 |===
 
 == Vault model
@@ -424,8 +424,10 @@ of it is written to the storage, not even by Android.
 * Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login
 leads through the browser. A picked image is read in `Scan`. If the app was locked or ended meanwhile, `Scan` appears
 with it after unlocking.
-* The app asks for the camera when the user opens `Scan`. The camera sees the same code many times, so `ScanModel` uses
-it only once. What the texts of the QR codes mean is decided in `:domain` (`ScannedCode`). The pictures are not stored.
+* The app asks for the camera when the user opens `Scan`. The camera view gives `ScanModel` the QR codes in each
+picture with their places in the view. `Scan` highlights them, and uses one only when the user taps it. A code that is
+not recognised for a moment stays highlighted. What its text means is decided in `:domain` (`ScannedCode`). The pictures
+are not stored.
 
 == Nextcloud
 

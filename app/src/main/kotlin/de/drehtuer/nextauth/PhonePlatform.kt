@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
+import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.qr.QrCamera
 import de.drehtuer.nextauth.qr.greyPicture
 import de.drehtuer.nextauth.storage.pickedFile
@@ -45,7 +46,7 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
             objects().run {
                 app.imageChosen {
                     val picture = resolver.greyPicture(uri)
-                    withContext(Dispatchers.Default) { picture?.let(qrCodes::read) }
+                    withContext(Dispatchers.Default) { picture?.let(qrCodes::read)?.map { it.text } }
                 }
             }
         }
@@ -78,7 +79,7 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
     }
 
     @Composable
-    override fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier) =
+    override fun Camera(onCodes: (List<FoundCode>) -> Unit, modifier: Modifier) =
         QrCamera(objects().qrCodes, onCodes, onFailed = { access.value = CameraAccess.BROKEN }, modifier)
 
     // KeePass files have no type of their own that all apps know.

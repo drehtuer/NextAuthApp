@@ -1,6 +1,8 @@
 package de.drehtuer.nextauth.ui.scan
 
 import de.drehtuer.nextauth.domain.otp.OtpAuthProblem
+import de.drehtuer.nextauth.domain.qr.FoundCode
+import de.drehtuer.nextauth.domain.qr.PicturePoint
 import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.PASSPHRASE
@@ -16,6 +18,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
+private fun found(text: String) = FoundCode(text, listOf(PicturePoint(1f, 2f)))
+
 class ScanModelTest {
     private val phone = TestPhone(testVault()).unlocked()
     private val before = phone.storedVault().entries.size
@@ -26,9 +30,15 @@ class ScanModelTest {
         model<ScanModel>()
     }
 
+    /** The camera sees a code, and the user taps it. */
+    private fun ScanModel.tap(text: String) {
+        seen(listOf(found(text)))
+        choose(found(text))
+    }
+
     @Test
     fun `adds a scanned entry at the top level and shows its code`() {
-        scan().seen(listOf(code))
+        scan().tap(code)
         val added = phone.storedVault().run { entries.last().also { assertEquals(topLevel.id, it.folder) } }
         assertEquals("GitHub" to "bob", added.content.run { provider to account })
         assertEquals(8, added.content.parameters?.digits)
@@ -38,33 +48,26 @@ class ScanModelTest {
     @Test
     fun `scanning goes on after a code that cannot be used`() {
         val model = scan()
-        model.seen(emptyList())
-        assertNull(model.problem)
-        model.seen(listOf("https://example.org"))
+        model.tap("https://example.org")
         assertEquals(ScanProblem.Unusable(OtpAuthProblem.NOT_OTPAUTH), model.problem)
-        model.seen(listOf("otpauth-migration://offline?data=abc"))
+        model.tap("otpauth-migration://offline?data=abc")
         assertEquals(ScanProblem.GoogleExport, model.problem)
         assertEquals(before, phone.storedVault().entries.size)
-        model.seen(listOf(code))
+        model.tap(code)
         assertEquals(Screen.EntryList, phone.screen)
     }
 
     @Test
-    fun `asks once about a key that is already there, although the camera still sees it`() {
-        scan().seen(listOf(code))
+    fun `asks about a key that is already there, each time the user taps it`() {
+        scan().tap(code)
         val model = scan()
-        model.seen(listOf(code))
-        assertEquals("bob", assertNotNull(model.adding.duplicate).content.account)
-        model.adding.cancel()
-        model.seen(listOf(code))
-        assertNull(model.adding.duplicate)
+        repeat(2) {
+            model.tap(code)
+            assertEquals("bob", assertNotNull(model.adding.duplicate).content.account)
+            model.adding.cancel()
+        }
         assertEquals(before + 1, phone.storedVault().entries.size)
-
-        // After another code, it is a new attempt.
-        model.seen(listOf("https://example.org"))
-        model.seen(listOf(code))
-        model.seen(listOf("https://example.com"))
-        assertNotNull(model.adding.duplicate)
+        model.tap(code)
         model.adding.save()
         assertEquals(before + 2, phone.storedVault().entries.size)
     }
@@ -73,11 +76,11 @@ class ScanModelTest {
     fun `a failure to save is reported and can be repeated`() {
         phone.files.failure = StoreResult.FAILED
         val model = scan()
-        model.seen(listOf(code))
+        model.tap(code)
         assertNotNull(model.adding.failure)
         assertEquals(Screen.Scan, phone.screen)
         phone.files.failure = null
-        model.seen(listOf("https://example.org"))
+        model.seen(listOf(found("https://example.org")))
         assertNotNull(model.adding.failure)
         model.adding.save()
         assertEquals(Screen.EntryList, phone.screen)
@@ -102,7 +105,7 @@ class ScanModelTest {
         phone.app.imageChosen { image.await() }
         assertTrue(model.isBusy)
         model.read { error("must not be read") }
-        model.seen(listOf(code))
+        model.tap(code)
         phone.app.back()
         assertEquals(Screen.Scan, phone.screen)
         image.complete(emptyList())

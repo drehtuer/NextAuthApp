@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui.scan
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,10 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import de.drehtuer.nextauth.ui.Platform
 import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.ProblemText
@@ -43,10 +49,7 @@ internal fun ScanScreen(model: ScanModel, platform: Platform, onBack: () -> Unit
 @Composable
 private fun Camera(access: CameraAccess, model: ScanModel, platform: Platform) = when (access) {
     CameraAccess.OPEN -> Unit
-    CameraAccess.ALLOWED -> {
-        Text("Point the camera at the QR code that the website shows.")
-        platform.Camera(model::seen, Modifier.fillMaxWidth().aspectRatio(1f))
-    }
+    CameraAccess.ALLOWED -> CameraPicture(model, platform)
     CameraAccess.DENIED -> {
         Text(
             "The app may not use the camera. You can allow it in the settings of Android, under Permissions. " +
@@ -55,4 +58,24 @@ private fun Camera(access: CameraAccess, model: ScanModel, platform: Platform) =
         OutlinedButton(platform::openAppSettings, Modifier.fillMaxWidth()) { Text("Open the settings") }
     }
     CameraAccess.BROKEN -> Text("The camera cannot be used. Choose an image or type the key.")
+}
+
+@Composable
+private fun CameraPicture(model: ScanModel, platform: Platform) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val shown = model.codes.shownIn(size)
+    // Always two lines, so that the picture does not move while the user taps it.
+    Text(
+        if (shown.isEmpty()) {
+            "Point the camera at the QR code that the website shows."
+        } else {
+            "Tap the highlighted QR code to add it."
+        },
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        minLines = 2,
+    )
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { size = it }) {
+        platform.Camera(model::seen, Modifier.matchParentSize())
+        CodeHighlights(shown, model::choose, Modifier.matchParentSize())
+    }
 }

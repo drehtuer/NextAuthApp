@@ -3,9 +3,13 @@ package de.drehtuer.nextauth.ui.scan
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.drehtuer.nextauth.domain.otp.OtpAuthProblem
+import de.drehtuer.nextauth.domain.qr.FoundCode
+import de.drehtuer.nextauth.domain.qr.PicturePoint
 import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.TestPhone
@@ -31,8 +35,12 @@ class ScanScreenTest {
         showApp(phone, test)
     }
 
+    /** Shows a QR code to the camera and taps it. */
     private fun ComposeUiTest.see(text: String) {
-        runOnIdle { phone.showToCamera(listOf(text)) }
+        val corners = listOf(10f to 10f, 110f to 10f, 110f to 110f, 10f to 110f).map { (x, y) -> PicturePoint(x, y) }
+        runOnIdle { phone.showToCamera(listOf(FoundCode(text, corners))) }
+        // The one before stays for a moment.
+        onAllNodesWithContentDescription("Use this QR code").onLast().performClick()
         waitForIdle()
     }
 

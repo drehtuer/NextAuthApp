@@ -248,6 +248,7 @@ Dialogs or sheets of EntryList; please decide.
 | SCAN-3 | Not a usable code | For example a web address. Scanning goes on.
 | SCAN-4 | Not supported | A counter-based code. Nothing is added.
 | SCAN-5 | Already there | Names the existing entry with the same key. Add another one, or cancel. Also after an image or typing.
+| SCAN-7 | Code found | Each QR code in the picture is highlighted. The user taps the one to use.
 | SCAN-6 | Added | Back in the list, with the code of the new entry revealed, because the website usually asks for it now.
 |===
 
@@ -485,7 +486,7 @@ Every requirement that has something to show, and the states that show it.
 | Excluded from device backups | START-1
 
 .9+| entry-import
-| Scan a QR code | SCAN-1, SCAN-3, SCAN-6
+| Scan a QR code | SCAN-1, SCAN-3, SCAN-6, SCAN-7
 | Camera permission | SCAN-2
 | QR code from an image | LIST-13, LIST-14
 | Manual input | MANUAL-1, MANUAL-2, MANUAL-3, MANUAL-4

@@ -7,10 +7,12 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
+import androidx.camera.viewfinder.compose.MutableCoordinateTransformer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.domain.qr.GreyPicture
 import de.drehtuer.nextauth.domain.qr.QrCodes
 import java.nio.ByteBuffer
@@ -35,25 +38,37 @@ import kotlinx.coroutines.launch
 private val PICTURE_SIZE = Size(1280, 960)
 
 /**
- * Shows what the camera at the back sees, and calls [onCodes] on the main thread with the QR codes in each picture. The
- * pictures are not stored.
+ * Shows what the camera at the back sees, and calls [onCodes] on the main thread with the QR codes in each picture and
+ * their places in this view. The pictures are not stored.
  */
 @Composable
-fun QrCamera(codes: QrCodes, onCodes: (List<String>) -> Unit, onFailed: () -> Unit, modifier: Modifier) {
+fun QrCamera(codes: QrCodes, onCodes: (List<FoundCode>) -> Unit, onFailed: () -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val currentOnCodes by rememberUpdatedState(onCodes)
     val currentOnFailed by rememberUpdatedState(onFailed)
     var surface by remember { mutableStateOf<SurfaceRequest?>(null) }
 
+    val viewToSurface = remember { MutableCoordinateTransformer() }
+
     LaunchedEffect(owner) {
-        val found = Channel<List<String>>(Channel.CONFLATED)
-        launch { for (texts in found) currentOnCodes(texts) }
-        val preview = Preview.Builder().build().apply { setSurfaceProvider { surface = it } }
+        val found = Channel<SeenPicture>(Channel.CONFLATED)
+        launch {
+            for (picture in found) {
+                val size = surface?.resolution ?: continue
+                currentOnCodes(picture.codesInView(size, viewToSurface.transformMatrix))
+            }
+        }
+        val preview = Preview.Builder().setResolutionSelector(resolution().build()).build().apply {
+            setSurfaceProvider {
+                surface =
+                    it
+            }
+        }
         val analysis = analysis()
         val executor = Executors.newSingleThreadExecutor()
         analysis.setAnalyzer(executor) { image ->
-            image.use { found.trySend(codes.read(it.toGreyPicture())) }
+            image.use { found.trySend(SeenPicture(codes.read(it.toGreyPicture()), Size(it.width, it.height))) }
         }
         try {
             val provider = ProcessCameraProvider.awaitInstance(context)
@@ -71,13 +86,17 @@ fun QrCamera(codes: QrCodes, onCodes: (List<String>) -> Unit, onFailed: () -> Un
             executor.shutdown()
         }
     }
-    Box(modifier.clipToBounds()) { surface?.let { CameraXViewfinder(it) } }
+    Box(modifier.clipToBounds()) { surface?.let { CameraXViewfinder(it, coordinateTransformer = viewToSurface) } }
 }
+
+/** The same shape for the view and the pictures that are read, so that both contain the same. */
+private fun resolution() =
+    ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
 
 /** Gives the newest picture as soon as the one before was read. */
 private fun analysis() = ImageAnalysis.Builder()
     .setResolutionSelector(
-        ResolutionSelector.Builder()
+        resolution()
             .setResolutionStrategy(
                 ResolutionStrategy(PICTURE_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
             )
