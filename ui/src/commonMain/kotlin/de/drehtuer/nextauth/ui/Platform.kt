@@ -2,6 +2,7 @@ package de.drehtuer.nextauth.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.ui.scan.CameraAccess
 import kotlinx.coroutines.flow.StateFlow
 
@@ -19,9 +20,12 @@ interface Platform {
     /** Opens the page of this app in the settings of the system. */
     fun openAppSettings()
 
-    /** Shows what the camera sees, and calls [onCodes] with the texts of all QR codes in a picture. */
+    /**
+     * Shows what the camera sees, and calls [onCodes] for each picture with all QR codes in it. Their corners are
+     * pixels of this view.
+     */
     @Composable
-    fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier)
+    fun Camera(onCodes: (List<FoundCode>) -> Unit, modifier: Modifier)
 
     /** Opens the web address [link] in the browser. */
     fun openLink(link: String)

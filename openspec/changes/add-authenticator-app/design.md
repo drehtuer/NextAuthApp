@@ -176,7 +176,7 @@ Merging follows the KeePass approach and is a pure function in `:domain`:
 
 ### D8: Scanning without Google Play Services
 
-CameraX delivers the frames and ZXing decodes them. Images are chosen with the system photo picker, which needs no storage permission. The Google export format is unofficial but stable in practice; Aegis publishes a schema for it.
+CameraX delivers the frames and ZXing decodes them. The app highlights the codes in the picture, and the user taps the one to use, so nothing is added by accident and it is clear which one is meant if there are several. Images are chosen with the system photo picker, which needs no storage permission. The Google export format is unofficial but stable in practice; Aegis publishes a schema for it.
 
 ### D9: Network and data protection
 

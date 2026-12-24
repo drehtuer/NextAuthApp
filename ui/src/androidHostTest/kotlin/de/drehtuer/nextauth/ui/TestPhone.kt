@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import de.drehtuer.nextauth.domain.lock.FakePhone
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
+import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.domain.qr.GreyPicture
 import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.qr.QrPattern
@@ -91,8 +92,8 @@ class TestPhone(vault: Vault? = null) : Platform {
     /** What the app has asked the system for. */
     val requests = mutableListOf<String>()
 
-    /** Shows texts of QR codes to the camera. */
-    var showToCamera: (List<String>) -> Unit = {}
+    /** Shows QR codes to the camera. */
+    var showToCamera: (List<FoundCode>) -> Unit = {}
 
     override fun requestCamera() {
         requests += "camera"
@@ -104,7 +105,7 @@ class TestPhone(vault: Vault? = null) : Platform {
     }
 
     @Composable
-    override fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier) {
+    override fun Camera(onCodes: (List<FoundCode>) -> Unit, modifier: Modifier) {
         showToCamera = onCodes
         Text("Camera picture", modifier)
     }

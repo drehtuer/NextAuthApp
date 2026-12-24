@@ -25,8 +25,8 @@ class QrPattern(val size: Int, private val dark: BooleanArray) {
 
 /** Reads and creates QR codes. */
 interface QrCodes {
-    /** The texts of all QR codes in [picture]. Empty if there is none. */
-    fun read(picture: GreyPicture): List<String>
+    /** All QR codes in [picture], each text once. Empty if there is none. */
+    fun read(picture: GreyPicture): List<FoundCode>
 
     /** The QR code of [text], or null if it is too long for one. */
     fun create(text: String): QrPattern?

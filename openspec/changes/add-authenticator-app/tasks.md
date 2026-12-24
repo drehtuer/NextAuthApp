@@ -70,6 +70,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 8.3 Tests, then the scan screen with camera permission and image selection; verify the scenarios for scanning and images
 - [ ] 8.4 Tests, then the import screens with progress, review and result; verify the scenarios of the Google import
 - [ ] 8.5 Import a real export from Google Authenticator (device); verify that all codes match, and commit no real keys as test data
+- [x] 8.6 Tests, then highlight the QR codes that the camera sees and use one only when the user taps it; verify the scenarios for scanning
 
 ## 9. Organising entries
 

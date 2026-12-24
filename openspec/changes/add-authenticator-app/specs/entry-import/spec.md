@@ -7,14 +7,18 @@ Lets the user add accounts to the vault from a QR code, an image, a typed key, o
 ## ADDED Requirements
 
 ### Requirement: Scan a QR code
-The app SHALL add an entry from a scanned QR code that contains an `otpauth://totp/` URI, taking over provider, account, key, algorithm, digits and period.
+The app SHALL add an entry from a scanned QR code that contains an `otpauth://totp/` URI, taking over provider, account, key, algorithm, digits and period. The app SHALL highlight each QR code that the camera sees, and use one only when the user taps it.
+
+#### Scenario: Code in front of the camera
+- **WHEN** the camera sees one or more QR codes
+- **THEN** the app highlights the area of each, and adds nothing until the user taps one of them
 
 #### Scenario: Provider's QR code
-- **WHEN** the user scans `otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example`
+- **WHEN** the user taps the highlighted code `otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example`
 - **THEN** the app adds an entry with the provider `Example` and the account `alice`, and reveals its current code
 
 #### Scenario: Not a usable code
-- **WHEN** the user scans a QR code that contains a web address
+- **WHEN** the user taps a highlighted QR code that contains a web address
 - **THEN** the app says that it is not an authenticator code, and scanning continues
 
 ### Requirement: Camera permission

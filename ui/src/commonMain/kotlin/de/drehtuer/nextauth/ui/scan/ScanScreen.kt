@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui.scan
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,8 +45,20 @@ internal fun ScanScreen(model: ScanModel, platform: Platform, onBack: () -> Unit
 private fun Camera(access: CameraAccess, model: ScanModel, platform: Platform) = when (access) {
     CameraAccess.OPEN -> Unit
     CameraAccess.ALLOWED -> {
-        Text("Point the camera at the QR code that the website shows.")
-        platform.Camera(model::seen, Modifier.fillMaxWidth().aspectRatio(1f))
+        // Always two lines, so that the picture does not move while the user taps it.
+        Text(
+            if (model.codes.isEmpty()) {
+                "Point the camera at the QR code that the website shows."
+            } else {
+                "Tap the highlighted QR code to add it."
+            },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            minLines = 2,
+        )
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            platform.Camera(model::seen, Modifier.matchParentSize())
+            CodeHighlights(model.codes, model::choose, Modifier.matchParentSize())
+        }
     }
     CameraAccess.DENIED -> {
         Text(
