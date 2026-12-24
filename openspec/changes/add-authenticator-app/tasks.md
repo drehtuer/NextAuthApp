@@ -60,7 +60,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 7.2 Tests, then the screens for creating and opening a vault, with the passphrase reminder; verify the matching scenarios, including input from a hardware keyboard with Enter
 - [x] 7.3 Tests, then the screens for quick unlock setup, unlocking and removing the vault; verify the matching `app-lock` and `vault` scenarios
 - [x] 7.4 Tests, then the entry list with revealing one code at a time, countdown circle, expiry warning, copying and screen reader texts; verify the `otp-codes` scenarios
-- [ ] 7.5 Tests, then manual input of an entry; verify the scenarios for manual input and duplicates
+- [x] 7.5 Tests, then manual input of an entry; verify the scenarios for manual input and duplicates
 - [ ] 7.6 Compare the codes of several test accounts with KeePassXC and Google Authenticator (device); verify that they are identical
 
 ## 8. Scanning and Google import

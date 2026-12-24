@@ -20,10 +20,12 @@ data class CurrentCode(val digits: String, val validity: CodeValidity) {
 /**
  * @param vault the open vault, or null after locking
  * @param now the phone's clock
+ * @param added the entry that the user has just added, whose code is visible at once
  */
-class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instant) : ScreenModel {
+class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instant, added: UUID? = null) :
+    ScreenModel {
     /** The entry whose code is visible. There is never more than one. */
-    var revealed by mutableStateOf<UUID?>(null)
+    var revealed by mutableStateOf(added)
         private set
 
     /** The time that the visible code belongs to. It only goes on with [tick]. */

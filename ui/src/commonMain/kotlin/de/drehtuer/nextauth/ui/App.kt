@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import de.drehtuer.nextauth.ui.entries.EntryListActions
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.EntryListScreen
+import de.drehtuer.nextauth.ui.entries.ManualEntryModel
+import de.drehtuer.nextauth.ui.entries.ManualEntryScreen
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupScreen
 import de.drehtuer.nextauth.ui.lock.UnlockModel
@@ -38,6 +40,7 @@ fun App(app: AppModel, platform: Platform) {
                     model,
                     EntryListActions({ app.open(Screen.ManualEntry) }, app::lock, platform::copyCode),
                 )
+                is ManualEntryModel -> ManualEntryScreen(model, app::back)
                 is UnlockModel -> UnlockScreen(model)
                 is QuickUnlockSetupModel ->
                     QuickUnlockSetupScreen(model, if (shown.screen.canGoBack) app::back else null)

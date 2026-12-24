@@ -50,10 +50,15 @@ data class Vault(
         private const val NAME = "NextAuth"
 
         /** A new vault. Other KeePass apps show the name of its top level. */
-        fun empty(topLevelId: UUID, now: Instant): Vault =
-            Vault(listOf(VaultFolder(topLevelId, parent = null, NAME, created = now, modified = now, moved = now)))
+        fun empty(topLevelId: UUID, now: Instant): Vault {
+            val time = now.inWholeSeconds()
+            return Vault(listOf(VaultFolder(topLevelId, parent = null, NAME, time, time, time)))
+        }
     }
 }
+
+/** This time as KeePass stores it, so that the open vault is the same as the stored one. */
+internal fun Instant.inWholeSeconds(): Instant = Instant.fromEpochSeconds(epochSeconds)
 
 /** A folder. [modified] is about the folder itself, not its content, and [moved] about its place in [parent]. */
 data class VaultFolder(
