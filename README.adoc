@@ -32,6 +32,13 @@ devcontainer exec --workspace-folder . ./gradlew coverageReports :app:assembleDe
 The second command runs all tests and builds `app/build/outputs/apk/debug/app-debug.apk`.
 Each module writes its coverage report below its `build/reports/`.
 
+The devcontainer adds KeePassXC to the image, for the tests that exchange vault files with it:
+
+[source,sh]
+----
+devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
+----
+
 === Static checks
 
 [source,sh]

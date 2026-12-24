@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<KeePassFile>
+    <Meta>
+        <Generator>KeePassXC</Generator>
+        <DatabaseName>Exchange test</DatabaseName>
+    </Meta>
+    <Root>
+        <Group>
+            <UUID>AAAAAAAAAAAAAAAAAAAAAQ==</UUID>
+            <Name>NextAuth</Name>
+            <Entry>
+                <UUID>AAAAAAAAAAAAAAAAAAAAEQ==</UUID>
+                <String><Key>Title</Key><Value>Example</Value></String>
+                <String><Key>UserName</Key><Value>alice</Value></String>
+                <String><Key>Password</Key><Value ProtectInMemory="True"></Value></String>
+                <String><Key>URL</Key><Value>https://example.org/?a=1&amp;b=2</Value></String>
+                <String><Key>Notes</Key><Value>First line
+second line</Value></String>
+                <String><Key>otp</Key><Value ProtectInMemory="True">otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&amp;issuer=Example</Value></String>
+            </Entry>
+            <Group>
+                <UUID>AAAAAAAAAAAAAAAAAAAAAg==</UUID>
+                <Name>Work</Name>
+                <Group>
+                    <UUID>AAAAAAAAAAAAAAAAAAAAAw==</UUID>
+                    <Name>Mail</Name>
+                    <Entry>
+                        <UUID>AAAAAAAAAAAAAAAAAAAAEg==</UUID>
+                        <String><Key>Title</Key><Value>Bücher &amp; &lt;Co&gt;</Value></String>
+                        <String><Key>UserName</Key><Value>böb@example.org</Value></String>
+                        <String><Key>otp</Key><Value ProtectInMemory="True">otpauth://totp/B%C3%BCcher%20%26%20%3CCo%3E:b%C3%B6b%40example.org?secret=JBSWY3DPEHPK3PXP&amp;issuer=B%C3%BCcher%20%26%20%3CCo%3E&amp;algorithm=SHA512&amp;digits=8&amp;period=60</Value></String>
+                    </Entry>
+                </Group>
+            </Group>
+        </Group>
+    </Root>
+</KeePassFile>

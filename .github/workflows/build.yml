@@ -52,3 +52,38 @@ jobs:
             */build/reports/
             */build/test-results/
           retention-days: 7
+
+  # Exchanges vault files with KeePassXC. A job of its own, because installing KeePassXC needs root. It is reproduced
+  # locally with:
+  #   devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
+  exchange:
+    name: exchange
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:23843bf54f18182a15d13705202fea8c2ef17a320c250756833206da67493ebd
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install KeePassXC
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends keepassxc-minimal
+
+      - name: Exchange files with KeePassXC
+        run: ./gradlew :vault:exchangeTest
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exchange-reports
+          path: |
+            vault/build/reports/
+            vault/build/test-results/
+          retention-days: 7

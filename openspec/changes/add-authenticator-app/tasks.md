@@ -16,7 +16,7 @@ Tests come first: they are written from the spec scenarios and seen failing befo
 
 Later groups depend on the result. If a check fails, stop and revisit D3 or D6 with the user.
 
-- [ ] 2.1 Test that a file written with kotpass opens in `keepassxc-cli` with the same groups, fields and code, and the other way round; verify that the tests pass in CI
+- [x] 2.1 Test that a file written with kotpass opens in `keepassxc-cli` with the same groups, fields and code, and the other way round; verify that the tests pass in CI
 - [ ] 2.2 Test that opening with the stored 32-byte passphrase hash gives the same result as opening with the passphrase, passing it to kotpass as key file content (D4); verify with files from kotpass and KeePassXC
 - [ ] 2.3 Test which data is lost when kotpass reads and saves a file from KeePassXC with history, recycle bin, attachments and custom fields; verify that the findings are recorded in design.md
 - [ ] 2.4 Measure opening time and memory use with Argon2id at 64 MiB and more (device); verify that the chosen values, about one second, are recorded in design.md
