@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        objects.autoLock.appReturned()
+        objects.windows.started()
     }
 
     override fun onResume() {
@@ -40,10 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // When the phone is turned, the activity stops as well, but the user is still there.
-        if (isChangingConfigurations) return
-        objects.app.left()
-        objects.autoLock.appLeft()
+        objects.windows.stopped(isRecreated = isChangingConfigurations)
     }
 
     /** Keeps the app out of screenshots, screen recordings, shared screens and the preview in the app switcher. */

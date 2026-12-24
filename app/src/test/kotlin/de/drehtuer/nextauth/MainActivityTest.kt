@@ -26,6 +26,7 @@ import kotlin.test.assertIs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
@@ -39,6 +40,15 @@ class MainActivityTest {
 
     private val app get() = (compose.activity.application as NextAuthApplication).objects.app
     private val passphrase = "correct horse battery"
+
+    private fun createVault() {
+        app.open(Screen.CreateVault)
+        compose.onNodeWithText("Passphrase, at least 12 characters").performTextInput(passphrase)
+        compose.onNodeWithText("Repeat the passphrase").performTextInput(passphrase)
+        compose.onNodeWithText("I have stored the passphrase outside this phone").performScrollTo().performClick()
+        compose.onNodeWithText("Create").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
+    }
 
     @Test
     fun `stays on the screen when the activity is created again`() {
@@ -88,12 +98,7 @@ class MainActivityTest {
 
     @Test
     fun `is locked in the background after the chosen time, but not when the phone is turned`() {
-        app.open(Screen.CreateVault)
-        compose.onNodeWithText("Passphrase, at least 12 characters").performTextInput(passphrase)
-        compose.onNodeWithText("Repeat the passphrase").performTextInput(passphrase)
-        compose.onNodeWithText("I have stored the passphrase outside this phone").performScrollTo().performClick()
-        compose.onNodeWithText("Create").performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
+        createVault()
 
         val scenario = compose.activityRule.scenario
         scenario.recreate()
@@ -113,13 +118,26 @@ class MainActivityTest {
     }
 
     @Test
+    fun `stays open when a new window takes the place of the old one`() {
+        createVault()
+        // Android starts the new one before it stops the old one.
+        val second = Robolectric.buildActivity(MainActivity::class.java).setup()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Screen.QuickUnlockSetup(isFirst = true), app.shown.value.screen)
+
+        second.pause().stop()
+        // Starts the timer.
+        shadowOf(Looper.getMainLooper()).idle()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Screen.Unlock(), app.shown.value.screen)
+    }
+
+    @Test
     fun `an image from the picker becomes an entry`() {
-        app.open(Screen.CreateVault)
-        compose.onNodeWithText("Passphrase, at least 12 characters").performTextInput(passphrase)
-        compose.onNodeWithText("Repeat the passphrase").performTextInput(passphrase)
-        compose.onNodeWithText("I have stored the passphrase outside this phone").performScrollTo().performClick()
-        compose.onNodeWithText("Create").performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
+        createVault()
         compose.onNodeWithText("None").performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
 
