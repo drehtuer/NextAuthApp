@@ -1,0 +1,57 @@
+---
+# Managed by ansible-github (lint). Changes made here are overwritten by the
+# next playbook run; change the template in roles/github_repo/templates/lint/
+# or the settings of this repository in group_vars/all/ instead.
+#
+# Hooks run by prek (https://prek.j178.dev). `repo: builtin` hooks are prek's
+# own: nothing to download or pin. `prek install` sets up the git hook,
+# `prek run --all-files` checks everything.
+repos:
+  - repo: builtin
+    hooks:
+      # Whitespace and line endings.
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        exclude: "/schemas/.+\\.json$"
+      - id: mixed-line-ending
+
+      # Files that break checkouts, merges or Windows clones.
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: check-symlinks
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+
+      # Secrets and scripts.
+      - id: detect-private-key
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+
+      # Syntax of data files.
+      - id: check-yaml
+      - id: check-json
+        exclude: ^\.(devcontainer|vscode)/.*\.json$
+      - id: check-jsonc
+        files: ^\.(devcontainer|vscode)/.*\.json$
+        types: [json]  # prek tags these files json, not jsonc
+        args: [--allow-trailing-commas]
+      - id: check-json5
+      - id: check-toml
+      - id: check-xml
+
+      # Changes go through a pull request. CI skips this one: it also runs on
+      # pushes to main, where it would always fail.
+      - id: no-commit-to-branch
+
+  # GitHub Actions workflows: actionlint checks syntax, expressions and the
+  # shell in `run:` blocks, zizmor checks security.
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    hooks:
+      - id: zizmor

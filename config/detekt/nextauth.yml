@@ -1,0 +1,11 @@
+# What only NextAuth needs on top of detekt.yml, which is managed by ansible-github.
+# A list here replaces the one from detekt.yml, so it repeats its entries.
+naming:
+  FunctionNaming:
+    # The test fixtures of :domain contain tests whose names are sentences, too.
+    excludes: ["**/test/**", "**/*Test/**", "**/testFixtures/**"]
+
+style:
+  MagicNumber:
+    # detekt's own list misses androidHostTest and testFixtures.
+    excludes: ["**/test/**", "**/*Test/**", "**/testFixtures/**", "**/*.kts"]

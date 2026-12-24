@@ -21,8 +21,6 @@ detekt {
 }
 
 dependencies {
-    detektPlugins(libs.detekt.formatting)
-
     testImplementation(platform(libs.junit5.bom))
     testImplementation(libs.junit5.jupiter)
     testImplementation(kotlin("test"))

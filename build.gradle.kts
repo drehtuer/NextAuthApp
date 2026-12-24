@@ -34,15 +34,12 @@ subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "io.gitlab.arturbosch.detekt")
 
-    dependencies {
-        add("detektPlugins", rootProject.libs.detekt.formatting)
-    }
-
     extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
         buildUponDefaultConfig = true
         parallel = true
         // All source sets, also those of :ui, which has no src/main.
         source.setFrom("src")
-        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        // The second one adds to the first, which is the same in all repositories.
+        config.setFrom(rootProject.files("config/detekt/detekt.yml", "config/detekt/nextauth.yml"))
     }
 }

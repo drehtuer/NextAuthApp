@@ -99,7 +99,8 @@ devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkMo
 
 * *ktlint* checks the formatting, with the style in `.editorconfig`; `./gradlew ktlintFormat` fixes what it can.
 * *detekt* checks the Kotlin code for complexity, likely bugs and naming, with the overrides in
-`config/detekt/detekt.yml`.
+`config/detekt/detekt.yml`, which ansible-github manages, and
+`config/detekt/nextauth.yml` with what only this repository needs.
 * *Android lint* checks `:app` and `:ui` against the platform. Warnings fail the build like errors.
 * *checkModuleRules* checks that the modules depend only on what
 xref:docs/architecture.adoc#building-blocks[the architecture] allows. The rules are in `build-logic`, which has its own
