@@ -28,17 +28,23 @@ data class ModuleRules(val allowed: Map<String, Set<String>>, val withoutAndroid
         private val ANDROID_GROUPS =
             setOf("android", "androidx", "com.android", "com.google.android", "org.robolectric")
 
+        private const val DOMAIN = ":domain"
+        private const val VAULT = ":vault"
+        private const val NEXTCLOUD = ":nextcloud"
+        private const val UI = ":ui"
+        private const val APP = ":app"
+
         val NEXT_AUTH =
             ModuleRules(
                 allowed =
                 mapOf(
-                    ":domain" to emptySet(),
-                    ":vault" to setOf(":domain"),
-                    ":nextcloud" to setOf(":domain"),
-                    ":ui" to setOf(":domain"),
-                    ":app" to setOf(":domain", ":vault", ":nextcloud", ":ui"),
+                    DOMAIN to emptySet(),
+                    VAULT to setOf(DOMAIN),
+                    NEXTCLOUD to setOf(DOMAIN),
+                    UI to setOf(DOMAIN),
+                    APP to setOf(DOMAIN, VAULT, NEXTCLOUD, UI),
                 ),
-                withoutAndroid = setOf(":domain", ":vault", ":nextcloud"),
+                withoutAndroid = setOf(DOMAIN, VAULT, NEXTCLOUD),
             )
     }
 }
