@@ -106,6 +106,8 @@ history and sets a modification, move or deletion time that is later than the la
 if the clock is behind. For a folder that is moved or deleted, this includes its content. Otherwise a <<merge,merge>>
 could take the older content of another device for the later change and undo the edit.
 
+Times are cut to whole seconds, as KeePass stores them, so that the open `Vault` is the same as the stored one.
+
 == Vault session
 
 `VaultSession` in `:domain` is the only owner of the decrypted `Vault` and of the `PassphraseHash`. It exists from
@@ -399,6 +401,8 @@ stateDiagram-v2
     Settings --> Connect: connect or sign in again
 ----
 
+* After an entry was added, `EntryList` appears with its code visible, because the website usually asks for it now.
+* Going back in `ManualEntry` asks before it discards what was typed.
 * `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
 is visible. Each row has the height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the

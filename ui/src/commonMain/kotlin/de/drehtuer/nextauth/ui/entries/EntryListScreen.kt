@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -79,7 +80,9 @@ private fun Entries(
             delay(STEP)
         }
     }
-    LazyColumn(contentPadding = padding) {
+    // An entry that was just added is visible with its code.
+    val first = remember(model) { entries.indexOfFirst { it.id == model.revealed }.coerceAtLeast(0) }
+    LazyColumn(state = rememberLazyListState(first), contentPadding = padding) {
         items(entries, key = { it.id.toString() }) { entry ->
             val code = model.codeOf(entry)
             EntryRow(

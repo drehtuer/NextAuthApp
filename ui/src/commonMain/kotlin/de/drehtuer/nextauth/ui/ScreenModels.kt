@@ -1,13 +1,16 @@
 package de.drehtuer.nextauth.ui
 
 import de.drehtuer.nextauth.domain.lock.LockState
+import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.ui.common.PickedFile
 import de.drehtuer.nextauth.ui.entries.EntryListModel
+import de.drehtuer.nextauth.ui.entries.ManualEntryModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.OpenVaultModel
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -23,14 +26,29 @@ internal class ScreenModels(
     /** The file that the user has chosen to become the vault. */
     var vaultFile: PickedFile? = null
 
+    private var addedEntry: UUID? = null
+
     fun show(screen: Screen): ShownScreen = when (screen) {
         Screen.CreateVault -> ShownScreen(screen, CreateVaultModel(services.lock, scope))
         Screen.OpenVault -> ShownScreen(screen, vaultFile?.let { OpenVaultModel(it, services.lock, scope) })
         is Screen.Unlock -> ShownScreen(screen, UnlockModel(services.lock, services.serverCopy, scope))
         is Screen.QuickUnlockSetup -> ShownScreen(screen, quickUnlockSetup(screen.isFirst))
-        Screen.EntryList ->
-            ShownScreen(screen, services.lock.session.value?.let { EntryListModel(it.vault, services.now) })
+        Screen.EntryList -> ShownScreen(
+            screen,
+            services.lock.session.value?.let { EntryListModel(it.vault, services.now, addedEntry) },
+        )
+        Screen.ManualEntry -> ShownScreen(screen, services.lock.session.value?.let(::manualEntry))
         else -> ShownScreen(screen)
+    }
+
+    private fun manualEntry(session: VaultSession) =
+        ManualEntryModel(session, services.now, scope, onAdded = ::finishedWith, onDiscarded = onFinished)
+
+    /** Back in the list, the code of the new entry is visible, because the website usually asks for it now. */
+    private fun finishedWith(entry: UUID) {
+        addedEntry = entry
+        onFinished()
+        addedEntry = null
     }
 
     private fun quickUnlockSetup(isFirst: Boolean): QuickUnlockSetupModel {

@@ -2,8 +2,8 @@ package de.drehtuer.nextauth.ui.lock
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.drehtuer.nextauth.ui.common.Question
 
 /** Removing the vault from the phone, in two steps because it cannot be undone. */
 @Composable
@@ -36,13 +36,3 @@ internal fun RemovalDialog(model: UnlockModel, step: RemovalStep) = when (step) 
         text = { Text("Removing the vault") },
     )
 }
-
-@Composable
-private fun Question(title: String, text: String, action: String, onConfirm: () -> Unit, onCancel: () -> Unit) =
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onConfirm) { Text(action) } },
-        dismissButton = { TextButton(onCancel) { Text("Cancel") } },
-    )
