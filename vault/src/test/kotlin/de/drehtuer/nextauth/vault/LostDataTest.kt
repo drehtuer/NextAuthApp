@@ -1,6 +1,8 @@
 package de.drehtuer.nextauth.vault
 
 import app.keemobile.kotpass.database.KeePassDatabase
+import de.drehtuer.nextauth.domain.vault.DecodeResult
+import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertContains
@@ -19,15 +21,25 @@ class LostDataTest {
 
     /** If this fails after an update of kotpass, correct the list here and in design.md, D3. */
     @Test
-    fun `kotpass loses only outer spaces and auto-type associations without a sequence`() {
+    fun `kotpass loses only outer spaces and auto-type associations without a sequence`() = assertLittleIsLost {
+        encode(assertIs<KeePassDatabase.Ver4x>(decode(it)))
+    }
+
+    @Test
+    fun `the app loses no more than kotpass`() = assertLittleIsLost {
+        val codec = KdbxVaultCodec()
+        val hash = PassphraseHash.of(PASSPHRASE)
+        codec.encode(assertIs<DecodeResult.Opened>(codec.decode(it, hash)).vault, hash)
+    }
+
+    private fun assertLittleIsLost(save: (ByteArray) -> ByteArray) {
         val file = directory.resolve("auth.kdbx")
         val keePassXc = KeePassXc(file, PASSPHRASE)
         keePassXc.createRichFile(file)
         val before = flatten(keePassXc.export())
         assertContainsEverything(before)
 
-        val database = assertIs<KeePassDatabase.Ver4x>(decode(file.readBytes()))
-        file.writeBytes(encode(database))
+        file.writeBytes(save(file.readBytes()))
 
         val after = flatten(keePassXc.export())
         val lost = (before.keys + after.keys).filter { before[it] != after[it] }
