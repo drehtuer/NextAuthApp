@@ -2,12 +2,16 @@ package de.drehtuer.nextauth.ui
 
 import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.vault.VaultSession
+import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.entries.EntryAdding
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.ManualEntryModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.scan.PickedImage
+import de.drehtuer.nextauth.ui.scan.ScanModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.OpenVaultModel
 import java.util.UUID
@@ -26,6 +30,9 @@ internal class ScreenModels(
     /** The file that the user has chosen to become the vault. */
     var vaultFile: PickedFile? = null
 
+    /** The image that the user has chosen, until it is read. */
+    var image: PickedImage? = null
+
     private var addedEntry: UUID? = null
 
     fun show(screen: Screen): ShownScreen = when (screen) {
@@ -37,12 +44,21 @@ internal class ScreenModels(
             screen,
             services.lock.session.value?.let { EntryListModel(it.vault, services.now, addedEntry) },
         )
+        Screen.Scan -> ShownScreen(screen, services.lock.session.value?.let(::scan))
         Screen.ManualEntry -> ShownScreen(screen, services.lock.session.value?.let(::manualEntry))
         else -> ShownScreen(screen)
     }
 
+    /** An image that was chosen before is read at once. */
+    private fun scan(session: VaultSession) = ScanModel(adding(session), scope).also { model ->
+        image?.let(model::read)
+        image = null
+    }
+
     private fun manualEntry(session: VaultSession) =
-        ManualEntryModel(session, services.now, scope, onAdded = ::finishedWith, onDiscarded = onFinished)
+        ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
+
+    private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, onAdded = ::finishedWith)
 
     /** Back in the list, the code of the new entry is visible, because the website usually asks for it now. */
     private fun finishedWith(entry: UUID) {

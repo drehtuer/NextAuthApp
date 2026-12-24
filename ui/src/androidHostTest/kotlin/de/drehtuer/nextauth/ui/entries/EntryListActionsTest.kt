@@ -62,8 +62,25 @@ class EntryListActionsTest {
         val empty = TestPhone(Vault(listOf(testFolder("NextAuth", parent = null)))).unlocked()
         showApp(empty) {
             onNodeWithText("Add", substring = false).assertDoesNotExist()
-            onNodeWithText("Add the first entry").performClick()
+            onNodeWithText("Type the key").performClick()
             assertEquals(Screen.ManualEntry, empty.screen)
+            empty.app.back()
+            waitForIdle()
+            onNodeWithText("Scan a QR code").performClick()
+            assertEquals(Screen.Scan, empty.screen)
+        }
+    }
+
+    @Test
+    fun `an entry can be added by scanning or typing`() {
+        for ((way, screen) in mapOf("Scan a QR code" to Screen.Scan, "Type the key" to Screen.ManualEntry)) {
+            list {
+                onNodeWithText("Add").performClick()
+                onNodeWithText(way).performClick()
+                waitForIdle()
+                assertEquals(screen, phone.screen)
+                phone.app.back()
+            }
         }
     }
 }

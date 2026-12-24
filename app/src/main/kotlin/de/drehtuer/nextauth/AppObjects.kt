@@ -10,6 +10,7 @@ import de.drehtuer.nextauth.domain.lock.RemovableData
 import de.drehtuer.nextauth.domain.lock.VaultAccess
 import de.drehtuer.nextauth.domain.lock.VaultOpener
 import de.drehtuer.nextauth.domain.lock.VaultRemoval
+import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.settings.AppSettings
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.domain.sync.SyncRecords
@@ -19,6 +20,7 @@ import de.drehtuer.nextauth.keystore.KeystorePinKey
 import de.drehtuer.nextauth.keystore.PhoneQuickUnlockKeys
 import de.drehtuer.nextauth.keystore.fingerprintSupport
 import de.drehtuer.nextauth.keystore.systemFingerprintPrompt
+import de.drehtuer.nextauth.qr.ZxingQrCodes
 import de.drehtuer.nextauth.storage.PrivateAccessStore
 import de.drehtuer.nextauth.storage.PrivateSettingsStore
 import de.drehtuer.nextauth.storage.PrivateSyncStore
@@ -40,6 +42,8 @@ class AppObjects(
 ) {
     /** For what goes on without a screen. It is never cancelled. */
     val scope: CoroutineScope = MainScope()
+
+    val qrCodes: QrCodes = ZxingQrCodes()
 
     private val files = PrivateVaultFiles(context.filesDir)
     private val syncStore = PrivateSyncStore(context.filesDir)

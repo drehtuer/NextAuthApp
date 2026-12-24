@@ -419,7 +419,10 @@ entered. Leaving a screen discards its model. Both belong to the process: turnin
 of it is written to the storage, not even by Android.
 * While a vault is created or opened, the user cannot leave the screen, because the result decides on the next one.
 * Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login
-leads through the browser. A picked image is handled in `EntryList`.
+leads through the browser. A picked image is read in `Scan`. If the app was locked or ended meanwhile, `Scan` appears
+with it after unlocking.
+* The app asks for the camera when the user opens `Scan`. The camera sees the same code many times, so `ScanModel` uses
+it only once. What the texts of the QR codes mean is decided in `:domain` (`ScannedCode`). The pictures are not stored.
 
 == Nextcloud
 

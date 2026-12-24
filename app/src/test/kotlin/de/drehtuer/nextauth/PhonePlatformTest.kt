@@ -1,0 +1,83 @@
+package de.drehtuer.nextauth
+
+import android.Manifest
+import android.app.Activity
+import android.app.Application
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
+import de.drehtuer.nextauth.ui.scan.CameraAccess
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+class PhonePlatformTest {
+    private val application = ApplicationProvider.getApplicationContext<Application>()
+    private val objects = AppObjects(application)
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java)
+    private val activity = controller.get()
+    private val platform = PhonePlatform(activity) { objects }.also { controller.setup() }
+    private val access get() = platform.cameraAccess.value
+
+    private fun answer(isAllowed: Boolean) {
+        val request = shadowOf(activity).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.CAMERA), request.requestedPermissions.toList())
+        val result = if (isAllowed) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+        activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, intArrayOf(result))
+    }
+
+    @Test
+    fun `asks for the camera and takes over the answer`() {
+        platform.checkCamera()
+        assertEquals(CameraAccess.OPEN, access)
+        platform.requestCamera()
+        answer(isAllowed = true)
+        assertEquals(CameraAccess.ALLOWED, access)
+    }
+
+    @Test
+    fun `the user can deny the camera`() {
+        platform.requestCamera()
+        answer(isAllowed = false)
+        assertEquals(CameraAccess.DENIED, access)
+    }
+
+    @Test
+    fun `notices that the user has changed the permission in the settings`() {
+        shadowOf(application).grantPermissions(Manifest.permission.CAMERA)
+        platform.checkCamera()
+        assertEquals(CameraAccess.ALLOWED, access)
+        shadowOf(application).denyPermissions(Manifest.permission.CAMERA)
+        platform.checkCamera()
+        assertEquals(CameraAccess.DENIED, access)
+        platform.checkCamera()
+        assertEquals(CameraAccess.DENIED, access)
+    }
+
+    @Test
+    fun `opens the page of the app in the settings`() {
+        platform.openAppSettings()
+        val intent = shadowOf(activity).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
+        assertEquals(Uri.parse("package:de.drehtuer.nextauth"), intent.data)
+    }
+
+    @Test
+    fun `an image comes from the system's picker, without access to the others`() {
+        platform.pickImage()
+        val request = shadowOf(activity).nextStartedActivityForResult
+        assertEquals(MediaStore.ACTION_PICK_IMAGES, request.intent.action)
+        assertEquals("image/*", request.intent.type)
+        // The user can also go back without choosing.
+        shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
+        assertNull(shadowOf(activity).lastRequestedPermission)
+    }
+}

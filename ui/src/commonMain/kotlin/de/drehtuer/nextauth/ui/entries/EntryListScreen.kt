@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +10,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +39,12 @@ import kotlinx.coroutines.delay
 private val STEP = 200.milliseconds
 
 /** What the user can do in the list apart from its entries. */
-internal class EntryListActions(val onAdd: () -> Unit, val onLock: () -> Unit, val onCopy: (String) -> Unit)
+internal class EntryListActions(
+    val onScan: () -> Unit,
+    val onType: () -> Unit,
+    val onLock: () -> Unit,
+    val onCopy: (String) -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,25 +56,39 @@ internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
             TopAppBar(
                 title = { Text("NextAuth", Modifier.semantics { heading() }) },
                 actions = {
-                    if (entries.isNotEmpty()) TextButton(actions.onAdd) { Text("Add") }
+                    if (entries.isNotEmpty()) AddMenu(actions)
                     TextButton(actions.onLock) { Text("Lock") }
                 },
             )
         },
     ) { padding ->
         if (entries.isEmpty()) {
-            EmptyVault(actions.onAdd, Modifier.padding(padding))
+            EmptyVault(actions, Modifier.padding(padding))
         } else {
             Entries(model, entries, actions.onCopy, padding)
         }
     }
 }
 
+/** The ways to add an entry. */
 @Composable
-private fun EmptyVault(onAdd: () -> Unit, modifier: Modifier) {
+private fun AddMenu(actions: EntryListActions) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        TextButton({ isOpen = true }) { Text("Add") }
+        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuItem({ Text("Scan a QR code") }, actions.onScan)
+            DropdownMenuItem({ Text("Type the key") }, actions.onType)
+        }
+    }
+}
+
+@Composable
+private fun EmptyVault(actions: EntryListActions, modifier: Modifier) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("There are no entries yet.")
-        Button(onAdd, Modifier.fillMaxWidth()) { Text("Add the first entry") }
+        Button(actions.onScan, Modifier.fillMaxWidth()) { Text("Scan a QR code") }
+        OutlinedButton(actions.onType, Modifier.fillMaxWidth()) { Text("Type the key") }
     }
 }
 

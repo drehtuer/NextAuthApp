@@ -6,43 +6,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.otp.OtpAlgorithm
 import de.drehtuer.nextauth.domain.otp.OtpParameters
-import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.EntryInput
 import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.domain.vault.FolderChoice
-import de.drehtuer.nextauth.domain.vault.NewEntry
-import de.drehtuer.nextauth.domain.vault.VaultEntry
-import de.drehtuer.nextauth.domain.vault.VaultSession
-import de.drehtuer.nextauth.domain.vault.entriesWithKey
-import de.drehtuer.nextauth.domain.vault.folderChoices
-import de.drehtuer.nextauth.domain.vault.withEntry
 import de.drehtuer.nextauth.ui.ScreenModel
 import java.util.UUID
-import kotlin.time.Instant
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-
-/** What the user is asked before the screen goes on. */
-sealed interface EntryQuestion {
-    /** @property existing an entry with the same key */
-    data class Duplicate(val existing: VaultEntry) : EntryQuestion
-
-    data object Discard : EntryQuestion
-}
 
 /**
  * Typing in an entry.
  *
- * @param onAdded is called with the ID of the new entry after it was saved
+ * @property folders the folders to choose from, without the top level
  * @param onDiscarded is called when the user gives up what was typed
  */
-class ManualEntryModel(
-    private val session: VaultSession,
-    private val now: () -> Instant,
-    private val scope: CoroutineScope,
-    private val onAdded: (UUID) -> Unit,
-    private val onDiscarded: () -> Unit,
-) : ScreenModel {
+class ManualEntryModel(val adding: EntryAdding, val folders: List<FolderChoice>, private val onDiscarded: () -> Unit) :
+    ScreenModel {
     val provider = TextFieldState()
     val account = TextFieldState()
     val key = TextFieldState()
@@ -51,22 +28,16 @@ class ManualEntryModel(
     var algorithm by mutableStateOf(OtpAlgorithm.SHA1)
     var digits by mutableStateOf(OtpParameters.DEFAULT_DIGITS)
 
-    /** The folders to choose from, without the top level. */
-    val folders: List<FolderChoice> = session.vault.value?.folderChoices().orEmpty()
-
     /** The chosen folder, or null for the top level. */
     var folder by mutableStateOf<UUID?>(null)
 
     var problems by mutableStateOf<Set<EntryProblem>>(emptySet())
         private set
-    var question by mutableStateOf<EntryQuestion?>(null)
-        private set
 
-    /** Why the entry was not saved. */
-    var failure by mutableStateOf<ChangeResult?>(null)
+    /** Whether the user is asked before the input is lost. */
+    var isDiscarding by mutableStateOf(false)
         private set
-    override var isBusy by mutableStateOf(false)
-        private set
+    override val isBusy: Boolean get() = adding.isBusy
 
     private val input
         get() = EntryInput(
@@ -83,39 +54,18 @@ class ManualEntryModel(
     override val hasStepBack: Boolean get() = listOf(provider, account, key, link).any { it.text.isNotEmpty() }
 
     override fun stepBack() {
-        question = EntryQuestion.Discard
+        isDiscarding = true
     }
 
     fun discard() = onDiscarded()
 
-    fun dismissQuestion() {
-        question = null
+    fun keep() {
+        isDiscarding = false
     }
 
-    /** Adds the entry, unless its key is already in the vault. Then the user is asked. */
     fun add() {
-        if (isBusy) return
         val input = input
         problems = input.problems
-        failure = null
-        val entry = input.read() ?: return
-        val existing = session.vault.value?.entriesWithKey(entry.account.parameters.key).orEmpty().firstOrNull()
-        if (existing == null) save(entry) else question = EntryQuestion.Duplicate(existing)
-    }
-
-    /** Adds the entry although there is one with the same key. */
-    fun addAnyway() {
-        question = null
-        if (!isBusy) input.read()?.let(::save)
-    }
-
-    private fun save(entry: NewEntry) {
-        val id = UUID.randomUUID()
-        isBusy = true
-        scope.launch {
-            val result = session.change { it.withEntry(entry, id, folder ?: it.topLevel.id, now()) }
-            isBusy = false
-            if (result == ChangeResult.SAVED) onAdded(id) else failure = result
-        }
+        input.read()?.let { adding.add(it, folder) }
     }
 }

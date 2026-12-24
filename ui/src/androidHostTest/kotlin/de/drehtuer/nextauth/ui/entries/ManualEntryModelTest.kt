@@ -10,8 +10,9 @@ import de.drehtuer.nextauth.ui.PASSPHRASE
 import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.navigation.Screen
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,7 +58,7 @@ class ManualEntryModelTest {
         val model = typed(key = "1")
         model.add()
         assertEquals(setOf(EntryProblem.INVALID_KEY), model.problems)
-        model.addAnyway()
+        model.adding.save()
         assertEquals(before, phone.storedVault().entries.size)
         assertEquals(Screen.ManualEntry, phone.screen)
     }
@@ -67,12 +68,12 @@ class ManualEntryModelTest {
         typed().add()
         val model = typed()
         model.add()
-        assertEquals("GitHub", assertIs<EntryQuestion.Duplicate>(model.question).existing.content.provider)
+        assertEquals("GitHub", model.adding.duplicate?.content?.provider)
         assertEquals(before + 1, phone.storedVault().entries.size)
-        model.dismissQuestion()
-        assertNull(model.question)
+        model.adding.cancel()
+        assertNull(model.adding.duplicate)
         model.add()
-        model.addAnyway()
+        model.adding.save()
         assertEquals(before + 2, phone.storedVault().entries.size)
     }
 
@@ -81,12 +82,12 @@ class ManualEntryModelTest {
         phone.files.failure = StoreResult.STORAGE_FULL
         val model = typed()
         model.add()
-        assertEquals(ChangeResult.STORAGE_FULL, model.failure)
+        assertEquals(ChangeResult.STORAGE_FULL, model.adding.failure)
         assertEquals(Screen.ManualEntry, phone.screen)
         assertEquals(before, phone.lock.session.value?.vault?.value?.entries?.size)
         phone.files.failure = null
         model.add()
-        assertNull(model.failure)
+        assertNull(model.adding.failure)
         assertEquals(Screen.EntryList, phone.screen)
     }
 
@@ -97,7 +98,9 @@ class ManualEntryModelTest {
         assertEquals(Screen.EntryList, phone.screen)
         val model = typed()
         phone.app.back()
-        assertEquals(EntryQuestion.Discard, model.question)
+        assertTrue(model.isDiscarding)
+        model.keep()
+        assertFalse(model.isDiscarding)
         assertEquals(Screen.ManualEntry, phone.screen)
         model.discard()
         assertEquals(Screen.EntryList, phone.screen)

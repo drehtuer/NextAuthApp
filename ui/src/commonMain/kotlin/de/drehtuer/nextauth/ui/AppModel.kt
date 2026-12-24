@@ -12,6 +12,8 @@ import de.drehtuer.nextauth.ui.navigation.NavigationEvent
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.navigation.after
 import de.drehtuer.nextauth.ui.navigation.canGoBack
+import de.drehtuer.nextauth.ui.scan.PickedImage
+import de.drehtuer.nextauth.ui.scan.ScanModel
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,12 +46,12 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
     }
 
     /** The user wants to go to [screen]. */
-    fun open(screen: Screen) = unlessBusy { dispatch(NavigationEvent.Open(screen)) }
+    fun open(screen: Screen) = current.value.unlessBusy { dispatch(NavigationEvent.Open(screen)) }
 
     /** Whether [back] stays in the app. Otherwise the system leaves it. */
     val canGoBack: Boolean get() = current.value.run { model?.hasStepBack == true || screen.canGoBack }
 
-    fun back() = unlessBusy {
+    fun back() = current.value.unlessBusy {
         val model = current.value.model
         if (model?.hasStepBack == true) model.stepBack() else dispatch(NavigationEvent.Back)
     }
@@ -62,10 +64,21 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
     }
 
     /** The user has chosen the KeePass [file] that becomes the vault of this phone. */
-    fun vaultFileChosen(file: PickedFile) = unlessBusy {
+    fun vaultFileChosen(file: PickedFile) = current.value.unlessBusy {
         models.vaultFile = file
         val replacesFile = current.value.screen == Screen.OpenVault
         if (replacesFile) current.value = models.show(Screen.OpenVault) else open(Screen.OpenVault)
+    }
+
+    /** The user has chosen an [image] with a QR code. If the app was locked meanwhile, it is read after unlocking. */
+    fun imageChosen(image: PickedImage) = current.value.unlessBusy {
+        val scan = current.value.model as? ScanModel
+        if (scan == null) {
+            models.image = image
+            dispatch(NavigationEvent.Open(Screen.Scan))
+        } else {
+            scan.read(image)
+        }
     }
 
     /** The user has left the app, which may still be unlocked on return. */
@@ -75,7 +88,7 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
 
     fun lock() = services.lock.lock()
 
-    private fun follow(state: LockState) = when (state) {
+    private fun follow(state: LockState): Unit = when (state) {
         LockState.NoVault -> dispatch(NavigationEvent.VaultRemoved)
         is LockState.Locked -> dispatch(NavigationEvent.Locked)
         is LockState.Opening -> Unit
@@ -83,6 +96,7 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
             // Only one of them fits the screen.
             dispatch(NavigationEvent.VaultStored)
             dispatch(NavigationEvent.Unlocked(services.quickUnlock.isChosen))
+            if (models.image != null) dispatch(NavigationEvent.Open(Screen.Scan)) else Unit
         }
     }
 
@@ -91,8 +105,8 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         val screen = before.after(event)
         if (screen != before) current.value = models.show(screen)
     }
+}
 
-    private fun unlessBusy(action: () -> Unit) {
-        if (current.value.model?.isBusy != true) action()
-    }
+private fun ShownScreen.unlessBusy(action: () -> Unit) {
+    if (model?.isBusy != true) action()
 }

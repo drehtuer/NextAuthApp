@@ -1,5 +1,8 @@
 package de.drehtuer.nextauth.ui
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
@@ -12,9 +15,11 @@ import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.TEST_TIME
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.scan.CameraAccess
 import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 
 const val PASSPHRASE = "correct horse battery"
@@ -62,6 +67,36 @@ class TestPhone(vault: Vault? = null) : Platform {
 
     override fun pickVaultFile() {
         picks++
+    }
+
+    override val cameraAccess = MutableStateFlow(CameraAccess.OPEN)
+
+    /** What the user answers when asked for the camera. */
+    var cameraAnswer = CameraAccess.ALLOWED
+
+    /** What the app has asked the system for. */
+    val requests = mutableListOf<String>()
+
+    /** Shows texts of QR codes to the camera. */
+    var showToCamera: (List<String>) -> Unit = {}
+
+    override fun requestCamera() {
+        requests += "camera"
+        cameraAccess.value = cameraAnswer
+    }
+
+    override fun openAppSettings() {
+        requests += "settings"
+    }
+
+    @Composable
+    override fun Camera(onCodes: (List<String>) -> Unit, modifier: Modifier) {
+        showToCamera = onCodes
+        Text("Camera picture", modifier)
+    }
+
+    override fun pickImage() {
+        requests += "image"
     }
 
     override fun copyCode(code: String) {

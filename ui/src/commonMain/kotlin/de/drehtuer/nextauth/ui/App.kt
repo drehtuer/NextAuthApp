@@ -20,6 +20,8 @@ import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.lock.UnlockScreen
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.navigation.canGoBack
+import de.drehtuer.nextauth.ui.scan.ScanModel
+import de.drehtuer.nextauth.ui.scan.ScanScreen
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultScreen
@@ -38,8 +40,14 @@ fun App(app: AppModel, platform: Platform) {
                 is OpenVaultModel -> OpenVaultScreen(model, app::back, platform::pickVaultFile)
                 is EntryListModel -> EntryListScreen(
                     model,
-                    EntryListActions({ app.open(Screen.ManualEntry) }, app::lock, platform::copyCode),
+                    EntryListActions(
+                        onScan = { app.open(Screen.Scan) },
+                        onType = { app.open(Screen.ManualEntry) },
+                        app::lock,
+                        platform::copyCode,
+                    ),
                 )
+                is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
                 is UnlockModel -> UnlockScreen(model)
                 is QuickUnlockSetupModel ->
