@@ -81,6 +81,7 @@ internal class KdbxWriter(private val vault: Vault) {
     private fun writeGroup(folder: VaultFolder): Group {
         val group = (folder.opaque as? FolderData)?.group ?: newGroup(folder)
         return group.copy(
+            uuid = folder.id,
             name = folder.name,
             times = group.times.with(folder.created, folder.modified, folder.moved),
             previousParentGroup = folder.previousFolder,

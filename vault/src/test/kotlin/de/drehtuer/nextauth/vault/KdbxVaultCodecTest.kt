@@ -94,6 +94,18 @@ class KdbxVaultCodecTest : VaultCodecContract() {
     }
 
     @Test
+    fun `an entry and a folder with a new ID are saved under it`() {
+        val vault = openFile(encode(richDatabase()))
+        val folder = vault.topLevel.copy(id = UUID.randomUUID())
+        val entry = vault.entries.single().copy(id = UUID.randomUUID(), folder = folder.id)
+
+        val saved = save(vault.copy(folders = listOf(folder), entries = listOf(entry))).content.group
+        assertEquals(folder.id, saved.uuid)
+        assertEquals(entry.id, saved.entries.single().uuid)
+        assertEquals(entry.id, saved.entries.single().history.single().uuid)
+    }
+
+    @Test
     fun `icons that no entry uses are kept`() {
         val unused = UUID.randomUUID()
         val database = emptyDatabase().modifyMeta {
