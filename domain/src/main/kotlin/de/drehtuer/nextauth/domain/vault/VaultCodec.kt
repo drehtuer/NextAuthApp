@@ -16,6 +16,16 @@ sealed interface DecodeResult {
     data class Failed(val problem: DecodeProblem) : DecodeResult
 }
 
+/** Why a file cannot be opened. */
 enum class DecodeProblem {
+    /** Or the file needs a key file or hardware key in addition. The file does not say which of them it is. */
     WRONG_PASSPHRASE,
+
+    /** It is not a KeePass file, or one of an unknown version. */
+    UNKNOWN_FORMAT,
+
+    DAMAGED,
+
+    /** Its key derivation needs more memory than the app can get. */
+    TOO_MUCH_MEMORY,
 }

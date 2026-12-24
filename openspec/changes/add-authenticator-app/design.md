@@ -86,7 +86,7 @@ New files use KDBX 4.1 with Argon2id, 64 MiB of memory, 2 iterations and a paral
 
 kotpass derives the key on the app's heap, which Android limits to 256 MiB on this phone. With 64 MiB, the heap held between 70 and 140 MiB, because the memory of the previous run is not always freed yet. With 128 MiB, it reached the limit. Therefore 64 MiB is the choice, although 128 MiB with 1 iteration takes about as long.
 
-This also limits the files the app can open: a vault that another app saved with much more memory, about 200 MiB or more, probably does not fit. This was not tested.
+This also limits the files the app can open. If a vault that another app saved needs more memory than the app can get, about 200 MiB on this phone, the app says so. The app checks the header against its checksum before it derives the key, because kotpass does so only afterwards: with a damaged number of iterations, opening would never end.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
 
@@ -284,6 +284,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 
 ## Open Questions
 
+- **What does the app say about a vault that needs a key file or hardware key?** The `vault` spec asks to name this reason, but a KDBX file does not contain it: such a file looks the same as one with a wrong passphrase. Proposal: for a file that was not opened on this phone before, the message is "Wrong passphrase, or the file also needs a key file or hardware key". To be decided before task 7.2.
 - **How does the app avoid two versions of the vault with the same ETag?** Nextcloud can give a new version the ETag of the previous one if both were uploaded within the same second (see D6). If another device read the first of them in between, it does not notice the second and can overwrite it. Proposal: before an upload, the app waits until the version on the server is at least one second old, by the server's `Last-Modified` and `Date`. Then every version has its own ETag. To be decided before task 11.2.
 - **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
   - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.

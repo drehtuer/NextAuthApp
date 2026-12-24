@@ -5,15 +5,22 @@ class FakeVaultCodec : VaultCodec {
     private val vaults = mutableListOf<Vault>()
 
     override fun decode(file: ByteArray, hash: PassphraseHash): DecodeResult {
-        val (number, savedHash) = file.decodeToString().split(' ')
-        return when (savedHash) {
-            hash.toByteArray().toHexString() -> DecodeResult.Opened(vaults[number.toInt()])
-            else -> DecodeResult.Failed(DecodeProblem.WRONG_PASSPHRASE)
+        val parts = file.decodeToString().split(' ')
+        return when {
+            parts.first() != START -> DecodeResult.Failed(DecodeProblem.UNKNOWN_FORMAT)
+            parts.last() != END -> DecodeResult.Failed(DecodeProblem.DAMAGED)
+            parts[2] != hash.toByteArray().toHexString() -> DecodeResult.Failed(DecodeProblem.WRONG_PASSPHRASE)
+            else -> DecodeResult.Opened(vaults[parts[1].toInt()])
         }
     }
 
     override fun encode(vault: Vault, hash: PassphraseHash): ByteArray {
         vaults += vault
-        return "${vaults.lastIndex} ${hash.toByteArray().toHexString()}".encodeToByteArray()
+        return "$START ${vaults.lastIndex} ${hash.toByteArray().toHexString()} $END".encodeToByteArray()
+    }
+
+    private companion object {
+        const val START = "FAKE"
+        const val END = "END"
     }
 }
