@@ -396,7 +396,8 @@ stateDiagram-v2
 
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
 screen. Back leads from a folder to the one above it.
-* Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app.
+* Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app. It also does so in
+`QuickUnlockSetup` at the first start, because the user has to choose first.
 * Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for one action are dialogs
 of the current screen.
 * Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login

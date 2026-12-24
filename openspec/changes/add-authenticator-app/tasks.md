@@ -56,7 +56,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 7. First usable app: setup, unlock, code list
 
-- [ ] 7.1 Tests, then the navigation state machine (Screens in `docs/architecture.adoc`), with placeholders for later screens; verify a test for every pair of screen and event, and that locking leads from every screen of the unlocked app to the unlock screen
+- [x] 7.1 Tests, then the navigation state machine (Screens in `docs/architecture.adoc`), with placeholders for later screens; verify a test for every pair of screen and event, and that locking leads from every screen of the unlocked app to the unlock screen
 - [ ] 7.2 Tests, then the screens for creating and opening a vault, with the passphrase reminder; verify the matching scenarios, including input from a hardware keyboard with Enter
 - [ ] 7.3 Tests, then the screens for quick unlock setup, unlocking and removing the vault; verify the matching `app-lock` and `vault` scenarios
 - [ ] 7.4 Tests, then the entry list with revealing one code at a time, countdown circle, expiry warning, copying and screen reader texts; verify the `otp-codes` scenarios
