@@ -3,6 +3,7 @@ package de.drehtuer.nextauth.domain.lock
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -193,6 +194,34 @@ class VaultAccessTest {
         assertTrue(access.vaultOpened(otherHash))
         assertEquals(QuickUnlock(QuickUnlockMethod.NONE), access.quickUnlock())
         assertEquals(emptySet(), keys.methods)
+    }
+
+    @Test
+    fun `while the passphrase changes, quick unlock gives both hashes, and then only the one to keep`() = runTest {
+        for (kept in listOf(hash, otherHash)) {
+            access.choose(pin, hash)
+            assertTrue(access.add(hash, otherHash))
+            assertEquals(AccessResult.Accepted(listOf(hash, otherHash)), access.unlock(pin))
+            access.keepOnly(kept)
+            assertEquals(AccessResult.Accepted(listOf(kept)), access.unlock(pin))
+        }
+    }
+
+    @Test
+    fun `a change of the passphrase without data for it changes nothing`() = runTest {
+        assertTrue(access.add(hash, otherHash))
+        access.keepOnly(otherHash)
+        assertNull(store.data)
+
+        access.choose(pin, hash)
+        val before = store.data
+        val stranger = PassphraseHash.of("a third passphrase")
+        assertTrue(access.add(stranger, otherHash))
+        access.keepOnly(stranger)
+        assertEquals(before, store.data)
+
+        store.fails = true
+        assertFalse(access.add(hash, otherHash))
     }
 
     @Test

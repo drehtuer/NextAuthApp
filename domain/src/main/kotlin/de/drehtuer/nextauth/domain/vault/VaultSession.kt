@@ -16,7 +16,12 @@ enum class ChangeResult { SAVED, STORAGE_FULL, FAILED, WRONG_PASSPHRASE, LOCKED 
  * the other, each on the result of the one before. A change is finished even if its caller is cancelled, for example
  * because the user left the screen.
  */
-class VaultSession(vault: Vault, hash: PassphraseHash, private val store: VaultStore) {
+class VaultSession(
+    vault: Vault,
+    hash: PassphraseHash,
+    private val store: VaultStore,
+    private val records: PassphraseRecords,
+) {
     private val mutex = Mutex()
     private val current = MutableStateFlow<Vault?>(vault)
 
@@ -36,12 +41,17 @@ class VaultSession(vault: Vault, hash: PassphraseHash, private val store: VaultS
         result.toChangeResult()
     }
 
-    /** Replaces the passphrase if [currentHash] is the one of the current passphrase. */
+    /**
+     * Replaces the passphrase if [currentHash] is the one of the current passphrase. The stored data for the new one is
+     * written before the vault, so that after an interruption the passphrase that opens the vault also finds its data.
+     */
     suspend fun changePassphrase(currentHash: PassphraseHash, newHash: PassphraseHash): ChangeResult =
         alone { vault, hash ->
             if (currentHash != hash) return@alone ChangeResult.WRONG_PASSPHRASE
+            if (!records.add(currentHash, newHash)) return@alone ChangeResult.FAILED
             val result = store.changePassphrase(vault, newHash)
             if (result == StoreResult.STORED) replaceHash(newHash)
+            records.keepOnly(if (result == StoreResult.STORED) newHash else currentHash)
             result.toChangeResult()
         }
 
