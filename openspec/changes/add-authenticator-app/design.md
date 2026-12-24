@@ -126,7 +126,7 @@ The app keeps a local copy, and the ETag and SHA-256 of the last synchronised ve
 | yes | no | Download, check that it opens, replace the local copy |
 | yes | yes | Download, merge, upload with `If-Match` |
 
-If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
+If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. If the file is locked by another upload (423), the app waits briefly and then does the same, and both answers count towards the three times. Nothing can be overwritten, because every upload is conditional. If the file is still locked after that, synchronisation fails with this reason, and the changes stay on the phone until the next one. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
 
 Tested with Nextcloud 35.0.4 and local storage, the official container image (task 2.5):
 
