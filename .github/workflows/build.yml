@@ -1,6 +1,7 @@
-# Runs the static checks, builds the app and runs the unit tests with coverage, in the same image as the devcontainer's
-# toolchain (ghcr.io/drehtuer/android from github.com/drehtuer/BuildContainers; the devcontainer uses android-emulator,
-# the same layers plus the emulator). A failure here is reproduced locally with the same Gradle command:
+# Runs the static checks, builds the app, runs the unit tests and sends the analysis with their coverage to SonarCloud.
+# It uses the same image as the devcontainer's toolchain (ghcr.io/drehtuer/android from
+# github.com/drehtuer/BuildContainers; the devcontainer uses android-emulator, the same layers plus the emulator).
+# A failure here is reproduced locally with the same Gradle command:
 #   devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check \
 #     coverageReports :ui:compileKotlinJvm :app:assembleDebug
 name: Build
@@ -24,9 +25,14 @@ jobs:
     timeout-minutes: 30
     container:
       image: ghcr.io/drehtuer/android:latest@sha256:23843bf54f18182a15d13705202fea8c2ef17a320c250756833206da67493ebd
+    env:
+      # Only whether the token exists; the token itself goes to the scan step alone. Forks have no secrets.
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # SonarCloud needs the history to detect new code and to attribute issues.
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -42,6 +48,12 @@ jobs:
         run: >-
           ./gradlew ktlintCheck detekt lint checkModuleRules :build-logic:check
           coverageReports :ui:compileKotlinJvm :app:assembleDebug
+
+      - name: SonarCloud scan
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Upload test and coverage reports
         if: always()

@@ -54,7 +54,8 @@ devcontainer exec --workspace-folder . ./gradlew ktlintCheck detekt lint checkMo
 xref:docs/architecture.adoc#building-blocks[the architecture] allows. The rules are in `build-logic`, which has its own
 tests.
 
-CI runs these checks, the tests and the build on every pull request.
+CI runs these checks, the tests and the build on every pull request, and sends the analysis with the coverage to
+https://sonarcloud.io/project/overview?id=drehtuer_NextAuthApp[SonarCloud] (`sonar-project.properties`).
 
 == Documentation
 
