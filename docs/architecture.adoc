@@ -306,14 +306,15 @@ stateDiagram-v2
 * In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged. The
 merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the passphrase>>.
 * The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
-granted revokes the app password.
+granted revokes the app password. This also happens if the user cancels in `Polling` and the answer grants access.
 * Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another account
 is a new connection.
 * The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app is
 in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and the
 next check follows when the app gets the focus again or the user asks for it.
 * If the app was locked meanwhile, it asks after unlocking. A waiting login also survives if Android ends the app while the
-browser is open.
+browser is open. Android keeps it for the app in the saved state of its screens, so it is not among the
+<<stored-data,stored data>>. An app password is never part of it.
 
 == Screens
 
