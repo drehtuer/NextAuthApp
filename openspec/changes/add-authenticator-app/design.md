@@ -114,6 +114,23 @@ The app keeps a local copy, and the ETag and SHA-256 of the last synchronised ve
 
 If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
 
+Tested with Nextcloud 35.0.4 and local storage, the official container image (task 2.5):
+
+| Request | Answer |
+|---|---|
+| `PUT` with `If-None-Match: *`, no file there | 201 |
+| `PUT` with `If-None-Match: *`, file exists | 412, file unchanged |
+| `PUT` with the current ETag in `If-Match` | 204 |
+| `PUT` with an outdated ETag in `If-Match` | 412, file unchanged |
+| `PUT` with `If-Match`, file was deleted | 412, no file created |
+| `PUT` into a folder that does not exist | 404 |
+| Two `PUT` at the same moment with the same current ETag | One 204, the other 412 or 423 |
+| `GET` with the current ETag in `If-None-Match` | 304 |
+| `MKCOL`, folder exists | 405 |
+
+- Every successful upload returned the new ETag, for new and for replaced files, in both `ETag` and `OC-ETag`.
+- For files on local storage, Nextcloud computes the ETag from the modification time in seconds, the size and the file's place on the disk, not from the content. Two uploads within the same second often had the same ETag, although their content differed. See Open Questions.
+
 If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version until an upload with the new passphrase succeeds, and then deletes it. It is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
 
 If the remote file is missing although it was synchronised before, the app asks instead of uploading or deleting anything.
@@ -255,7 +272,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 
 ## Open Questions
 
-- **Does Nextcloud honour the conditions on uploads, and return the new ETag?** Unconfirmed. The source of sabre/dav, which Nextcloud uses, refuses an upload with 412 if `If-Match` or `If-None-Match: *` is not met. Nextcloud's documentation mentions neither header and promises `OC-ETag` only for created files. Task 2.5 answers it. Without an ETag the next cycle downloads the file once more; without the conditions D6 has to be revisited. Affects the section Nextcloud.
+- **How does the app avoid two versions of the vault with the same ETag?** Nextcloud can give a new version the ETag of the previous one if both were uploaded within the same second (see D6). If another device read the first of them in between, it does not notice the second and can overwrite it. Proposal: before an upload, the app waits until the version on the server is at least one second old, by the server's `Last-Modified` and `Date`. Then every version has its own ETag. To be decided before task 11.2.
 - **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
   - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.
   - *Typed by the key, no app code:* one part is remembered, the YubiKey types the rest over USB-C. The key needs only a touch for this, no PIN, so the remembered part is required.
