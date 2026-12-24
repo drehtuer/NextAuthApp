@@ -3,7 +3,8 @@ ifndef::env-github[]
 include::docs/.attributes-page.adoc[]
 endif::[]
 
-image:https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml/badge.svg[Build,link=https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml]
+:build-url: https://github.com/drehtuer/NextAuthApp/actions/workflows/build.yml
+image:{build-url}/badge.svg[Build,link={build-url}]
 image:https://img.shields.io/github/license/drehtuer/NextAuthApp[License: GPL-3.0,link=LICENSE]
 
 ____
