@@ -14,8 +14,11 @@ import androidx.compose.ui.semantics.semantics
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.domain.vault.isWebAddress
+import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import de.drehtuer.nextauth.ui.entries.failureText
+import de.drehtuer.nextauth.ui.entries.name
 import de.drehtuer.nextauth.ui.lock.UnlockAgainDialog
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -41,6 +44,7 @@ internal fun EntryDetailsScreen(model: EntryDetailsModel, onBack: () -> Unit, on
         }
     }
     model.asking?.let { UnlockAgainDialog(it, "Whoever sees the key can create the codes.", model::cancelAsking) }
+    if (model.isDeleting && entry != null) DeleteQuestion(model, entry)
     if (model.isDiscarding) {
         Question("Discard the changes?", "They are not saved.", "Discard", model::discard, model::keep)
     }
@@ -77,7 +81,19 @@ private fun Actions(model: EntryDetailsModel, entry: VaultEntry, onOpenLink: (St
     if (entry.content.parameters != null && !model.isKeyVisible) {
         OutlinedButton(model::askForKey, Modifier.fillMaxWidth()) { Text("Show the key") }
     }
+    OutlinedButton({ model.isDeleting = true }, Modifier.fillMaxWidth()) { Text("Delete") }
+    model.failure?.let { ProblemText(it.failureText) }
 }
+
+@Composable
+private fun DeleteQuestion(model: EntryDetailsModel, entry: VaultEntry) = Question(
+    "Delete ${entry.content.name}?",
+    "The entry goes to the recycle bin. This does not turn off two-factor login at the provider: " +
+        "without the code, you may no longer be able to log in there.",
+    "Delete",
+    model::delete,
+    onCancel = { model.isDeleting = false },
+)
 
 private fun dateText(entry: VaultEntry): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withZone(ZoneId.systemDefault())

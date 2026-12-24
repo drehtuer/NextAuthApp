@@ -11,6 +11,7 @@ import de.drehtuer.nextauth.ui.entries.ManualEntryModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.recyclebin.RecycleBinModel
 import de.drehtuer.nextauth.ui.scan.PickedImage
 import de.drehtuer.nextauth.ui.scan.ScanModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
@@ -36,32 +37,33 @@ internal class ScreenModels(
 
     private var addedEntry: UUID? = null
 
-    fun show(screen: Screen): ShownScreen = when (screen) {
-        Screen.CreateVault -> ShownScreen(screen, CreateVaultModel(services.lock, scope))
-        Screen.OpenVault -> ShownScreen(screen, vaultFile?.let { OpenVaultModel(it, services.lock, scope) })
-        is Screen.Unlock -> ShownScreen(screen, UnlockModel(services.lock, services.serverCopy, scope))
-        is Screen.QuickUnlockSetup -> ShownScreen(screen, quickUnlockSetup(screen.isFirst))
-        Screen.EntryList -> ShownScreen(
-            screen,
-            services.lock.session.value?.let { EntryListModel(it.vault, services.now, addedEntry) },
-        )
-        Screen.Scan -> ShownScreen(screen, services.lock.session.value?.let(::scan))
-        Screen.ManualEntry -> ShownScreen(screen, services.lock.session.value?.let(::manualEntry))
-        is Screen.EntryDetails -> ShownScreen(screen, services.lock.session.value?.let { details(it, screen.entry) })
-        else -> ShownScreen(screen)
+    fun show(screen: Screen): ShownScreen {
+        val model = when (screen) {
+            Screen.CreateVault -> CreateVaultModel(services.lock, scope)
+            Screen.OpenVault -> vaultFile?.let { OpenVaultModel(it, services.lock, scope) }
+            is Screen.Unlock -> UnlockModel(services.lock, services.serverCopy, scope)
+            is Screen.QuickUnlockSetup -> quickUnlockSetup(screen.isFirst)
+            else -> services.lock.session.value?.let { inVault(screen, it) }
+        }
+        return ShownScreen(screen, model)
+    }
+
+    /** The model of a [screen] that works with the open vault. Null if it does not exist yet. */
+    private fun inVault(screen: Screen, session: VaultSession): ScreenModel? = when (screen) {
+        Screen.EntryList -> EntryListModel(session.vault, services.now, addedEntry)
+        Screen.Scan -> scan(session)
+        Screen.ManualEntry ->
+            ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
+        is Screen.EntryDetails ->
+            EntryDetailsModel(session, UUID.fromString(screen.entry), services, scope, onDeleted = onFinished)
+        Screen.RecycleBin -> RecycleBinModel(session, services.now, scope)
+        else -> null
     }
 
     /** An image that was chosen before is read at once. */
     private fun scan(session: VaultSession) = ScanModel(adding(session), scope).also { model ->
         image?.let(model::read)
         image = null
-    }
-
-    private fun manualEntry(session: VaultSession) =
-        ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
-
-    private fun details(session: VaultSession, entry: String) = services.run {
-        EntryDetailsModel(session, UUID.fromString(entry), unlockAgain, qrCodes, now, scope)
     }
 
     private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, onAdded = ::finishedWith)

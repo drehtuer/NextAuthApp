@@ -43,6 +43,7 @@ internal class EntryListActions(
     val onScan: () -> Unit,
     val onType: () -> Unit,
     val onDetails: (VaultEntry) -> Unit,
+    val onRecycleBin: () -> Unit,
     val onLock: () -> Unit,
     val onCopy: (String) -> Unit,
 )
@@ -90,8 +91,13 @@ private fun EmptyVault(actions: EntryListActions, modifier: Modifier) {
         Text("There are no entries yet.")
         Button(actions.onScan, Modifier.fillMaxWidth()) { Text("Scan a QR code") }
         OutlinedButton(actions.onType, Modifier.fillMaxWidth()) { Text("Type the key") }
+        RecycleBinButton(actions)
     }
 }
+
+@Composable
+private fun RecycleBinButton(actions: EntryListActions) =
+    TextButton(actions.onRecycleBin, Modifier.fillMaxWidth()) { Text("Recycle bin") }
 
 @Composable
 private fun Entries(
@@ -121,5 +127,6 @@ private fun Entries(
             )
             HorizontalDivider()
         }
+        item { RecycleBinButton(actions) }
     }
 }

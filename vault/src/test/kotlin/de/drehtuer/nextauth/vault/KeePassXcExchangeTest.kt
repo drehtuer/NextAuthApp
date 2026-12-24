@@ -2,10 +2,19 @@ package de.drehtuer.nextauth.vault
 
 import app.keemobile.kotpass.database.header.DatabaseHeader
 import app.keemobile.kotpass.database.header.KdfParameters
+import de.drehtuer.nextauth.domain.otp.OtpAccount
+import de.drehtuer.nextauth.domain.otp.OtpKey
+import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.DecodeResult
+import de.drehtuer.nextauth.domain.vault.NewEntry
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.Vault
+import de.drehtuer.nextauth.domain.vault.recycledEntries
 import de.drehtuer.nextauth.domain.vault.testVault
+import de.drehtuer.nextauth.domain.vault.withEntry
+import de.drehtuer.nextauth.domain.vault.withRecycledEntry
 import java.io.File
+import java.util.UUID
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -119,6 +128,25 @@ class KeePassXcExchangeTest {
             val parameters = vault.entries.single { it.content.provider == provider }.content.parameters
             assertSameCode(path) { checkNotNull(parameters).codeAt(Instant.fromEpochSeconds(it)) }
         }
+    }
+
+    @Test
+    fun `KeePassXC uses the recycle bin of the app`() {
+        val now = Instant.fromEpochSeconds(System.currentTimeMillis() / MILLIS)
+        val top = Vault.empty(UUID.randomUUID(), now)
+        val added = listOf("Deleted by the app", "Deleted by KeePassXC").fold(top) { vault, name ->
+            val account = OtpAccount(name, "alice", OtpParameters(OtpKey(name.encodeToByteArray())))
+            vault.withEntry(NewEntry(account), UUID.randomUUID(), vault.topLevel.id, now)
+        }
+        val deleted = added.withRecycledEntry(added.entries.first().id, UUID.randomUUID(), now)
+        file.writeBytes(KdbxVaultCodec().encode(deleted, PassphraseHash.of(PASSPHRASE)))
+        assertEquals(setOf("Deleted by KeePassXC", "Recycle Bin/", "Recycle Bin/Deleted by the app"), keePassXc.paths())
+
+        keePassXc.run("rm", "-q", file.path, "Deleted by KeePassXC")
+        val opened = KdbxVaultCodec().decode(file.readBytes(), PassphraseHash.of(PASSPHRASE))
+        val vault = assertIs<DecodeResult.Opened>(opened).vault
+        assertEquals(added.entries.map { it.id }.toSet(), vault.recycledEntries().map { it.id }.toSet())
+        assertEquals(deleted.recycleBin?.folder, vault.recycleBin?.folder)
     }
 
     /** Compares with the codes before and after the call, because a period can end during it. */

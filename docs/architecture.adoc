@@ -403,6 +403,8 @@ stateDiagram-v2
 
 * After an entry was added, `EntryList` appears with its code visible, because the website usually asks for it now.
 * Going back in `ManualEntry`, or while an entry is edited, asks before it discards what was typed.
+* Deleting an entry leads from `EntryDetails` back to `EntryList`. `RecycleBin` shows the deleted entries of all folders
+in the recycle bin. Restoring puts an entry into its previous folder, or to the top level if this is gone or deleted.
 * `EntryDetails` hides a visible key and its QR code when the user leaves the app.
 * `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
 is visible. Each row has the height for a code from the start, so that the list does not move.

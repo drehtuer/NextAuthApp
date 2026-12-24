@@ -22,6 +22,8 @@ import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.lock.UnlockScreen
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.navigation.canGoBack
+import de.drehtuer.nextauth.ui.recyclebin.RecycleBinModel
+import de.drehtuer.nextauth.ui.recyclebin.RecycleBinScreen
 import de.drehtuer.nextauth.ui.scan.ScanModel
 import de.drehtuer.nextauth.ui.scan.ScanScreen
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
@@ -46,11 +48,13 @@ fun App(app: AppModel, platform: Platform) {
                         onScan = { app.open(Screen.Scan) },
                         onType = { app.open(Screen.ManualEntry) },
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
+                        onRecycleBin = { app.open(Screen.RecycleBin) },
                         app::lock,
                         platform::copyCode,
                     ),
                 )
                 is EntryDetailsModel -> EntryDetailsScreen(model, app::back, platform::openLink)
+                is RecycleBinModel -> RecycleBinScreen(model, app::back)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
                 is UnlockModel -> UnlockScreen(model)
