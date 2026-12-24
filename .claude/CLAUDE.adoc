@@ -1,0 +1,56 @@
+= NextAuth: project rules
+
+NextAuth is an Android authenticator app that keeps its entries in a KeePass file and synchronises it with the user's
+Nextcloud. The target device is the *Google Pixel 10a* on Android 17. See xref:../README.adoc[README.adoc].
+
+== Plan and architecture
+
+* The requirements, design and tasks are in link:../openspec/[openspec/]. The implementation follows
+xref:../docs/architecture.adoc[docs/architecture.adoc]; raise a deviation with the user before making it.
+* `:domain` makes all decisions. `:vault`, `:nextcloud`, `:ui` and `:app` translate between it and KeePass files, HTTP,
+the screen and Android.
+* `checkModuleRules` enforces which modules may depend on each other and which stay free of Android. A new module needs
+a rule in `build-logic`.
+* Code that needs a phone (Keystore, biometrics, camera) is a thin adapter behind a port of `:domain` and contains no
+decisions. Everything that can be decided without Android is outside of it, so that it is tested on the JVM.
+
+== Testing
+
+* Test-first: write the tests from the spec scenarios, see them fail, then implement until they pass.
+* Every function is tested. Aim for high line and branch coverage (`./gradlew coverageReports`). Exclusions are only for
+generated code, never to reach a number.
+* State machines have a test for every pair of state and event, including the pairs that are ignored.
+* UI tests run on the JVM with Robolectric: `ui/src/androidHostTest` and `app/src/test`. Instrumented tests and checks
+on the phone are only for what cannot run on the JVM.
+* Prefer fakes over mocks.
+* Never commit real keys or exports as test data, only generated ones.
+
+== Building
+
+* Build and test only in the devcontainer, never with a toolchain on the host:
+`devcontainer exec --workspace-folder . ./gradlew <tasks>`. Its image comes from
+https://github.com/drehtuer/BuildContainers[BuildContainers].
+* Before pushing, run what CI runs: `ktlintCheck detekt lint checkModuleRules :build-logic:check coverageReports
+:ui:compileKotlinJvm :app:assembleDebug`.
+* Fix what ktlint, detekt and lint report. Suppress a finding only where it is wrong, with the reason.
+* A new dependency must have a licence that is compatible with the GPL-3.0.
+
+== Security
+
+* Never log a key, code, passphrase, PIN, account name, app password or `otpauth` URI. A type that holds a secret leaves
+it out of `toString`, and a test checks this.
+* HTTPS only, without a fallback to plain HTTP.
+* The app contacts only the user's Nextcloud.
+
+== Documentation
+
+* The documentation is written in AsciiDoc with lines of at most 120 characters. The OpenSpec artifacts stay Markdown.
+* Code and documentation change together, in the same commit.
+* Every AsciiDoc file must render without a warning. The docs check in CI covers only the top folder, so check the
+others before pushing: `+for f in README.adoc .claude/*.adoc docs/*.adoc; do docker run --rm -v "$PWD:/w" -w /w
+ghcr.io/drehtuer/docs asciidoctor --failure-level WARN --safe-mode safe -o /dev/null "$f" || break; done+`
+
+== Design
+
+* The visual design comes from Claude Design. Until its handoff, the screens use the plain Cloudsync theme. Tell the
+user when the designer has to step in.
