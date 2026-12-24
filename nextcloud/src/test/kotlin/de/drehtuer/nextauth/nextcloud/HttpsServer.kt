@@ -7,6 +7,7 @@ import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
+import okio.Buffer
 
 /** A server with a certificate for [host] that only [client] trusts. */
 internal class HttpsServer(host: String = "localhost") : AutoCloseable {
@@ -26,8 +27,11 @@ internal class HttpsServer(host: String = "localhost") : AutoCloseable {
     val url = "https://localhost:${server.port}"
     val requestCount get() = server.requestCount
 
-    fun answer(code: Int = 200, body: String = "", vararg headers: Pair<String, String>) {
-        val response = MockResponse.Builder().code(code).body(body)
+    fun answer(code: Int = 200, body: String = "", vararg headers: Pair<String, String>) =
+        answer(code, body.encodeToByteArray(), *headers)
+
+    fun answer(code: Int, body: ByteArray, vararg headers: Pair<String, String>) {
+        val response = MockResponse.Builder().code(code).body(Buffer().write(body))
         for ((name, value) in headers) response.addHeader(name, value)
         server.enqueue(response.build())
     }

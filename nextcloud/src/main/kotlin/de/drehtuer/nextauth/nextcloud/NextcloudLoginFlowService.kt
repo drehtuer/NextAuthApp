@@ -11,9 +11,6 @@ import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import okhttp3.Credentials
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -29,7 +26,7 @@ class NextcloudLoginFlowService internal constructor(private val client: OkHttpC
     override suspend fun start(serverUrl: String): StartResult {
         val request = Request.Builder().url("$serverUrl/index.php/login/v2").post(RequestBody.EMPTY).build()
         return when (val answer = client.send(request)) {
-            is Answer.Failed -> StartResult.Failed(answer.problem)
+            is Answer.Failed -> StartResult.Failed(answer.problem.toLoginProblem())
             is Answer.Received -> {
                 val login = answer.read<StartedLogin>()
                 when {
@@ -45,7 +42,7 @@ class NextcloudLoginFlowService internal constructor(private val client: OkHttpC
     override suspend fun poll(start: LoginStart): PollResult {
         val form = FormBody.Builder().add("token", start.pollToken).build()
         return when (val answer = client.send(Request.Builder().url(start.pollUrl).post(form).build())) {
-            is Answer.Failed -> PollResult.Failed(answer.problem)
+            is Answer.Failed -> PollResult.Failed(answer.problem.toLoginProblem())
             is Answer.Received -> when (answer.code) {
                 HTTP_NOT_FOUND -> PollResult.NotYet
                 else -> answer.read<GrantedAccess>()?.toResult() ?: PollResult.Failed(LoginProblem.SERVER_ERROR)
@@ -57,7 +54,7 @@ class NextcloudLoginFlowService internal constructor(private val client: OkHttpC
         val request = Request.Builder()
             .url("${account.serverUrl}/ocs/v2.php/core/apppassword")
             .header("OCS-APIRequest", "true")
-            .header("Authorization", Credentials.basic(account.loginName, account.appPassword, Charsets.UTF_8))
+            .authorize(account)
             .delete()
             .build()
         val answer = client.send(request)
@@ -71,16 +68,10 @@ class NextcloudLoginFlowService internal constructor(private val client: OkHttpC
         is ServerAddress.Invalid -> PollResult.Failed(address.problem)
     }
 
-    /** The content of a successful answer, or null if it is not what the app expects. */
-    private inline fun <reified T> Answer.Received.read(): T? = try {
-        if (isSuccess) JSON.decodeFromString<T>(body) else null
-    } catch (_: SerializationException) {
-        // Its message quotes the answer, so it is not passed on.
-        null
-    }
-
-    private companion object {
-        val JSON = Json { ignoreUnknownKeys = true }
+    private fun ConnectionProblem.toLoginProblem() = when (this) {
+        ConnectionProblem.NOT_HTTPS -> LoginProblem.NOT_HTTPS
+        ConnectionProblem.UNREACHABLE -> LoginProblem.UNREACHABLE
+        ConnectionProblem.UNTRUSTED_CERTIFICATE -> LoginProblem.UNTRUSTED_CERTIFICATE
     }
 }
 

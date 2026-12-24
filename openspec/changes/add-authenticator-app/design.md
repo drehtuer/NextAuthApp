@@ -145,7 +145,11 @@ Tested with Nextcloud 35.0.4 and local storage, the official container image (ta
 | `MKCOL`, folder exists | 405 |
 
 - Every successful upload returned the new ETag, for new and for replaced files, in both `ETag` and `OC-ETag`.
-- For files on local storage, Nextcloud computes the ETag from the modification time in seconds, the size and the file's place on the disk, not from the content. Two uploads within the same second often had the same ETag, although their content differed. See Open Questions.
+- For files on local storage, Nextcloud computes the ETag from the modification time in seconds, the size and the file's place on the disk, not from the content. Two uploads within the same second often had the same ETag, although their content differed.
+
+Another device that read the first of two such versions would not notice the second and could overwrite it. Before an upload, the app therefore waits until the version on the server is at least one second old, by the server's `Last-Modified` and `Date`. If the server did not send them, as after an upload, the second counts from its answer. Every version then has its own ETag. This cannot protect against another program that replaces the file twice within a second.
+
+*Alternatives:* Downloading the file again after each upload, which costs more traffic and only notices the loss afterwards. Accepting the risk.
 
 If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version until an upload with the new passphrase succeeds, and then deletes it. It is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
 
@@ -293,7 +297,6 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 
 ## Open Questions
 
-- **How does the app avoid two versions of the vault with the same ETag?** Nextcloud can give a new version the ETag of the previous one if both were uploaded within the same second (see D6). If another device read the first of them in between, it does not notice the second and can overwrite it. Proposal: before an upload, the app waits until the version on the server is at least one second old, by the server's `Last-Modified` and `Date`. Then every version has its own ETag. To be decided before task 11.2.
 - **Is a YubiKey integrated, and how?** The user has ordered a YubiKey C (5 series) and has no experience with it yet. Decide after trying it. This change works without one in any case, because the user does not always carry the key. The options so far:
   - *Recovery file, no app code:* the passphrase is kept in a separate KeePass file protected by a password and the YubiKey (challenge-response in KeePassXC). The user types it into the phone.
   - *Typed by the key, no app code:* one part is remembered, the YubiKey types the rest over USB-C. The key needs only a touch for this, no PIN, so the remembered part is required.
