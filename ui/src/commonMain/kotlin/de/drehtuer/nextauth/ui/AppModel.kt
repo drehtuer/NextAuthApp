@@ -5,14 +5,14 @@ import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.NavigationEvent
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.navigation.after
 import de.drehtuer.nextauth.ui.navigation.canGoBack
-import de.drehtuer.nextauth.ui.vault.CreateVaultModel
-import de.drehtuer.nextauth.ui.vault.OpenVaultModel
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +20,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** What the screens need of the domain. */
-class AppServices(val lock: LockController, val quickUnlock: QuickUnlockSetup, val serverCopy: ServerCopyCheck)
+class AppServices(
+    val lock: LockController,
+    val quickUnlock: QuickUnlockSetup,
+    val serverCopy: ServerCopyCheck,
+    val now: () -> Instant,
+)
 
 /**
  * Holds the current screen, and follows the lock. It belongs to the process, so that turning the phone keeps the screen
@@ -28,9 +33,9 @@ class AppServices(val lock: LockController, val quickUnlock: QuickUnlockSetup, v
  * as well.
  */
 class AppModel(private val services: AppServices, private val scope: CoroutineScope) {
-    private var vaultFile: PickedFile? = null
+    private val models = ScreenModels(services, scope) { dispatch(NavigationEvent.Finished) }
     private val current =
-        MutableStateFlow(show(Screen.start(hasVault = services.lock.state.value != LockState.NoVault)))
+        MutableStateFlow(models.show(Screen.start(hasVault = services.lock.state.value != LockState.NoVault)))
 
     val shown: StateFlow<ShownScreen> = current.asStateFlow()
 
@@ -58,10 +63,17 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
 
     /** The user has chosen the KeePass [file] that becomes the vault of this phone. */
     fun vaultFileChosen(file: PickedFile) = unlessBusy {
-        vaultFile = file
-        // On this screen, the user has chosen another file.
-        if (current.value.screen == Screen.OpenVault) current.value = show(Screen.OpenVault) else open(Screen.OpenVault)
+        models.vaultFile = file
+        val replacesFile = current.value.screen == Screen.OpenVault
+        if (replacesFile) current.value = models.show(Screen.OpenVault) else open(Screen.OpenVault)
     }
+
+    /** The user has left the app, which may still be unlocked on return. */
+    fun left() {
+        (current.value.model as? EntryListModel)?.hideCode()
+    }
+
+    fun lock() = services.lock.lock()
 
     private fun follow(state: LockState) = when (state) {
         LockState.NoVault -> dispatch(NavigationEvent.VaultRemoved)
@@ -77,22 +89,7 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
     private fun dispatch(event: NavigationEvent) {
         val before = current.value.screen
         val screen = before.after(event)
-        if (screen != before) current.value = show(screen)
-    }
-
-    private fun show(screen: Screen): ShownScreen = when (screen) {
-        Screen.CreateVault -> ShownScreen(screen, CreateVaultModel(services.lock, scope))
-        Screen.OpenVault -> ShownScreen(screen, vaultFile?.let { OpenVaultModel(it, services.lock, scope) })
-        is Screen.Unlock -> ShownScreen(screen, UnlockModel(services.lock, services.serverCopy, scope))
-        is Screen.QuickUnlockSetup -> ShownScreen(screen, quickUnlockSetup(screen.isFirst))
-        else -> ShownScreen(screen)
-    }
-
-    private fun quickUnlockSetup(isFirst: Boolean): QuickUnlockSetupModel {
-        val active = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method
-        return QuickUnlockSetupModel(services.quickUnlock, active.takeUnless { isFirst }, scope) {
-            dispatch(NavigationEvent.Finished)
-        }
+        if (screen != before) current.value = models.show(screen)
     }
 
     private fun unlessBusy(action: () -> Unit) {

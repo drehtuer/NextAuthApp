@@ -1,0 +1,40 @@
+package de.drehtuer.nextauth.ui
+
+import de.drehtuer.nextauth.domain.lock.LockState
+import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.entries.EntryListModel
+import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
+import de.drehtuer.nextauth.ui.lock.UnlockModel
+import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.vault.CreateVaultModel
+import de.drehtuer.nextauth.ui.vault.OpenVaultModel
+import kotlinx.coroutines.CoroutineScope
+
+/**
+ * Creates the models of the screens.
+ *
+ * @param onFinished is called when the user has done what the screen is for
+ */
+internal class ScreenModels(
+    private val services: AppServices,
+    private val scope: CoroutineScope,
+    private val onFinished: () -> Unit,
+) {
+    /** The file that the user has chosen to become the vault. */
+    var vaultFile: PickedFile? = null
+
+    fun show(screen: Screen): ShownScreen = when (screen) {
+        Screen.CreateVault -> ShownScreen(screen, CreateVaultModel(services.lock, scope))
+        Screen.OpenVault -> ShownScreen(screen, vaultFile?.let { OpenVaultModel(it, services.lock, scope) })
+        is Screen.Unlock -> ShownScreen(screen, UnlockModel(services.lock, services.serverCopy, scope))
+        is Screen.QuickUnlockSetup -> ShownScreen(screen, quickUnlockSetup(screen.isFirst))
+        Screen.EntryList ->
+            ShownScreen(screen, services.lock.session.value?.let { EntryListModel(it.vault, services.now) })
+        else -> ShownScreen(screen)
+    }
+
+    private fun quickUnlockSetup(isFirst: Boolean): QuickUnlockSetupModel {
+        val active = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method
+        return QuickUnlockSetupModel(services.quickUnlock, active.takeUnless { isFirst }, scope, onFinished)
+    }
+}

@@ -399,6 +399,8 @@ stateDiagram-v2
     Settings --> Connect: connect or sign in again
 ----
 
+* `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
+is visible. Each row has the height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
 screen. Back leads from a folder to the one above it.
 * Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app. It also does so in
