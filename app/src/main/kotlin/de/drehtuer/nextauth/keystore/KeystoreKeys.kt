@@ -94,4 +94,8 @@ private fun loadKey(alias: String) = keyStore().getKey(alias, null) as SecretKey
 private fun generateKey(algorithm: String, parameters: KeyGenParameterSpec): SecretKey =
     KeyGenerator.getInstance(algorithm, PROVIDER).apply { init(parameters) }.generateKey()
 
-private fun deleteKey(alias: String) = keyStore().deleteEntry(alias)
+private fun deleteKey(alias: String) = try {
+    keyStore().deleteEntry(alias)
+} catch (_: GeneralSecurityException) {
+    // Without the data that it encrypted, a key that remains is of no use to anyone.
+}

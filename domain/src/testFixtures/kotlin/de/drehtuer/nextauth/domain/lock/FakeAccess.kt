@@ -7,7 +7,7 @@ import de.drehtuer.nextauth.domain.crypto.deriveKey
 import de.drehtuer.nextauth.domain.crypto.encrypt
 import de.drehtuer.nextauth.domain.crypto.randomSecret
 
-/** Keeps the data in memory. While [fails] is set, nothing can be saved. */
+/** Keeps the data in memory. While [fails] is set, nothing can be saved or deleted. */
 class FakeAccessStore(var data: AccessData? = null) : AccessStore {
     var fails = false
 
@@ -19,8 +19,8 @@ class FakeAccessStore(var data: AccessData? = null) : AccessStore {
     }
 
     override fun delete(): Boolean {
-        data = null
-        return true
+        if (!fails) data = null
+        return !fails
     }
 }
 
