@@ -90,6 +90,7 @@ dependencies {
 
     androidTestImplementation(libs.junit4)
     androidTestImplementation(libs.kotlin.test)
+    androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     // For VaultOpeningTimeTest, which measures kotpass itself.
