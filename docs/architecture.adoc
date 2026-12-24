@@ -102,8 +102,9 @@ attachments, travels along as an opaque part of its entry, folder or vault. The 
 that an entry can be moved into another `Vault` by a merge without losing content.
 
 Every edit is a function in `:domain` from one `Vault` to the next. It puts the previous version of an entry into the
-history and sets a modification or move time that is later than the entry's previous one, even if the clock was set
-back.
+history and sets a modification, move or deletion time that is later than the last change of everything it affects, even
+if the clock is behind. For a folder that is moved or deleted, this includes its content. Otherwise a <<merge,merge>>
+could take the older content of another device for the later change and undo the edit.
 
 == Vault session
 
@@ -198,7 +199,8 @@ stores times in whole seconds, so equal times are decided by comparing the conte
 interpret, and for the order in the file, the first side is preferred if both have the same version. This is the server,
 because only other apps change these parts.
 * The result is always a tree. An entry or folder whose folder is gone moves to the top level. If the folder moves of both
-sides together form a circle, the oldest of these moves is undone.
+sides together form a circle, the oldest of these moves is undone. The folder keeps the time of that move: a merge never
+sets a time back, because changes that have already lost could win again.
 * The top levels of two vaults are treated as the same folder, also if the vaults were created independently. Of two
 recycle bins the one set up last stays in use, and the content of the other moves into it.
 
