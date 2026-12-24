@@ -27,15 +27,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 /**
- * A field for a passphrase. It takes pasted text and the input of a connected keyboard. The Enter key calls [onEnter],
- * or goes to the next field if this is null.
+ * A field for a passphrase or PIN. It takes pasted text and the input of a connected keyboard. The Enter key calls
+ * [onEnter], or goes to the next field if this is null.
  */
 @Composable
-internal fun PassphraseField(
+internal fun SecretField(
     label: String,
     state: TextFieldState,
-    isVisible: Boolean,
     modifier: Modifier = Modifier,
+    isVisible: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Password,
     onEnter: (() -> Unit)? = null,
 ) {
     OutlinedSecureTextField(
@@ -44,7 +45,7 @@ internal fun PassphraseField(
         label = { Text(label) },
         textObfuscationMode = if (isVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
         keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
+            keyboardType = keyboardType,
             imeAction = if (onEnter == null) ImeAction.Next else ImeAction.Done,
         ),
         onKeyboardAction = onEnter?.let { KeyboardActionHandler { _ -> it() } },

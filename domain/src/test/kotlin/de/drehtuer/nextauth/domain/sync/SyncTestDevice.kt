@@ -45,6 +45,8 @@ internal class SyncTestDevice(
     lateinit var engine: SyncEngine
         private set
 
+    private lateinit var serverCopy: ServerCopyCheck
+
     /** Starts the app and unlocks it. */
     suspend fun open() {
         val dispatcher = StandardTestDispatcher(scope.testScheduler)
@@ -52,10 +54,14 @@ internal class SyncTestDevice(
         val store = VaultStore(codec, filesOfApp, dispatcher, syncRecords::forgetVersion)
         val opener = VaultOpener(store, VaultAccess(FakeAccessStore(), FakeQuickUnlockKeys()), syncRecords)
         session = (opener.open(hash) as OpenResult.Opened).session
-        engine =
-            SyncEngine({
-                remote.takeIf { isSignedIn }
-            }, store, syncRecords, { TEST_TIME }, scope.testTimeSource, dispatcher)
+        serverCopy = ServerCopyCheck(store, syncRecords, dispatcher)
+        engine = SyncEngine(
+            { remote.takeIf { isSignedIn } },
+            syncRecords,
+            { TEST_TIME },
+            scope.testTimeSource,
+            dispatcher,
+        )
     }
 
     suspend fun create(vault: Vault) {
@@ -64,6 +70,8 @@ internal class SyncTestDevice(
     }
 
     suspend fun sync(request: SyncRequest = SyncRequest()): SyncOutcome = engine.synchronise(session, request)
+
+    suspend fun hasUnsentChanges(): Boolean = serverCopy.check() == ServerCopy.OUTDATED
 
     suspend fun add(provider: String) {
         val result = session.change { it.copy(entries = it.entries + testEntry(provider, it.topLevel.id)) }

@@ -3,7 +3,6 @@ package de.drehtuer.nextauth.domain.sync
 import de.drehtuer.nextauth.domain.nextcloud.EtagWait
 import de.drehtuer.nextauth.domain.nextcloud.VaultRemote
 import de.drehtuer.nextauth.domain.vault.VaultSession
-import de.drehtuer.nextauth.domain.vault.VaultStore
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,7 +15,6 @@ import kotlinx.coroutines.withContext
  */
 class SyncEngine(
     private val remote: () -> VaultRemote?,
-    private val store: VaultStore,
     private val records: SyncRecords,
     private val now: () -> Instant,
     time: TimeSource,
@@ -37,9 +35,4 @@ class SyncEngine(
                 SyncCycle(remote, session, request, records, etagWait, now).run()
             }
         }
-
-    /** Whether the vault on the phone is another version than the last synchronised one. Also works while locked. */
-    suspend fun hasUnsentChanges(): Boolean = withContext(dispatcher) {
-        records.load()?.let { data -> store.file()?.let(FileDigest::of) != data.digest } ?: false
-    }
 }

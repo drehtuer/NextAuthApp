@@ -9,9 +9,9 @@ import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.vault.MIN_PASSPHRASE_LENGTH
 import de.drehtuer.nextauth.ui.common.CheckboxLine
 import de.drehtuer.nextauth.ui.common.MainButton
-import de.drehtuer.nextauth.ui.common.PassphraseField
 import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import de.drehtuer.nextauth.ui.common.SecretField
 
 @Composable
 internal fun CreateVaultScreen(model: CreateVaultModel, onBack: () -> Unit) {
@@ -21,8 +21,12 @@ internal fun CreateVaultScreen(model: CreateVaultModel, onBack: () -> Unit) {
             "The passphrase protects all your entries. Nobody can recover it: without it, the vault cannot be " +
                 "opened. Keep it outside this phone, and apart from your other passwords.",
         )
-        PassphraseField("Passphrase, at least $MIN_PASSPHRASE_LENGTH characters", model.passphrase, isVisible)
-        PassphraseField("Repeat the passphrase", model.repetition, isVisible, onEnter = model::create)
+        SecretField(
+            "Passphrase, at least $MIN_PASSPHRASE_LENGTH characters",
+            model.passphrase,
+            isVisible = isVisible,
+        )
+        SecretField("Repeat the passphrase", model.repetition, isVisible = isVisible, onEnter = model::create)
         CheckboxLine("Show the passphrase", isVisible) { isVisible = it }
         CheckboxLine("I have stored the passphrase outside this phone", model.isStoredElsewhere) {
             model.isStoredElsewhere = it

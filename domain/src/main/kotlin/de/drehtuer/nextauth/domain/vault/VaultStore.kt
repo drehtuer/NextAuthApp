@@ -51,7 +51,7 @@ class VaultStore(
     }
 
     /** Deletes the vault and its previous copy from the phone, after a running save. False if this failed. */
-    suspend fun delete(): Boolean = alone { files.delete() }
+    suspend fun delete(): Boolean = alone { files.delete().also { if (it) hasToRestore = false } }
 
     private fun replace(file: () -> ByteArray): StoreResult {
         val restored = restore()

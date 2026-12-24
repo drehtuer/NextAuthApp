@@ -152,7 +152,8 @@ rejected without the delay of opening.
 * The failed attempt is stored before the PIN is checked, and cleared after it was right. Ending the app during the check
 gains no attempt.
 * The background time is measured with a clock that the user cannot set and that keeps running while the phone sleeps. It
-is checked by a timer and again on return, because Android may suspend the app in between.
+is checked by a timer and again on return, because Android may suspend the app in between. `AutoLock` does this. Turning
+the phone is not leaving the app.
 * The camera is part of the app, but the image picker, the file picker and the browser put it into the background. Their
 result survives locking and is used after unlocking. Keys that were already read for an import are dropped.
 * Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored data>>
@@ -404,6 +405,9 @@ screen. Back leads from a folder to the one above it.
 `QuickUnlockSetup` at the first start, because the user has to choose first.
 * Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for one action are dialogs
 of the current screen.
+* The user decides about quick unlock once after the first opening, and the decision can also be against it. Until then,
+`QuickUnlockSetup` appears after each unlocking.
+* The system's fingerprint prompt opens by itself when the user comes to a locked app, but not after "lock now".
 * `AppModel` in `:ui` holds the current screen together with the model of this screen, which contains what the user has
 entered. Leaving a screen discards its model. Both belong to the process: turning the phone keeps the input, and nothing
 of it is written to the storage, not even by Android.
@@ -475,7 +479,7 @@ key is stored outside `auth.kdbx`.
 the version on the server if the passphrase was changed on this phone since then
 
 | Settings
-| Lock time, sort orders
+| Lock time, sort orders, whether the user has decided about quick unlock
 |===
 
 Secrets are never logged. Types that hold one leave it out of their text form, and tests check this.

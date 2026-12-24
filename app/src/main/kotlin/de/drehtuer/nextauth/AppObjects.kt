@@ -1,23 +1,33 @@
 package de.drehtuer.nextauth
 
 import android.content.Context
+import android.os.SystemClock
+import de.drehtuer.nextauth.domain.lock.AutoLock
 import de.drehtuer.nextauth.domain.lock.LockController
-import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlockKeys
+import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
+import de.drehtuer.nextauth.domain.lock.RemovableData
 import de.drehtuer.nextauth.domain.lock.VaultAccess
 import de.drehtuer.nextauth.domain.lock.VaultOpener
+import de.drehtuer.nextauth.domain.lock.VaultRemoval
+import de.drehtuer.nextauth.domain.settings.AppSettings
+import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.domain.sync.SyncRecords
 import de.drehtuer.nextauth.domain.vault.VaultStore
 import de.drehtuer.nextauth.keystore.KeystoreFingerprintKey
 import de.drehtuer.nextauth.keystore.KeystorePinKey
 import de.drehtuer.nextauth.keystore.PhoneQuickUnlockKeys
+import de.drehtuer.nextauth.keystore.fingerprintSupport
 import de.drehtuer.nextauth.keystore.systemFingerprintPrompt
 import de.drehtuer.nextauth.storage.PrivateAccessStore
+import de.drehtuer.nextauth.storage.PrivateSettingsStore
 import de.drehtuer.nextauth.storage.PrivateSyncStore
 import de.drehtuer.nextauth.storage.PrivateVaultFiles
 import de.drehtuer.nextauth.ui.AppModel
+import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.vault.KdbxVaultCodec
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -32,16 +42,29 @@ class AppObjects(
     val scope: CoroutineScope = MainScope()
 
     private val files = PrivateVaultFiles(context.filesDir)
-    private val syncRecords = SyncRecords(PrivateSyncStore(context.filesDir))
+    private val syncStore = PrivateSyncStore(context.filesDir)
+    private val syncRecords = SyncRecords(syncStore)
     private val access = VaultAccess(PrivateAccessStore(context.filesDir), quickUnlockKeys)
     private val store =
         VaultStore(KdbxVaultCodec(), files, Dispatchers.IO, beforeRestore = syncRecords::forgetVersion)
+    private val settings = AppSettings(PrivateSettingsStore(context.filesDir))
     private val lock = LockController(
         store,
         VaultOpener(store, access, syncRecords),
-        LockState.start(files.exists(), access.quickUnlock()),
+        access,
+        VaultRemoval(store, access, listOf(settings, RemovableData(syncStore::delete))),
+        hasVault = files.exists(),
         now = Clock.System::now,
     )
 
-    val app = AppModel(lock, scope)
+    val autoLock = AutoLock(lock, settings, scope) { SystemClock.elapsedRealtime().milliseconds }
+
+    val app = AppModel(
+        AppServices(
+            lock,
+            QuickUnlockSetup(lock, settings) { fingerprintSupport(context) },
+            ServerCopyCheck(store, syncRecords, Dispatchers.IO),
+        ),
+        scope,
+    )
 }

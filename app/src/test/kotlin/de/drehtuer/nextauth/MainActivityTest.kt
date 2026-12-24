@@ -3,6 +3,7 @@ package de.drehtuer.nextauth
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,11 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import de.drehtuer.nextauth.domain.vault.DecodeResult
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.vault.KdbxVaultCodec
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -23,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -76,6 +80,32 @@ class MainActivityTest {
         val stored = compose.activity.filesDir.resolve("auth.kdbx").readBytes()
         val opened = assertIs<DecodeResult.Opened>(KdbxVaultCodec().decode(stored, PassphraseHash.of(passphrase)))
         assertEquals(vault.entries.map { it.id }, opened.vault.entries.map { it.id })
+    }
+
+    @Test
+    fun `is locked in the background after the chosen time, but not when the phone is turned`() {
+        app.open(Screen.CreateVault)
+        compose.onNodeWithText("Passphrase, at least 12 characters").performTextInput(passphrase)
+        compose.onNodeWithText("Repeat the passphrase").performTextInput(passphrase)
+        compose.onNodeWithText("I have stored the passphrase outside this phone").performScrollTo().performClick()
+        compose.onNodeWithText("Create").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
+
+        val scenario = compose.activityRule.scenario
+        scenario.recreate()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Screen.QuickUnlockSetup(isFirst = true), app.shown.value.screen)
+
+        scenario.moveToState(Lifecycle.State.CREATED)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        assertEquals(Screen.QuickUnlockSetup(isFirst = true), app.shown.value.screen)
+
+        scenario.moveToState(Lifecycle.State.CREATED)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        assertEquals(Screen.Unlock(), app.shown.value.screen)
     }
 
     @Test
