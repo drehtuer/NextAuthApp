@@ -6,6 +6,8 @@ import de.drehtuer.nextauth.domain.lock.OpenResult
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.VaultAccess
 import de.drehtuer.nextauth.domain.lock.VaultOpener
+import de.drehtuer.nextauth.domain.sync.FakeSyncStore
+import de.drehtuer.nextauth.domain.sync.SyncRecords
 import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.FakeVaultCodec
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
@@ -37,7 +39,7 @@ class ChangePassphraseTest {
     private inner class App(directory: File, operations: FileOperations = StorageOperations) {
         val access = VaultAccess(PrivateAccessStore(directory, operations), keys)
         val store = VaultStore(codec, PrivateVaultFiles(directory, operations), Dispatchers.Unconfined)
-        val opener = VaultOpener(store, access)
+        val opener = VaultOpener(store, access, SyncRecords(FakeSyncStore()))
     }
 
     @Test

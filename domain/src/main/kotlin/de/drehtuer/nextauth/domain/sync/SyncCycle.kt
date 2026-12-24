@@ -51,21 +51,21 @@ internal class SyncCycle(
                 etagWait.seen(result.etag, result.age)
                 val digest = FileDigest.of(result.file)
                 val isNew = digest != data.digest && digest != local.digest
-                val outcome = if (isNew) receive(result.file, data.digest) else null
+                val outcome = if (isNew) receive(result.file, data) else null
                 outcome ?: uploadChanges(result.etag, digest)
             }
             is DownloadResult.Failed -> result.problem.handle()
         }
     }
 
-    private suspend fun receive(file: ByteArray, lastSynchronised: FileDigest?): SyncOutcome? {
+    private suspend fun receive(file: ByteArray, data: SyncData): SyncOutcome? {
         val hash = session.currentHash ?: return SyncOutcome.Interrupted
-        for (candidate in listOfNotNull(hash, request.passphrase)) {
+        for (candidate in listOfNotNull(hash, request.passphrase) + data.previousHashes(hash)) {
             when (val result = session.decode(file, candidate)) {
                 is DecodeResult.Opened -> {
                     val isNewPassphrase = candidate == request.passphrase
                     val received = ReceivedVault(file, result.vault, candidate, isNewPassphrase)
-                    return session.receive(received, lastSynchronised).toOutcome()
+                    return session.receive(received, data.digest).toOutcome()
                 }
                 is DecodeResult.Failed ->
                     if (result.problem != DecodeProblem.WRONG_PASSPHRASE) return result.problem.toOutcome()
@@ -109,7 +109,13 @@ internal class SyncCycle(
 
     private fun record(etag: String?, synchronised: Local): SyncOutcome {
         val isRecorded = records.update {
-            it.copy(etag = etag, digest = synchronised.digest, lastSuccess = now())
+            it.copy(
+                etag = etag,
+                digest = synchronised.digest,
+                lastSuccess = now(),
+                // If the passphrase was changed during the upload, the server needs what was added for this.
+                previousHashes = it.previousHashes - synchronised.data.previousHashes.toSet(),
+            )
         }
         return if (isRecorded) SyncOutcome.Done else SyncOutcome.Failed(SyncProblem.PHONE_STORAGE_FAILED)
     }

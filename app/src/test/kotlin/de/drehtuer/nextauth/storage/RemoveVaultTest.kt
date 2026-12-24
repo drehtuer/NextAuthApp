@@ -6,6 +6,8 @@ import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.VaultAccess
 import de.drehtuer.nextauth.domain.lock.VaultOpener
 import de.drehtuer.nextauth.domain.lock.VaultRemoval
+import de.drehtuer.nextauth.domain.sync.FakeSyncStore
+import de.drehtuer.nextauth.domain.sync.SyncRecords
 import de.drehtuer.nextauth.domain.vault.FakeVaultCodec
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.VaultStore
@@ -54,7 +56,11 @@ class RemoveVaultTest {
             assertEquals(!operations.failed, removed, "step $step")
 
             val app = App(directory)
-            if (app.files.exists()) assertIs<OpenResult.Opened>(VaultOpener(app.store, app.access).open(hash))
+            if (app.files.exists()) {
+                assertIs<OpenResult.Opened>(
+                    VaultOpener(app.store, app.access, SyncRecords(FakeSyncStore())).open(hash),
+                )
+            }
             assertTrue(app.removal.remove())
             assertEquals(emptyList(), directory.list()?.toList(), "step $step")
             assertEquals(emptySet(), keys.methods, "step $step")
