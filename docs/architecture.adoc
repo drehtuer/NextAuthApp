@@ -1,0 +1,435 @@
+= Architecture
+ifndef::env-github[]
+include::.attributes-page.adoc[]
+endif::[]
+
+NOTE: Planned in change `add-authenticator-app`, not verified against the code yet.
+
+What the app does is specified in `openspec/specs/`, and until the change is archived in
+`openspec/changes/add-authenticator-app/specs/`. The reasons for the choices below are in the change's `design.md`.
+
+== Building blocks
+
+[source,mermaid]
+----
+flowchart TD
+    app[":app (Android)<br/>wiring, Keystore, biometrics,<br/>camera, QR codes, storage"]
+    ui[":ui (Compose Multiplatform)<br/>screens, ViewModels, theme"]
+    vault[":vault (Kotlin/JVM)<br/>KDBX with kotpass"]
+    nextcloud[":nextcloud (Kotlin/JVM)<br/>Login Flow v2, WebDAV"]
+    domain[":domain (Kotlin/JVM)<br/>all decisions, ports"]
+    server[(Nextcloud)]
+
+    app --> ui
+    app --> vault
+    app --> nextcloud
+    app --> domain
+    ui --> domain
+    vault --> domain
+    nextcloud --> domain
+    nextcloud -. HTTPS .-> server
+----
+
+`:domain`:: Makes every decision: codes, parsing, sorting, searching, editing, merging, and the state machines below.
+Depends on no other module and on no Android, KeePass or HTTP type.
+`:vault`:: Translates between KDBX bytes and the domain model. The only module that knows kotpass.
+`:nextcloud`:: Talks to the server. The only module that knows OkHttp and the only one that opens connections.
+`:ui`:: Shows domain state and passes on what the user does. Builds for Android and the JVM, so it contains no Android
+code. What only the platform can do (camera view, pickers, browser, clipboard) it receives from `:app`.
+`:app`:: Implements the remaining ports with Android APIs and creates all objects by constructor, without a DI
+framework. The only module that knows Android, CameraX and ZXing.
+
+The build enforces the arrows and that `:domain`, `:vault` and `:nextcloud` have no Android dependency. Compiling the JVM
+target of `:ui` enforces the same for the screens.
+
+== Ports
+
+The interfaces are declared in `:domain`. Failures a caller has to handle are returned as values, not thrown.
+
+[cols="2,1,5"]
+|===
+| Port | Provided by | Operations and guarantees
+
+| `VaultCodec`
+| `:vault`
+| Decode bytes with a `PassphraseHash` into a `Vault`, or fail with wrong passphrase, damaged, not KeePass, or additional
+key needed. Encode a `Vault` into bytes. Each call derives the key again, which takes about a second and at least 64 MiB,
+so it is never called on the main thread and never twice at the same time.
+
+| `VaultFiles`
+| `:app`
+| Read, replace, export and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version is kept
+as the previous copy, which is only read when `auth.kdbx` is missing or damaged. Can fail with storage full.
+
+| `QuickUnlockKeys`
+| `:app`
+| Wrap and unwrap the <<access-to-the-vault,access key>> with the fingerprint or PIN key in the Android Keystore. For the
+fingerprint, both show the system's prompt. Can fail with cancelled, rejected, not available, or invalidated by a new
+biometric.
+
+| `AccessStore`, `SyncStore`, `SettingsStore`
+| `:app`
+| Load and save the <<stored-data,stored data>> of the same name. Each save is atomic and is on disk when it returns.
+
+| `CredentialStore`, `SecretCipher`
+| `:app`
+| The Nextcloud account, with the app password encrypted by a Keystore key.
+
+| `LoginFlowService`
+| `:nextcloud`
+| Start and poll Login Flow v2, revoke the app password.
+
+| `VaultRemote`
+| `:nextcloud`
+| <<nextcloud,WebDAV operations>> on the one vault file.
+
+| `QrCodes`
+| `:app`
+| Decode the QR codes in a picture, and encode a text as a QR code.
+|===
+
+== Vault model
+
+`Vault` is an immutable value with everything the KDBX file contains: folders, entries with their history and times, the
+recycle bin, and the records of permanent deletions. What the app does not interpret, such as other fields and
+attachments, travels along as an opaque part of its entry, folder or vault. The opaque part is complete in itself, so
+that an entry can be moved into another `Vault` by a merge without losing content.
+
+Every edit is a function in `:domain` from one `Vault` to the next. It puts the previous version of an entry into the
+history and sets a modification or move time that is later than the entry's previous one, even if the clock was set
+back.
+
+== Vault session
+
+`VaultSession` in `:domain` is the only owner of the decrypted `Vault` and of the `PassphraseHash`. It exists from
+unlocking to locking. Screens and synchronisation observe its `Vault` and hand it changes; nothing else writes the vault.
+
+* Changes run one after the other. Each is applied to the newest `Vault`, encoded and stored, and only then becomes
+visible and is reported as successful. If storing fails, the `Vault` stays as it was.
+* A merge is such a change too. An edit made while a synchronisation is running is therefore never overwritten by it.
+* Locking hides everything at once and drops the session. A save that is already running finishes first; it is never
+cancelled. The upload of an already encrypted file may also finish. Everything else stops and is repeated after the next
+unlock.
+* It belongs to the process, not to a screen, so leaving a screen does not cancel a save.
+
+== Lock
+
+`LockStateMachine` in `:domain`. The app starts in `NoVault` or `Locked`, depending on whether `auth.kdbx` exists.
+
+[source,mermaid]
+----
+stateDiagram-v2
+    state start <<choice>>
+    [*] --> start
+    start --> NoVault: no vault on the phone
+    start --> Locked: vault on the phone
+    NoVault --> Unlocked: vault created, or opened and stored
+    Locked --> Opening: passphrase entered
+    Locked --> Opening: fingerprint or PIN accepted
+    Opening --> Unlocked: vault opened
+    Opening --> Locked: wrong passphrase or damaged file
+    Unlocked --> Locked: lock now
+    Unlocked --> Locked: background time exceeded
+    Locked --> NoVault: vault removed from this phone
+----
+
+* Events that are not drawn for a state are ignored.
+* `Locked` carries the active quick unlock method, the remaining PIN attempts, and why the passphrase is needed if quick
+unlock is not possible (too many attempts, new biometric).
+* A PIN or fingerprint is accepted when it releases the access key, before the vault is opened. A wrong PIN is therefore
+rejected without the delay of opening.
+* The failed attempt is stored before the PIN is checked, and cleared after it was right. Ending the app during the check
+gains no attempt.
+* The background time is measured with a clock that the user cannot set and that keeps running while the phone sleeps. It
+is checked by a timer and again on return, because Android may suspend the app in between.
+* The camera is part of the app, but the image picker, the file picker and the browser put it into the background. Their
+result survives locking and is used after unlocking. Keys that were already read for an import are dropped.
+* Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored data>>
+and the Keystore keys, drops a waiting login, and revokes the app password if the server is reachable. The previous copy
+and then `auth.kdbx` are deleted last, so that an interrupted removal leaves a vault that still opens with the passphrase.
+* Unlocking again for a single action, such as showing a key, uses the same methods and the same attempt counter, but
+does not change the state.
+
+== Access to the vault
+
+The vault opens with the `PassphraseHash`, the SHA-256 of the passphrase that KeePass uses. Quick unlock does not protect
+this hash directly but through a random *access key*, which exists only on this phone:
+
+[source,mermaid]
+----
+flowchart LR
+    finger[Fingerprint] --> fk[Keystore key,<br/>biometric for each use]
+    pin[PIN] --> pk[Keystore HMAC key<br/>and derived key]
+    pass[Passphrase] --> hash[PassphraseHash]
+    fk -- either --> access[Access key]
+    pk -- or --> access
+    access -- decrypts --> hash
+    hash -- HKDF, decrypts --> access
+    hash -- opens --> file[(auth.kdbx)]
+    hash -- HKDF, decrypts --> old[Hash of the version<br/>on the server]
+----
+
+* The access key is stored twice: wrapped by the active method, and encrypted under a key derived from the
+`PassphraseHash`. After any kind of unlock the session thus has both secrets, and can store a changed passphrase without
+asking for the PIN or fingerprint.
+* After the fifth wrong PIN, the stored `PassphraseHash` is deleted. Entering the passphrase restores it, and the same
+PIN works again.
+* Changing the quick unlock method creates a new access key and deletes the Keystore key of the old method.
+* The hash that opens the version on the server is kept only while that version still needs another passphrase than the
+phone's vault. The two keys derived from the `PassphraseHash` differ in their HKDF context.
+* When the passphrase changes, the stored data for the new one is written first, then `auth.kdbx`, and then the data for
+the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that opens
+`auth.kdbx` also finds its data.
+
+== Merge
+
+`merge(a, b)` in `:domain` implements the merge rules of the `nextcloud-sync` spec. Synchronisation relies on these
+properties, which property tests check:
+
+* It is pure: no clock, no I/O.
+* The order of the two sides does not matter, and merging a result again with one of its sources changes nothing. KDBX
+stores times in whole seconds, so equal times are decided by comparing the content.
+* The result is always a tree. An entry or folder whose folder is gone moves to the top level. If the folder moves of both
+sides together form a circle, the oldest of these moves is undone.
+* The top levels of two vaults are treated as the same folder, also if the vaults were created independently. Of two
+recycle bins the one set up last stays in use, and the content of the other moves into it.
+
+== Synchronisation
+
+`SyncStateMachine` in `:domain` decides, `SyncEngine` carries out the steps. It runs only while a session exists, one
+cycle at a time.
+
+[source,mermaid]
+----
+stateDiagram-v2
+    state Connected {
+        [*] --> Idle
+        Idle --> Syncing: trigger
+        Syncing --> Idle: finished, or app locked
+        Syncing --> Failed: unreachable, damaged file or server error
+        Failed --> Syncing: trigger
+        Syncing --> RemoteMissing: file is gone
+        RemoteMissing --> Syncing: trigger, or upload again
+        Syncing --> PassphraseNeeded: no known hash opens the file
+        PassphraseNeeded --> Syncing: trigger, or passphrase entered
+        Syncing --> SignedOut: credentials rejected
+        SignedOut --> Syncing: signed in again
+    }
+    state start <<choice>>
+    [*] --> start
+    start --> NotConnected: no account stored
+    start --> Connected: account stored
+    NotConnected --> Connected: account connected
+    Connected --> NotConnected: disconnected, or vault removed
+----
+
+* A trigger is an unlock, a stored change that did not come from synchronisation, or the user's request. A trigger during
+`Syncing` starts one more cycle afterwards. Other events that are not drawn are ignored.
+* Disconnecting is possible in every state of `Connected`. A running cycle ends first without storing anything.
+* Only the account and the <<stored-data,sync data>> are stored. After a restart the other states are found again by the
+first cycle.
+* Whether changes are waiting is not stored but follows from comparing the SHA-256 of `auth.kdbx` with that of the last
+synchronised version. It is correct after an interruption at any point.
+
+A cycle with changes on both sides:
+
+[source,mermaid]
+----
+sequenceDiagram
+    participant E as SyncEngine
+    participant S as VaultSession
+    participant R as VaultRemote
+    E->>R: download unless ETag is the known one
+    R-->>E: file, ETag 2
+    E->>S: merge the decoded file
+    S->>S: merge, encode, store
+    S-->>E: auth.kdbx
+    E->>R: upload if ETag is still 2
+    alt unchanged
+        R-->>E: ETag 3
+        E->>E: store ETag 3 and SHA-256
+    else changed meanwhile
+        R-->>E: changed
+        E->>E: start again, at most 3 times
+    end
+----
+
+If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that nothing
+is left to upload. An edit made during the download turns this into a merge. An interruption between any two steps only
+leads to another merge of the same content.
+
+== Connecting
+
+The login is the `LoginStateMachine` with its `LoginController` from NextRss, extended by the choice of the file.
+
+[source,mermaid]
+----
+stateDiagram-v2
+    state Connecting {
+        [*] --> EnteringUrl
+        EnteringUrl --> Initiating: valid HTTPS address
+        Initiating --> EnteringUrl: failed
+        Initiating --> WaitingForBrowser: login page opened
+        WaitingForBrowser --> Polling: app in focus again, or check again
+        WaitingForBrowser --> EnteringUrl: start over
+        WaitingForBrowser --> Expired: 20 minutes over
+        Polling --> WaitingForBrowser: not granted yet, or failed
+        Polling --> Expired: not granted, 20 minutes over
+        Expired --> EnteringUrl: start over
+        Polling --> ChoosingPath: granted, new account
+        ChoosingPath --> CheckingPath: path confirmed
+        CheckingPath --> ChoosingPath: failed, or no vault on either side
+        CheckingPath --> ExistingVault: file found
+        ExistingVault --> ChoosingPath: other path
+    }
+    [*] --> Connecting
+    Polling --> Done: granted, signed in again
+    CheckingPath --> Done: no file there, vault uploaded
+    ExistingVault --> Done: opened (no vault on the phone) or merged
+    Connecting --> Cancelled: cancelled
+    Done --> [*]
+    Cancelled --> [*]
+----
+
+* Events that are not drawn for a state are ignored. Three keep the state and only show something: an invalid address in
+`EnteringUrl`, opening the login page again in `WaitingForBrowser`, and a vault that cannot be opened in `ExistingVault`.
+* In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged. The
+merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the passphrase>>.
+* The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
+granted revokes the app password.
+* Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another account
+is a new connection.
+* The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app is
+in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and the
+next check follows when the app gets the focus again or the user asks for it.
+* If the app was locked meanwhile, it asks after unlocking. A waiting login also survives if Android ends the app while the
+browser is open.
+
+== Screens
+
+The navigation in `:ui` is one state machine for all screens. It follows the <<lock,lock>>: the screens in `Main` exist
+only while the app is unlocked.
+
+[source,mermaid]
+----
+stateDiagram-v2
+    state start <<choice>>
+    [*] --> start
+    start --> FirstStart: no vault on the phone
+    start --> Unlock: vault on the phone
+
+    FirstStart --> CreateVault: create
+    FirstStart --> OpenVault: file chosen
+    FirstStart --> Connect: from Nextcloud
+    CreateVault --> FirstStart: back
+    OpenVault --> FirstStart: back
+    CreateVault --> QuickUnlockSetup: vault stored
+    OpenVault --> QuickUnlockSetup: vault stored
+
+    Connect --> FirstStart: cancelled, no vault
+    Connect --> QuickUnlockSetup: first vault stored
+    Connect --> Settings: done or cancelled, vault exists
+    Connect --> Unlock: locked
+
+    Unlock --> EntryList: unlocked
+    Unlock --> QuickUnlockSetup: unlocked, no method chosen yet
+    Unlock --> Connect: unlocked, login in progress
+    Unlock --> FirstStart: vault removed
+    Main --> Unlock: locked
+
+    state Main {
+        [*] --> EntryList
+        QuickUnlockSetup --> EntryList: chosen at first start
+        QuickUnlockSetup --> Settings: chosen or back
+        EntryList --> Scan: scan
+        EntryList --> ManualEntry: enter by hand
+        EntryList --> GoogleImport: import, or image with an export
+        EntryList --> EntryDetails: details
+        EntryList --> RecycleBin: recycle bin
+        EntryList --> Settings: settings or sync status
+        Scan --> EntryList: added or back
+        Scan --> ManualEntry: enter by hand
+        Scan --> GoogleImport: export read
+        ManualEntry --> EntryList: added or back
+        GoogleImport --> EntryList: finished or cancelled
+        EntryDetails --> EntryList: back or deleted
+        RecycleBin --> EntryList: back
+        Settings --> EntryList: back
+        Settings --> ChangePassphrase: change passphrase
+        ChangePassphrase --> Settings: changed or back
+        Settings --> Licences: licences
+        Licences --> Settings: back
+    }
+    Settings --> QuickUnlockSetup: change method
+    Settings --> Connect: connect or sign in again
+----
+
+* `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
+screen. Back leads from a folder to the one above it.
+* Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app.
+* Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for one action are dialogs
+of the current screen.
+* Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login
+leads through the browser. A picked image is handled in `EntryList`.
+
+== Nextcloud
+
+All requests use HTTPS with the system's certificate checks. The HTTP client refuses plain HTTP, also after a redirect,
+and requests that change something follow no redirects.
+
+Login Flow v2 is described in the
+https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html[Nextcloud documentation]. The
+vault file is accessed by WebDAV below `/remote.php/dav/files/<user>/`:
+
+[cols="2,3,4"]
+|===
+| Operation | Request | Results
+
+| Download
+| `GET`, with `If-None-Match: <ETag>` if a version is known
+| File and ETag, unchanged, missing
+
+| First upload
+| `PUT` with `If-None-Match: *`
+| Uploaded, already exists
+
+| Further uploads
+| `PUT` with `If-Match: <ETag>`
+| Uploaded, changed meanwhile (also if the file is gone)
+
+| Create a folder
+| `MKCOL`
+| Created, exists already
+|===
+
+Every operation can also fail with unreachable, untrusted certificate, credentials rejected, locked, storage full, or
+another server error. An upload reports the new ETag only if the server sent it with the answer. Otherwise it stays
+unknown, and the next cycle downloads the file. It is never asked for separately, because another device could have
+changed the file by then.
+
+== Stored data
+
+All of it is in the app's private storage and excluded from Android's backup and device transfer. No provider, account or
+key is stored outside `auth.kdbx`.
+
+|===
+| Data | Content
+
+| `auth.kdbx` and its previous copy
+| The vault, KDBX 4.1 with Argon2id. Field mapping in `design.md`, D2
+
+| Access
+| Quick unlock method, both wrapped forms of the access key, encrypted `PassphraseHash`, failed PIN attempts
+
+| Account
+| Server, login name, encrypted app password
+
+| Sync
+| Path, ETag and SHA-256 of the last synchronised version, time of the last success, encrypted hash that opens the
+version on the server if it differs
+
+| Settings
+| Lock time, sort orders
+|===
+
+Secrets are never logged. Types that hold one leave it out of their text form, and tests check this.

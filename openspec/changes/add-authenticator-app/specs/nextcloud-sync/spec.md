@@ -28,6 +28,29 @@ The app SHALL connect with Nextcloud's Login Flow v2 in the phone's browser. The
 - **WHEN** the entered address does not answer like a Nextcloud server
 - **THEN** the app says so and does not open the browser
 
+### Requirement: Check after returning from the browser
+While the login page is open in the browser, the app SHALL wait and send no request to the server. When the app is in focus again, it SHALL check whether access was granted, after unlocking if it was locked meanwhile. The user can also start the check. A waiting login MUST NOT be lost when the app is locked or ended by the system.
+
+#### Scenario: Browser in front
+- **WHEN** the login page is open in the browser and the app is not in focus
+- **THEN** the app sends no request to the server
+
+#### Scenario: Return after granting access
+- **WHEN** the user has granted access and returns to the app
+- **THEN** the app checks the login without further action and continues with the connection
+
+#### Scenario: Return too early
+- **WHEN** the user returns before granting access, then goes back to the browser, grants it and returns again
+- **THEN** the app keeps waiting after the first return and continues with the connection after the second
+
+#### Scenario: Locked meanwhile
+- **WHEN** the app was locked while the user logged in in the browser
+- **THEN** the app asks to be unlocked first, and then checks the login
+
+#### Scenario: Login expired
+- **WHEN** the user returns after the login has expired on the server without access having been granted
+- **THEN** the app says so and offers to start the login again
+
 ### Requirement: Secure connection only
 The app SHALL connect only over HTTPS with a certificate that the phone trusts.
 
@@ -54,11 +77,31 @@ The app SHALL store the vault as `NextAuth/auth.kdbx` in the user's files unless
 - **THEN** the app creates the folder and uploads the vault
 
 ### Requirement: Existing vault on the server
-When the chosen path already contains a file on first connection, the app SHALL NOT overwrite it. It offers to open it, to merge it with the vault on the phone if there is one, or to choose another path.
+When the chosen path already contains a file on first connection, the app SHALL NOT overwrite it. Without a vault on the phone, it offers to open the file or to choose another path. With a vault on the phone, it offers to merge the two or to choose another path, and MUST NOT offer to replace the vault on the phone.
+
+#### Scenario: No vault on the phone
+- **WHEN** the phone has no vault and the chosen path contains one
+- **THEN** the app offers to open it or to choose another path
+
+#### Scenario: Vault on the phone
+- **WHEN** both the phone and the server have a vault
+- **THEN** the app offers to merge them or to choose another path, but not to open the server's vault in place of the phone's
 
 #### Scenario: Merge
 - **WHEN** both the phone and the server have a vault and the user chooses to merge
 - **THEN** the app asks for the passphrase of the server's vault, and afterwards both places contain the entries of both
+
+### Requirement: Passphrase after merging at first connection
+After merging at first connection, the merged vault SHALL have the passphrase of the server's vault on both sides. The app states this before merging if the phone's vault has a different one.
+
+#### Scenario: Different passphrases
+- **GIVEN** the vaults on the phone and on the server have different passphrases
+- **WHEN** the user merges them
+- **THEN** the vault on the phone and on the server opens only with the passphrase of the server's vault, and quick unlock on this phone keeps working
+
+#### Scenario: Other device
+- **WHEN** another device that already uses the server's vault synchronises after the merge
+- **THEN** it does not ask for a passphrase
 
 ### Requirement: When the app synchronises
 The app SHALL synchronise after it was unlocked, after every change to the vault, and when the user asks for it. It MUST NOT delay access to the codes for this.
