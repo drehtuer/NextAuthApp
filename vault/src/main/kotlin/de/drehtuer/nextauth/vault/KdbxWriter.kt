@@ -47,12 +47,16 @@ internal class KdbxWriter(private val vault: Vault) {
         )
     }
 
-    /** At least as much memory and work as for a new vault. AES needs no memory, so it is replaced. */
+    /**
+     * At least as much memory and work as for a new vault. AES needs no memory, so it is replaced. Rounding up must not
+     * lead to a file that the app no longer opens.
+     */
     private fun strengthen(derivation: KdfParameters): KdfParameters {
         if (derivation !is KdfParameters.Argon2) return newHeader().kdfParameters
         val memory = maxOf(derivation.memory, MEMORY)
         val work = maxOf(derivation.memory * derivation.iterations, MEMORY * ITERATIONS)
-        return derivation.copy(memory = memory, iterations = (work + memory - 1UL) / memory)
+        val iterations = (work + memory - 1UL) / memory
+        return derivation.copy(memory = memory, iterations = minOf(iterations, maxArgon2Iterations(memory)))
     }
 
     private fun newHeader(): DatabaseHeader.Ver4x {
