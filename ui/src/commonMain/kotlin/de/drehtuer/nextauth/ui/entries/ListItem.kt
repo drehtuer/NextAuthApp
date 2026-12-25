@@ -1,10 +1,15 @@
 package de.drehtuer.nextauth.ui.entries
 
+import de.drehtuer.nextauth.domain.vault.SortOrder
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
+import de.drehtuer.nextauth.domain.vault.countEntriesBelow
+import de.drehtuer.nextauth.domain.vault.entriesIn
 import de.drehtuer.nextauth.domain.vault.favourites
+import de.drehtuer.nextauth.domain.vault.foldersIn
 import de.drehtuer.nextauth.domain.vault.listedEntries
 import de.drehtuer.nextauth.domain.vault.search
+import java.util.UUID
 
 /** What is below each other in the list. */
 internal sealed interface ListItem {
@@ -13,6 +18,15 @@ internal sealed interface ListItem {
 
     data object FavouritesTitle : ListItem {
         override val key = "favourites"
+    }
+
+    data object FoldersTitle : ListItem {
+        override val key = "folders"
+    }
+
+    /** Folders beside each other. */
+    data class Folders(val tiles: List<FolderTile>) : ListItem {
+        override val key = tiles.first().id.toString()
     }
 
     data object EntriesTitle : ListItem {
@@ -43,15 +57,37 @@ internal sealed interface ListItem {
     }
 }
 
-/** Everything in the list. The entries only have a title if there is something else above them. */
-internal fun Vault.listItems(): List<ListItem> = buildList {
-    val favourites = favourites()
-    if (favourites.isNotEmpty()) {
-        add(ListItem.FavouritesTitle)
-        addAll(rows(favourites, isOnTop = true) { folderName(it) })
-        add(ListItem.EntriesTitle)
+/** A folder with the number of entries in it and in the folders there. */
+internal data class FolderTile(val id: UUID, val name: String, val count: Int) {
+    override fun toString(): String = "FolderTile($id)"
+}
+
+/**
+ * What is in [folder], and above it the favourites if it is the top level. The entries only have a title if there is
+ * something else above them.
+ *
+ * @param columns how many folders are beside each other
+ */
+internal fun Vault.folderItems(folder: UUID, order: SortOrder, columns: Int): List<ListItem> = buildList {
+    val favourites = if (folder == topLevel.id) favourites() else emptyList()
+    if (favourites.isNotEmpty()) add(ListItem.FavouritesTitle)
+    addAll(rows(favourites, isOnTop = true) { folderName(it) })
+    val folders = foldersIn(folder, order).map { FolderTile(it.id, it.name, countEntriesBelow(it.id)) }
+    if (folders.isNotEmpty()) add(ListItem.FoldersTitle)
+    addAll(folders.chunked(columns).map(ListItem::Folders))
+    val entries = entriesIn(folder, order)
+    if (isNotEmpty() && entries.isNotEmpty()) add(ListItem.EntriesTitle)
+    addAll(rows(entries, isOnTop = false) { null })
+}
+
+/** The entries that can be selected in [folder], or in all folders but [target] if entries are selected for that. */
+internal fun Vault.selectableItems(folder: UUID, target: UUID?, order: SortOrder): List<ListItem> {
+    val entries = if (target == null) {
+        rows(entriesIn(folder, order), isOnTop = false) { null }
+    } else {
+        rows(listedEntries().filter { it.folder != target }, isOnTop = false) { folderName(it) }
     }
-    addAll(rows(listedEntries(), isOnTop = false) { null })
+    return listOf(ListItem.EntriesTitle) + entries
 }
 
 /** The entries that contain [text], and how many there are. */

@@ -11,6 +11,7 @@ import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.listedEntries
 import de.drehtuer.nextauth.domain.vault.recycledEntries
+import de.drehtuer.nextauth.domain.vault.recycledItems
 import de.drehtuer.nextauth.domain.vault.testFolder
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.TestPhone
@@ -74,7 +75,7 @@ class RecycleBinScreenTest {
         onNodeWithText("Keep it").performClick()
         assertEquals(listOf("Recycled"), recycled())
         phone.model<RecycleBinModel>().run {
-            ask(PermanentDeletion.One(phone.storedVault().recycledEntries().single()))
+            ask(PermanentDeletion.One(phone.storedVault().recycledItems().single()))
             delete()
             // Without a question nothing is deleted.
             delete()

@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui
 
 import de.drehtuer.nextauth.domain.lock.LockState
+import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.ui.common.PickedFile
@@ -55,7 +56,7 @@ internal class ScreenModels(
 
     /** The model of a [screen] that works with the open vault. Null if it does not exist yet. */
     private fun inVault(screen: Screen, session: VaultSession): ScreenModel? = when (screen) {
-        Screen.EntryList -> EntryListModel(session.vault, services.now, position, addedEntry)
+        Screen.EntryList -> EntryListModel(session, services.now, scope, position, addedEntry)
         Screen.Scan -> scan(session)
         Screen.ManualEntry ->
             ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
@@ -71,12 +72,14 @@ internal class ScreenModels(
         image = null
     }
 
-    private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, onAdded = ::finishedWith)
+    private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, position.folder) {
+        finishedWith(it, session.vault.value)
+    }
 
     /** Back in the list, the code of the new entry is visible, because the website usually asks for it now. */
-    private fun finishedWith(entry: UUID) {
+    private fun finishedWith(entry: UUID, vault: Vault?) {
         addedEntry = entry
-        position = ListPosition()
+        position = ListPosition(vault?.entries?.find { it.id == entry }?.folder?.takeIf { it != vault.topLevel.id })
         onFinished()
         addedEntry = null
     }

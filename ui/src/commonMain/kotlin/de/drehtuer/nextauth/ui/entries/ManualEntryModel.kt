@@ -11,7 +11,6 @@ import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.domain.vault.FolderChoice
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.TypedProblem
-import java.util.UUID
 
 /**
  * Typing in an entry.
@@ -30,7 +29,7 @@ class ManualEntryModel(val adding: EntryAdding, val folders: List<FolderChoice>,
     var digits by mutableStateOf(OtpParameters.DEFAULT_DIGITS)
 
     /** The chosen folder, or null for the top level. */
-    var folder by mutableStateOf<UUID?>(null)
+    var folder by mutableStateOf(adding.folder)
 
     /** What is wrong with each field. */
     val nameProblem = TypedProblem<EntryProblem>(provider, account)

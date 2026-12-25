@@ -1,11 +1,14 @@
 package de.drehtuer.nextauth.ui.entries
 
+import androidx.compose.runtime.Composable
 import de.drehtuer.nextauth.domain.otp.OtpAlgorithm
 import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.EntryContent
 import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.ui.common.Notice
+import de.drehtuer.nextauth.ui.common.ProblemBanner
+import de.drehtuer.nextauth.ui.common.VaultChange
 import de.drehtuer.nextauth.ui.common.storageProblemText
 
 internal val EntryProblem.text: String
@@ -21,12 +24,21 @@ internal val EntryProblem.text: String
 internal val ChangeResult.failureNotice: Notice
     get() = Notice("Not saved. Nothing has changed.", storageProblemText(this == ChangeResult.STORAGE_FULL))
 
+/** Tells if the last [change] was not saved, with a button for [onRepeat]. */
+@Composable
+internal fun FailureBanner(change: VaultChange, onRepeat: () -> Unit = change::tryAgain) {
+    change.failure?.let { ProblemBanner(it.failureNotice, "Try again", onRepeat) }
+}
+
 internal val OtpAlgorithm.text: String
     get() = when (this) {
         OtpAlgorithm.SHA1 -> "SHA-1"
         OtpAlgorithm.SHA256 -> "SHA-256"
         OtpAlgorithm.SHA512 -> "SHA-512"
     }
+
+/** How many entries there are, in words. */
+internal fun entriesText(count: Int): String = if (count == 1) "1 entry" else "$count entries"
 
 /** The provider and the account in one line. */
 internal val EntryContent.name: String
