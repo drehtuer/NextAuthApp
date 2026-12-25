@@ -54,12 +54,13 @@ internal fun InputField(
     problem: String? = null,
     hint: String? = null,
     isSingleLine: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val lines = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine()
     BasicTextField(
         state,
-        Modifier.asHighAsAllFields(),
+        modifier.asHighAsAllFields(),
         textStyle = inputStyle(),
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = false,

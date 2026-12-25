@@ -3,6 +3,7 @@ package de.drehtuer.nextauth.ui.entries
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,6 +78,19 @@ class SearchTest {
         assertShown("Nothing found for “gitea”", "Entries in the recycle bin are not searched.")
         onNodeWithContentDescription("Clear").performClick()
         assertShown("Finds providers, accounts and notes in every folder.")
+    }
+
+    @Test
+    fun `after looking at an entry, clearing the text leads back to typing`() = search {
+        field().performTextInput("shop")
+        onNodeWithContentDescription("Details of Shop, alice").performClick()
+        waitForIdle()
+        phone.app.back()
+        waitForIdle()
+        field().assertIsNotFocused()
+        onNodeWithContentDescription("Clear").performClick()
+        waitForIdle()
+        field().assertIsFocused()
     }
 
     @Test
