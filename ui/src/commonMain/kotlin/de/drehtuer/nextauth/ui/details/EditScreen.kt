@@ -8,7 +8,7 @@ import de.drehtuer.nextauth.ui.common.InputField
 import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.ScreenFrame
-import de.drehtuer.nextauth.ui.entries.FolderChoices
+import de.drehtuer.nextauth.ui.entries.FolderField
 import de.drehtuer.nextauth.ui.entries.failureText
 import de.drehtuer.nextauth.ui.entries.text
 
@@ -20,7 +20,7 @@ internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack:
         InputField("Account", editing.account)
         InputField("Link (optional)", editing.link, KeyboardType.Uri, text(EntryProblem.INVALID_LINK))
         InputField("Note (optional)", editing.note, isSingleLine = false)
-        FolderChoices(editing.folders, editing.folder) { editing.folder = it }
+        FolderField(editing.folders, editing.folder) { editing.folder = it }
         Text("The key and the settings of the code stay as they are.")
         model.failure?.let { ProblemText(it.failureText) }
         MainButton("Save", isBusy = model.isBusy, onClick = model::save)

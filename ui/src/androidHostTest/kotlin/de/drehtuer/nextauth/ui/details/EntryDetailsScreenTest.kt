@@ -3,7 +3,6 @@ package de.drehtuer.nextauth.ui.details
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -68,9 +67,9 @@ class EntryDetailsScreenTest {
     fun `renaming keeps the code`() = details("Example") {
         val before = stored("Example")
         click("Edit")
-        onNodeWithText("None").performScrollTo().assertIsSelected()
+        click("Top level")
+        onNodeWithText("Work").performClick()
         replace("Provider", "Example Shop")
-        click("Work")
         click("Save")
         waitForIdle()
         onNodeWithText("Edit").performScrollTo().assertIsDisplayed()
@@ -84,7 +83,7 @@ class EntryDetailsScreenTest {
         click("Edit")
         replace("Link (optional)", "javascript:alert(1)")
         click("Save")
-        onNodeWithText("The link has to begin with", substring = true, useUnmergedTree = true).assertExists()
+        onNodeWithText("Begin with https:// or http://", useUnmergedTree = true).assertExists()
         assertEquals("", stored("Example").content.link)
     }
 

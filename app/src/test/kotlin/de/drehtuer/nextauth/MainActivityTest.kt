@@ -145,7 +145,7 @@ class MainActivityTest {
 
         compose.onNodeWithText("Scan a QR code").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Choose an image with a QR code").performScrollTo().performClick()
+        compose.onNodeWithText("Choose an image").performScrollTo().performClick()
         val request = shadowOf(compose.activity).run {
             generateSequence { nextStartedActivityForResult }.last { it.intent.action == MediaStore.ACTION_PICK_IMAGES }
         }

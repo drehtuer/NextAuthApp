@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.otp.OtpAuthProblem
 import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.domain.qr.ScannedCode
+import de.drehtuer.nextauth.domain.vault.isWebAddress
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.entries.EntryAdding
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,7 +31,8 @@ typealias PickedImage = suspend () -> List<String>?
 
 /** Why nothing was added. */
 sealed interface ScanProblem {
-    data class Unusable(val problem: OtpAuthProblem) : ScanProblem
+    /** @property isWebAddress whether the code only leads to a website, which is a hint for the user */
+    data class Unusable(val problem: OtpAuthProblem, val isWebAddress: Boolean = false) : ScanProblem
 
     data object GoogleExport : ScanProblem
 
@@ -50,6 +52,10 @@ class ScanModel(
 
     var problem by mutableStateOf<ScanProblem?>(null)
         private set
+
+    /** Whether the [problem] is an image without any code, so that the user needs another one. */
+    val isImageUnusable: Boolean
+        get() = problem == ScanProblem.NothingInImage || problem == ScanProblem.UnreadableImage
     private var isReading by mutableStateOf(false)
     override val isBusy: Boolean get() = adding.isBusy || isReading
 
@@ -79,6 +85,7 @@ class ScanModel(
     fun read(image: PickedImage) {
         if (isBusy) return
         isReading = true
+        problem = null
         adding.cancel()
         scope.launch {
             val texts = image()
@@ -87,11 +94,15 @@ class ScanModel(
         }
     }
 
+    fun forgetProblem() {
+        problem = null
+    }
+
     private fun use(texts: List<String>) {
         problem = when (val code = ScannedCode.of(texts)) {
             null -> ScanProblem.NothingInImage
             ScannedCode.GoogleExport -> ScanProblem.GoogleExport
-            is ScannedCode.Unusable -> ScanProblem.Unusable(code.problem)
+            is ScannedCode.Unusable -> ScanProblem.Unusable(code.problem, texts.any(::isWebAddress))
             is ScannedCode.Entry -> {
                 adding.add(code.entry)
                 null

@@ -27,7 +27,6 @@ import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.click
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.showApp
-import de.drehtuer.nextauth.ui.theme.LightColors
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +63,7 @@ class CodeHighlightsTest {
         onNodeWithText("Point the camera at the QR code", substring = true).assertIsDisplayed()
         // The last one is outside of what the screen shows.
         show("https://example.org" to 10f, code to 150f, "outside" to 5000f)
-        onNodeWithText("Tap the highlighted QR code to add it.").assertIsDisplayed()
+        onNodeWithText("Tap the highlighted code you want to use.").assertIsDisplayed()
         onAllNodesWithContentDescription("Use this QR code").assertCountEquals(2)
         assertEquals(Screen.Scan, phone.screen)
         onNodeWithText("Camera picture").performTouchInput { click(Offset(150f + CODE_SIZE / 2, 150f + CODE_SIZE / 2)) }
@@ -78,9 +77,9 @@ class CodeHighlightsTest {
         runOnIdle { phone.showToCamera(listOf(FoundCode(code, emptyList()))) }
         waitForIdle()
         onNodeWithContentDescription("Use this QR code").assertDoesNotExist()
-        onNodeWithText("Tap the highlighted QR code", substring = true).assertDoesNotExist()
+        onNodeWithText("Tap the highlighted code", substring = true).assertDoesNotExist()
         show("outside" to 5000f)
-        onNodeWithText("Tap the highlighted QR code", substring = true).assertDoesNotExist()
+        onNodeWithText("Tap the highlighted code", substring = true).assertDoesNotExist()
         show(code to 10f)
         onNodeWithText("Camera picture").performTouchInput { click(bottomRight - Offset(5f, 5f)) }
         waitForIdle()
@@ -102,10 +101,10 @@ class CodeHighlightsTest {
             }
         }
         val pixels = onNodeWithTag("view").captureToImage().toPixelMap()
-        assertEquals(LightColors.primary, pixels[60, 140])
+        assertEquals(HIGHLIGHT, pixels[60, 140])
         assertEquals(Color.White, pixels[35, 165])
         val inside = pixels[100, 100]
-        assertTrue(inside != Color.White && inside != LightColors.primary, "$inside")
+        assertTrue(inside != Color.White && inside != HIGHLIGHT, "$inside")
     }
 
     private companion object {
