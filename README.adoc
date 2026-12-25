@@ -42,8 +42,9 @@ devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
 
 === Keystore tests
 
-The keys in the Android Keystore are tested on an emulator or phone that is connected by adb. This also leaves the app
-and its test app there:
+How the app deals with the answers of the Android Keystore is tested on the JVM with a simulated one. Whether the real
+one protects the keys is tested on an emulator or phone that is connected by adb. This also leaves the app and its test
+app there:
 
 [source,sh]
 ----
