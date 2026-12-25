@@ -452,6 +452,7 @@ For GoogleImport:
 
 After the security review:
 
+- A new passphrase that the vault had before is refused at its field: "You have used this passphrase before. Choose a new one."
 - A file that would block the app while its key is derived has the texts "This file takes too long to open" and, in the sync status, "The file on your Nextcloud takes too long to open", in the places of "needs too much memory".
 - Changing the quick unlock method in the settings first asks to unlock again, with the dialog of showing a key: "Unlock to change this" / "Whoever changes how the app is unlocked can open all your codes."
 

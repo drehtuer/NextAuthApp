@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
+import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.PASSPHRASE
@@ -92,6 +93,21 @@ class ChangePassphraseTest {
         phone.storedVault()
         enter("Current passphrase", PASSPHRASE)
         onNodeWithText("This is not your current passphrase").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a passphrase that the vault had before is refused at its field`() {
+        phone.storage.connect()
+        val session = checkNotNull(phone.lock.session.value)
+        runBlocking { session.changePassphrase(PassphraseHash.of(PASSPHRASE), PassphraseHash.of(NEW)) }
+        change {
+            fill(current = NEW, new = PASSPHRASE)
+            click("I have stored it outside this phone")
+            click("Change it")
+            waitForIdle()
+            onNodeWithText("You have used this passphrase before. Choose a new one.").assertExists()
+            phone.storedVault(NEW)
+        }
     }
 
     @Test

@@ -180,6 +180,21 @@ The app SHALL NOT replace the vault on the phone with a file it cannot open, and
 - **WHEN** the file was deleted on the server
 - **THEN** the app keeps the vault on the phone and asks whether to upload it again
 
+### Requirement: Old version on the server
+When an older version of the file is put back on the server, the app MUST NOT lose entries or return to an earlier passphrase it knows.
+
+#### Scenario: Old version put back
+- **WHEN** the phone has nothing unsent and an older version of the file appears on the server
+- **THEN** the entries added since stay on the phone and are uploaded again
+
+#### Scenario: Old version with the old passphrase
+- **WHEN** the passphrase was changed and uploaded, and a version with the old passphrase appears on the server
+- **THEN** the app merges without asking, and both sides open only with the new passphrase
+
+#### Scenario: Earlier passphrase chosen again
+- **WHEN** the user changes the passphrase to one that the vault had before
+- **THEN** the app asks for another one
+
 ### Requirement: Passphrase changed on another device
 When the file on the server no longer opens with the known passphrase, the app SHALL ask for the new one and keep working with the vault on the phone until then.
 

@@ -235,6 +235,18 @@ class VaultConnectorTest {
     }
 
     @Test
+    fun `a failed switch to another account keeps the data of the one before`() = runTest {
+        openPhone()
+        val before = SyncData(RemotePath.DEFAULT, "etag", FileDigest("digest"), TEST_TIME)
+        syncStore.data = before
+        credentials.account = TEST_ACCOUNT.copy(loginName = "bob")
+        credentials.fails = true
+        assertEquals(failed(SyncProblem.PHONE_STORAGE_FAILED), connector().check(TEST_ACCOUNT, path))
+        assertEquals(before, syncStore.data)
+        assertEquals("bob", credentials.account?.loginName)
+    }
+
+    @Test
     fun `signing in again changes only the app password`() = runTest {
         assertEquals(failed(SyncProblem.PHONE_STORAGE_FAILED), connector().renew(TEST_ACCOUNT))
         val data = SyncData(path, "etag", FileDigest("digest"), TEST_TIME)

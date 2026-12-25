@@ -1,6 +1,5 @@
 package de.drehtuer.nextauth.domain.vault
 
-import de.drehtuer.nextauth.domain.sync.FileDigest
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The outcome of a change to the vault. Unless it is [SAVED], nothing has changed. */
-enum class ChangeResult { SAVED, STORAGE_FULL, FAILED, WRONG_PASSPHRASE, LOCKED }
+enum class ChangeResult { SAVED, STORAGE_FULL, FAILED, WRONG_PASSPHRASE, USED_BEFORE, LOCKED }
 
 /**
  * The only owner of the open vault and of the hash that opens it, from unlocking until [lock]. Changes run one after
@@ -54,10 +53,12 @@ class VaultSession(
     /**
      * Replaces the passphrase if [currentHash] is the one of the current passphrase. The stored data for the new one is
      * written before the vault, so that after an interruption the passphrase that opens the vault also finds its data.
+     * A passphrase from before is refused: other phones take a file with it for an old version.
      */
     suspend fun changePassphrase(currentHash: PassphraseHash, newHash: PassphraseHash): ChangeResult =
         alone { vault, hash ->
             if (currentHash != hash) return@alone ChangeResult.WRONG_PASSPHRASE
+            if (records.wasUsed(hash, newHash)) return@alone ChangeResult.USED_BEFORE
             replacePassphrase(vault, hash, newHash).also(::countEdit)
         }
 
@@ -65,26 +66,24 @@ class VaultSession(
     internal suspend fun decode(file: ByteArray, hash: PassphraseHash): DecodeResult = store.decode(file, hash)
 
     /**
-     * Takes in the version of another device. If this phone has no changes since the version with the digest
-     * [lastSynchronised], or none that the other device does not know, its file is stored as it is. Otherwise both are
-     * merged.
+     * Takes in the version on the server by merging it. If this phone knows nothing that the other one does not, its
+     * file is stored as it is. It is merged even if this phone has no unsent changes, because somebody can have put
+     * back an old version, which must not take away what was added since.
      */
-    internal suspend fun receive(received: ReceivedVault, lastSynchronised: FileDigest?): ChangeResult =
-        alone { vault, hash ->
-            val file = store.file() ?: return@alone ChangeResult.FAILED
-            val hasChanges = FileDigest.of(file) != lastSynchronised
-            val merged = if (hasChanges) merge(server = received.vault, phone = vault) else received.vault
-            val takesHash = received.hash != hash && received.isNewPassphrase
-            val result = when {
-                // Without the passphrase of this phone's vault, the file cannot be stored as it is.
-                received.hash == hash && merged == received.vault -> store.save(received.file).toChangeResult()
-                takesHash -> replacePassphrase(merged, hash, received.hash)
-                merged == vault -> ChangeResult.SAVED
-                else -> store.save(merged, hash).toChangeResult()
-            }
-            if (result == ChangeResult.SAVED) current.compareAndSet(vault, merged)
-            result
+    internal suspend fun receive(received: ReceivedVault): ChangeResult = alone { vault, hash ->
+        if (store.file() == null) return@alone ChangeResult.FAILED
+        val merged = merge(server = received.vault, phone = vault)
+        val takesHash = received.hash != hash && received.isNewPassphrase
+        val result = when {
+            // Without the passphrase of this phone's vault, the file cannot be stored as it is.
+            received.hash == hash && merged == received.vault -> store.save(received.file).toChangeResult()
+            takesHash -> replacePassphrase(merged, hash, received.hash)
+            merged == vault -> ChangeResult.SAVED
+            else -> store.save(merged, hash).toChangeResult()
         }
+        if (result == ChangeResult.SAVED) current.compareAndSet(vault, merged)
+        result
+    }
 
     /**
      * Runs [read] with the stored file while nothing can change it. Null if the vault is locked or the file cannot be

@@ -127,8 +127,10 @@ The app keeps a local copy, and the ETag and SHA-256 of the last synchronised ve
 |---|---|---|
 | no | no | Nothing |
 | no | yes | Upload with `If-Match` |
-| yes | no | Download, check that it opens, replace the local copy |
+| yes | no | Download, merge. Usually this gives the version of the server, which replaces the local copy |
 | yes | yes | Download, merge, upload with `If-Match` |
+
+The app also merges without local changes (security review, task 13.3): somebody with access to the server can put back an old version, which would otherwise silently remove the entries added since from every phone. With the merge, the phone keeps them and uploads them again. The price is that an entry comes back if another app deleted it without writing the usual deletion record.
 
 If the server refuses the upload because the file changed again (412), the cycle restarts, at most three times. If the file is locked by another upload (423), the app waits briefly and then does the same, and both answers count towards the three times. Nothing can be overwritten, because every upload is conditional. If the file is still locked after that, synchronisation fails with this reason, and the changes stay on the phone until the next one. The first upload uses `If-None-Match: *`, so that it can never replace an existing vault.
 
@@ -153,7 +155,7 @@ Another device that read the first of two such versions would not notice the sec
 
 *Alternatives:* Downloading the file again after each upload, which costs more traffic and only notices the loss afterwards. Accepting the risk.
 
-If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version until an upload with the new passphrase succeeds, and then deletes it. It is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
+If the passphrase was changed on this phone, the file on the server still needs the previous one. The app therefore keeps the hash that opens the last synchronised version also after an upload with the new passphrase succeeded, for the last three changes. An old version that is put back on the server is thus recognised by its passphrase, is merged, and gets the current passphrase again. Without this, the app would ask for the old, perhaps leaked passphrase and return to it. For the same reason, a passphrase from before cannot be chosen again. The hash is stored encrypted with AES-GCM under a key derived from the new hash with HKDF. This way it is available after every kind of unlock, also without quick unlock, and is never readable without the new passphrase. If the remote file opens with neither hash, the passphrase was changed on another device, and the app asks for it.
 
 If the remote file is missing although it was synchronised before, the app asks instead of uploading or deleting anything.
 
@@ -293,7 +295,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 - [Nextcloud's login needs a code from this app, and the phone is lost] → The app suggests keeping Nextcloud's recovery codes, and can export a copy of the vault.
 - [One leaked password database reveals this vault's passphrase] → The app cannot prevent it. It advises keeping the passphrase apart from other passwords. See Open Questions.
 - [Wrong clock on a device makes the merge pick the older change] → The losing version stays in the entry's history.
-- [Someone with access to the server puts back an old version of the file] → Not detected. Nextcloud's file versions and backups help to recover.
+- [Someone with access to the server puts back an old version of the file] → Not reported, but merged, so that no phone loses an entry or returns to an old passphrase it knows (D6). A phone that never had the old passphrase would ask for it.
 - [The PIN is guessed] → Five attempts, tied to this phone's hardware (D5).
 - [Secrets stay in memory after locking] → References are dropped and arrays overwritten where the libraries allow it. The JVM gives no guarantee.
 - [A file asks for an endless key derivation] → Refused before it starts (D3). A file just below the limit still blocks the app for about half a minute after each synchronisation.

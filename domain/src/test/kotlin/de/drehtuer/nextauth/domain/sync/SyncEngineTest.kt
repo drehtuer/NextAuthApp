@@ -86,6 +86,23 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `an old version that is put back on the server is replaced again`() = runTest {
+        val (a, b) = twoDevices()
+        val old = remote.file
+        a.add("New")
+        a.sync()
+        b.sync()
+        remote.put(old)
+        assertEquals(SyncOutcome.Done, b.sync())
+        assertEquals(setOf("New"), b.providers())
+        assertEquals(setOf("New"), onServer())
+        remote.requests.clear()
+        assertEquals(SyncOutcome.Done, a.sync())
+        assertEquals(listOf("download"), remote.requests)
+        assertContentEquals(remote.file, a.files.vault)
+    }
+
+    @Test
     fun `changes made offline on two phones are on both afterwards`() = runTest {
         val (a, b) = twoDevices()
         a.add("From A")
