@@ -39,6 +39,9 @@ class GoogleExportPart private constructor(
         private const val INDEX = 4
         private const val EXPORT = 5
 
+        /** Google Authenticator puts ten entries into one code, so a higher number comes from somewhere else. */
+        private const val MAX_COUNT = 100
+
         /** Reads the text of a QR code. Null if it is not an export or is damaged. */
         fun read(uri: String): GoogleExportPart? {
             val text = uri.trim()
@@ -62,7 +65,8 @@ class GoogleExportPart private constructor(
             val entries = fields.filter { it.first == ENTRY }.map { readExportedEntry(it.second.toBytes()) }
             val count = number(COUNT).let { if (it == 0) 1 else it }
             val index = number(INDEX)
-            return if (index in 0..<count) GoogleExportPart(number(EXPORT), index, count, entries) else null
+            if (count > MAX_COUNT || index !in 0..<count) return null
+            return GoogleExportPart(number(EXPORT), index, count, entries)
         }
     }
 }

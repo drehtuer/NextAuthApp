@@ -27,7 +27,10 @@ class ScannedCodeTest {
 
     @Test
     fun `recognises an export of Google Authenticator`() {
-        assertEquals(ScannedCode.GoogleExport, ScannedCode.of(listOf(" OTPAUTH-MIGRATION://offline?data=abc")))
+        val codes = listOf(" OTPAUTH-MIGRATION://offline?data=abc", "otpauth-migration://offline?data=def")
+        val export = assertIs<ScannedCode.GoogleExport>(ScannedCode.of(codes + website))
+        assertEquals(codes, export.texts)
+        assertFalse("abc" in export.toString())
     }
 
     @Test

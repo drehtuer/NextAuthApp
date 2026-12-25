@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * @param confirm the button that names what happens. It is the last one.
  * @param other a button for another way, before the others
  * @param icon stands above the title if something is deleted for good
+ * @param isCancelMain whether the button with which nothing changes is the better choice
  */
 @Composable
 internal fun Question(
@@ -30,6 +31,7 @@ internal fun Question(
     confirm: @Composable () -> Unit,
     other: @Composable () -> Unit = {},
     icon: DrawableResource? = null,
+    isCancelMain: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) = AlertDialog(
     onDismissRequest = onCancel,
@@ -37,7 +39,11 @@ internal fun Question(
     dismissButton = {
         FlowRow(horizontalArrangement = Arrangement.End) {
             other()
-            PlainButton(cancel, Modifier, onClick = onCancel)
+            if (isCancelMain) {
+                MainButton(cancel, Modifier, onClick = onCancel)
+            } else {
+                PlainButton(cancel, Modifier, onClick = onCancel)
+            }
         }
     },
     icon = icon?.let { { SilentIcon(it, tint = MaterialTheme.colorScheme.error) } },

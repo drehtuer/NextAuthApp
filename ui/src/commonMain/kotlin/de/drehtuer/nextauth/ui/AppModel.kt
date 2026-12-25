@@ -18,6 +18,7 @@ import de.drehtuer.nextauth.ui.navigation.NavigationEvent
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.navigation.after
 import de.drehtuer.nextauth.ui.navigation.canGoBack
+import de.drehtuer.nextauth.ui.scan.ImageReader
 import de.drehtuer.nextauth.ui.scan.PickedImage
 import de.drehtuer.nextauth.ui.scan.ScanModel
 import de.drehtuer.nextauth.ui.settings.CopyOutcome
@@ -53,7 +54,12 @@ class AppServices(
  * as well.
  */
 class AppModel(private val services: AppServices, private val scope: CoroutineScope) {
-    private val models = ScreenModels(services, scope) { dispatch(NavigationEvent.Finished) }
+    private val models = ScreenModels(
+        services,
+        scope,
+        onFinished = { dispatch(NavigationEvent.Finished) },
+        onExport = { dispatch(NavigationEvent.Open(Screen.GoogleImport)) },
+    )
     private val current =
         MutableStateFlow(models.show(Screen.start(hasVault = services.lock.state.value != LockState.NoVault)))
 
@@ -94,12 +100,12 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
 
     /** The user has chosen an [image] with a QR code. If the app was locked meanwhile, it is read after unlocking. */
     fun imageChosen(image: PickedImage) = current.value.unlessBusy {
-        val scan = current.value.model as? ScanModel
-        if (scan == null) {
+        val reader = current.value.model as? ImageReader
+        if (reader == null) {
             models.image = image
             dispatch(NavigationEvent.Open(Screen.Scan))
         } else {
-            scan.read(image)
+            reader.read(image)
         }
     }
 
@@ -141,6 +147,15 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         val keepsLogin = screen is Screen.Connect || screen is Screen.Unlock && screen.loginWaits
         if (!keepsLogin) services.logins.drop()
         current.value = models.show(screen)
+        readWaitingImage()
+    }
+
+    /** An image that was chosen before is read as soon as the screen for it is there. */
+    private fun readWaitingImage() {
+        val image = models.image ?: return
+        val scan = current.value.model as? ScanModel ?: return
+        models.image = null
+        scan.read(image)
     }
 }
 

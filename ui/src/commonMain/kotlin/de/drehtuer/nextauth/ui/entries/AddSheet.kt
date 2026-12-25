@@ -22,8 +22,11 @@ import de.drehtuer.nextauth.ui.common.InfoRow
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_image
 import de.drehtuer.nextauth.ui.icons.ic_keyboard
+import de.drehtuer.nextauth.ui.icons.ic_phone
 import de.drehtuer.nextauth.ui.icons.ic_scan
 import org.jetbrains.compose.resources.DrawableResource
+
+internal const val IMPORT_FROM_GOOGLE = "Import from Google Authenticator"
 
 /** The ways to add an entry. Each closes the sheet, as [onClose] does without choosing one. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,5 +59,7 @@ internal fun AddSheet(actions: AddActions, onClose: () -> Unit) = ModalBottomShe
         Way(Res.drawable.ic_image, "Choose an image", "A screenshot with a QR code", actions.onImage)
         HorizontalDivider(line)
         Way(Res.drawable.ic_keyboard, "Type the key", "If the website shows it as text", actions.onType)
+        HorizontalDivider(line)
+        Way(Res.drawable.ic_phone, IMPORT_FROM_GOOGLE, "Several entries at once", actions.onImport)
     }
 }

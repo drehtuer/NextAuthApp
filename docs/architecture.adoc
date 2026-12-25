@@ -402,13 +402,13 @@ stateDiagram-v2
         QuickUnlockSetup --> Settings: chosen or back
         EntryList --> Scan: scan
         EntryList --> ManualEntry: enter by hand
-        EntryList --> GoogleImport: import, or image with an export
+        EntryList --> GoogleImport: import
         EntryList --> EntryDetails: details
         EntryList --> RecycleBin: recycle bin
         EntryList --> Settings: settings
         Scan --> EntryList: added or back
         Scan --> ManualEntry: enter by hand
-        Scan --> GoogleImport: export read
+        Scan --> GoogleImport: code or image of an export
         ManualEntry --> EntryList: added or back
         GoogleImport --> EntryList: finished or cancelled
         EntryDetails --> EntryList: back or deleted
@@ -467,9 +467,14 @@ picture with their places in the view. `Scan` highlights them, and uses one only
 not recognised for a moment stays highlighted. What its text means is decided in `:domain` (`ScannedCode`). The pictures
 are not stored.
 * An export of Google Authenticator consists of one or several QR codes. `:domain` reads each (`GoogleExportPart`) and
-puts them together in any order (`CollectedExport`). The format is a small part of protocol buffers, so the app reads it
-without a library. A damaged code is rejected as a whole, and an entry without usable codes keeps its name and the
-reason. The keys are only in memory until the import is confirmed.
+puts them together in any order (`CollectedExport`, `ExportReading`). The format is a small part of protocol buffers, so
+the app reads it without a library. A damaged code is rejected as a whole, and an entry without usable codes keeps its
+name and the reason. The keys are only in memory until the import is confirmed.
+* `GoogleImport` explains the export, reads its codes, lists the entries, and tells how many were imported. If `Scan`
+finds a code of an export, it hands it over, so that it need not be read again. The user is asked for the camera only
+after choosing to scan. Several chosen images are read as if they were one. Entries whose key is already in the vault
+are not selected at first. All entries are saved with one change of the vault, so that either all or none are there.
+Going back asks before the codes that were read are lost.
 
 == Nextcloud
 

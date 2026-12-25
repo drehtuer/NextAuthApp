@@ -1,13 +1,10 @@
 package de.drehtuer.nextauth.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import de.drehtuer.nextauth.ui.connect.ConnectModel
 import de.drehtuer.nextauth.ui.connect.ConnectScreen
@@ -19,6 +16,8 @@ import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.EntryListScreen
 import de.drehtuer.nextauth.ui.entries.ManualEntryModel
 import de.drehtuer.nextauth.ui.entries.ManualEntryScreen
+import de.drehtuer.nextauth.ui.google.ImportModel
+import de.drehtuer.nextauth.ui.google.ImportScreen
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupScreen
 import de.drehtuer.nextauth.ui.lock.UnlockModel
@@ -55,6 +54,7 @@ fun App(app: AppModel, platform: Platform) {
                             onScan = { app.open(Screen.Scan) },
                             onImage = platform::pickImage,
                             onType = { app.open(Screen.ManualEntry) },
+                            onImport = { app.open(Screen.GoogleImport) },
                         ),
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
                         app::open,
@@ -70,6 +70,7 @@ fun App(app: AppModel, platform: Platform) {
                 is ChangePassphraseModel -> ChangePassphraseScreen(model, app::back)
                 is RecycleBinModel -> RecycleBinScreen(model, app::back)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
+                is ImportModel -> ImportScreen(model, platform, app::back)
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
                 else -> ScreenBeforeVault(shown, app, platform)
             }
@@ -97,13 +98,6 @@ private fun ScreenWithoutModel(screen: Screen, app: AppModel, platform: Platform
         onFile = platform::pickVaultFile,
     )
     Screen.Licences -> LicencesScreen(app::back)
-    else -> Placeholder(screen)
-}
-
-/** Stands for a screen that does not exist yet. */
-@Composable
-private fun Placeholder(screen: Screen) {
-    Box(contentAlignment = Alignment.Center) {
-        Text("NextAuth: ${screen::class.simpleName}")
-    }
+    // The others have a model, unless the app is just being locked.
+    else -> Unit
 }

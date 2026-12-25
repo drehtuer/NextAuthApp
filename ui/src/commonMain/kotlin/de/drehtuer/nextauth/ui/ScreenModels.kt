@@ -12,6 +12,7 @@ import de.drehtuer.nextauth.ui.entries.EntryAdding
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.ListPosition
 import de.drehtuer.nextauth.ui.entries.ManualEntryModel
+import de.drehtuer.nextauth.ui.google.ImportModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.Screen
@@ -30,11 +31,13 @@ import kotlinx.coroutines.CoroutineScope
  * Creates the models of the screens.
  *
  * @param onFinished is called when the user has done what the screen is for
+ * @param onExport is called when an export of Google Authenticator was found, which is then imported
  */
 internal class ScreenModels(
     private val services: AppServices,
     private val scope: CoroutineScope,
     private val onFinished: () -> Unit,
+    private val onExport: () -> Unit,
 ) {
     /** The file that the user has chosen to become the vault. */
     var vaultFile: PickedFile? = null
@@ -44,6 +47,9 @@ internal class ScreenModels(
 
     /** The outcome of an export, until the settings show it. */
     var copy: CopyOutcome? = null
+
+    /** The codes of an export that were read by scanning, until the import begins. */
+    private var exportCodes = emptyList<String>()
 
     private var addedEntry: UUID? = null
     private var position = ListPosition()
@@ -66,7 +72,11 @@ internal class ScreenModels(
     /** The model of a [screen] that works with the open vault. Null if it does not exist yet. */
     private fun inVault(screen: Screen, session: VaultSession): ScreenModel? = when (screen) {
         Screen.EntryList -> EntryListModel(session, services, scope, position, addedEntry)
-        Screen.Scan -> scan(session)
+        Screen.Scan -> ScanModel(adding(session), scope) {
+            exportCodes = it
+            onExport()
+        }
+        Screen.GoogleImport -> import(session)
         Screen.ManualEntry ->
             ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
         is Screen.EntryDetails ->
@@ -77,10 +87,19 @@ internal class ScreenModels(
         else -> null
     }
 
-    /** An image that was chosen before is read at once. */
-    private fun scan(session: VaultSession) = ScanModel(adding(session), scope).also { model ->
-        image?.let(model::read)
-        image = null
+    /** Afterwards, the list shows the folder with the new entries. */
+    private fun import(session: VaultSession): ImportModel {
+        val codes = exportCodes
+        exportCodes = emptyList()
+        return ImportModel(
+            session,
+            services.now,
+            scope,
+            codes,
+            position.folder,
+            onImported = { position = ListPosition(it) },
+            onFinished,
+        )
     }
 
     private fun adding(session: VaultSession) = EntryAdding(session, services.now, scope, position.folder) {

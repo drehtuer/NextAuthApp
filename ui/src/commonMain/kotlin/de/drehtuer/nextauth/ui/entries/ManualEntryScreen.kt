@@ -91,8 +91,13 @@ internal fun DuplicateQuestion(adding: EntryAdding) {
 
 /** The top level or one of the [folders]. Nothing if there are none. */
 @Composable
-internal fun FolderField(folders: List<FolderChoice>, selected: UUID?, onSelect: (UUID?) -> Unit) {
+internal fun FolderField(
+    folders: List<FolderChoice>,
+    selected: UUID?,
+    label: String = "Folder",
+    onSelect: (UUID?) -> Unit,
+) {
     if (folders.isEmpty()) return
     val names = folders.associate { it.id to it.path.joinToString(" / ") }
-    DropdownField("Folder", listOf(null) + names.keys, selected, { names[it] ?: "Top level" }, onSelect)
+    DropdownField(label, listOf(null) + names.keys, selected, { names[it] ?: "Top level" }, onSelect)
 }

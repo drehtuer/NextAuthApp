@@ -68,7 +68,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 8.1 Tests, then the parser for the Google export and the collection of several codes (D8); verify order, repetition, foreign, missing and unsupported parts
 - [x] 8.2 Implement the `QrCodes` port with ZXing, decoding camera frames and images and encoding the QR code of an entry; verify with test images, including rotated and low-contrast ones
 - [x] 8.3 Tests, then the scan screen with camera permission and image selection; verify the scenarios for scanning and images
-- [ ] 8.4 Tests, then the import screens with progress, review and result; verify the scenarios of the Google import
+- [x] 8.4 Tests, then the import screens with progress, review and result; verify the scenarios of the Google import
 - [ ] 8.5 Import a real export from Google Authenticator (device); verify that all codes match, and commit no real keys as test data
 - [x] 8.6 Tests, then highlight the QR codes that the camera sees and use one only when the user taps it; verify the scenarios for scanning
 
@@ -100,7 +100,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 12. Apply the design
 
-- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (done for the screens of groups 5 to 7 that exist; open: Google import)
+- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (all screens exist now; open: a last comparison of every state)
 - [ ] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size (done at 200 % for the screens that exist, except the running camera; open: screen reader, contrast, and the screens of 12.1 that are still to come)
 
 ## 13. Integration checks

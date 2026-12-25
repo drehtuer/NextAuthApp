@@ -132,7 +132,7 @@ class ScanScreenTest {
     @Test
     fun `every problem has a text`() {
         val problems = OtpAuthProblem.entries.map(ScanProblem::Unusable) +
-            listOf(ScanProblem.GoogleExport, ScanProblem.NothingInImage, ScanProblem.UnreadableImage)
+            listOf(ScanProblem.NothingInImage, ScanProblem.UnreadableImage)
         assertTrue(problems.all { it.notice.title.isNotEmpty() && it.notice.text.isNotEmpty() })
         val counterBased = ScanProblem.Unusable(OtpAuthProblem.COUNTER_BASED)
         assertEquals("Counter-based codes are not supported", counterBased.notice.title)

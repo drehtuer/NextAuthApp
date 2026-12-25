@@ -44,8 +44,8 @@ class LargeFontTest {
 
     @Test
     fun `the sheet to add an entry opens with all of its ways`() =
-        show({ AddSheet(AddActions({}, {}, {}), onClose = {}) }) {
-            val end = onNodeWithText("If the website shows it as text", substring = true, useUnmergedTree = true)
+        show({ AddSheet(AddActions({}, {}, {}, {}), onClose = {}) }) {
+            val end = onNodeWithText("Several entries at once", substring = true, useUnmergedTree = true)
                 .getUnclippedBoundsInRoot().bottom
             assertTrue(end < 923.dp, "$end")
         }

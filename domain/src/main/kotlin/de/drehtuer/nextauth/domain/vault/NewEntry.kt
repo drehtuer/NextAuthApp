@@ -27,6 +27,10 @@ fun Vault.withEntry(entry: NewEntry, id: UUID, folder: UUID, now: Instant): Vaul
     return copy(entries = entries + VaultEntry(id, place, content, created = time, moved = time))
 }
 
+/** Adds all [entries] to [folder], or to the top level if there is no such folder any more. */
+fun Vault.withEntries(entries: List<NewEntry>, folder: UUID, now: Instant): Vault =
+    entries.fold(this) { vault, entry -> vault.withEntry(entry, UUID.randomUUID(), folder, now) }
+
 /** A folder that an entry can be put into. The [path] has the names of the folders around it and its own. */
 data class FolderChoice(val id: UUID, val path: List<String>) {
     override fun toString(): String = "FolderChoice($id)"
