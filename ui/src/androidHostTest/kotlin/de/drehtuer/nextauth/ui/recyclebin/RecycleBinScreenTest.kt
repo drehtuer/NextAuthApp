@@ -113,6 +113,7 @@ class RecycleBinScreenTest {
         val empty = TestPhone(Vault(listOf(testFolder("NextAuth", parent = null)))).unlocked()
         for (phone in listOf(phone, empty)) {
             showApp(phone) {
+                if (phone !== empty) onNodeWithContentDescription("More").performClick()
                 onNodeWithText("Recycle bin").performClick()
                 waitForIdle()
                 assertTrue(phone.screen == Screen.RecycleBin)

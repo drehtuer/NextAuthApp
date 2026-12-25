@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,15 +45,13 @@ import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.SecretField
 import de.drehtuer.nextauth.ui.common.SilentIcon
 import de.drehtuer.nextauth.ui.common.Waiting
+import de.drehtuer.nextauth.ui.common.isFontLarge
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_fingerprint
 
 private const val TITLE = "NextAuth is locked"
 private const val USE_PASSPHRASE = "Use the passphrase"
 private const val TRY_AGAIN = "Try again"
-
-/** From this font size on, the logo makes room for the text. */
-private const val LARGE_FONT = 1.5f
 
 @Composable
 internal fun UnlockScreen(model: UnlockModel) {
@@ -135,7 +132,7 @@ private fun Title(text: String) = Column(
     Arrangement.spacedBy(16.dp),
     Alignment.CenterHorizontally,
 ) {
-    if (LocalDensity.current.fontScale < LARGE_FONT) AppLogo(Modifier.size(64.dp))
+    if (!isFontLarge()) AppLogo(Modifier.size(64.dp))
     Text(
         text,
         Modifier.semantics { heading() },

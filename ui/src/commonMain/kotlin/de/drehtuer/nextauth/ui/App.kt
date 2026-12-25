@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import de.drehtuer.nextauth.ui.details.EntryDetailsModel
 import de.drehtuer.nextauth.ui.details.EntryDetailsScreen
+import de.drehtuer.nextauth.ui.entries.AddActions
 import de.drehtuer.nextauth.ui.entries.EntryListActions
 import de.drehtuer.nextauth.ui.entries.EntryListModel
 import de.drehtuer.nextauth.ui.entries.EntryListScreen
@@ -45,8 +46,11 @@ fun App(app: AppModel, platform: Platform) {
                 is EntryListModel -> EntryListScreen(
                     model,
                     EntryListActions(
-                        onScan = { app.open(Screen.Scan) },
-                        onType = { app.open(Screen.ManualEntry) },
+                        AddActions(
+                            onScan = { app.open(Screen.Scan) },
+                            onImage = platform::pickImage,
+                            onType = { app.open(Screen.ManualEntry) },
+                        ),
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
                         onRecycleBin = { app.open(Screen.RecycleBin) },
                         app::lock,

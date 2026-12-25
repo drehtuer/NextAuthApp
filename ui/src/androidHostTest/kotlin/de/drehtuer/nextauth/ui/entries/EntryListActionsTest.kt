@@ -3,7 +3,6 @@ package de.drehtuer.nextauth.ui.entries
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +12,8 @@ import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,13 +27,18 @@ class EntryListActionsTest {
     private fun list(test: ComposeUiTest.() -> Unit) = showApp(phone, test)
 
     @Test
-    fun `copying gives the digits without spaces and is confirmed until the code changes`() = list {
+    fun `copying gives the digits without spaces and is confirmed for two seconds`() = list {
         entryNamed("GitHub").performClick()
-        onNodeWithText("Copy").performClick()
+        onNodeWithContentDescription("Copy the code").performClick()
         assertEquals("287082", phone.copied)
-        onNodeWithText("Copied").assertIsDisplayed()
-        pass(phone, 30)
-        onNodeWithText("Copy").assertIsDisplayed()
+        pass(phone, 1)
+        onNodeWithContentDescription("Copied").assertIsDisplayed()
+        pass(phone, 1)
+        onNodeWithContentDescription("Copy the code").performClick()
+        // The next code was not copied.
+        phone.time += 28.seconds
+        pass(phone, 1)
+        onNodeWithContentDescription("Copy the code").assertIsDisplayed()
     }
 
     @Test
@@ -40,14 +46,16 @@ class EntryListActionsTest {
         entryNamed("GitHub").performClick()
         phone.app.left()
         waitForIdle()
-        assertEquals("GitHub, alice", spoken("GitHub"))
+        assertEquals("Show the code of GitHub, alice", spoken("GitHub"))
     }
 
     @Test
-    fun `an entry without a code says so and cannot be revealed`() = list {
-        assertEquals("Password, alice, no code", spoken("Password"))
+    fun `an entry without a code says so and leads to its details`() = list {
+        onNodeWithText("No code in this entry", useUnmergedTree = true).assertExists()
+        assertEquals("Open the details of Password, alice", spoken("Password"))
         entryNamed("Password").performClick()
-        onAllNodesWithText("Copy").fetchSemanticsNodes().let { assertEquals(0, it.size) }
+        waitForIdle()
+        assertIs<Screen.EntryDetails>(phone.screen)
     }
 
     @Test
@@ -60,7 +68,7 @@ class EntryListActionsTest {
 
     @Test
     fun `the app can be locked at any time`() = list {
-        onNodeWithText("Lock").performClick()
+        onNodeWithContentDescription("Lock now").performClick()
         waitForIdle()
         assertEquals(Screen.Unlock(), phone.screen)
         onNodeWithText("NextAuth is locked").assertIsDisplayed()
@@ -82,14 +90,20 @@ class EntryListActionsTest {
 
     @Test
     fun `an entry can be added by scanning or typing`() {
-        for ((way, screen) in mapOf("Scan a QR code" to Screen.Scan, "Type the key" to Screen.ManualEntry)) {
+        for ((way, screen) in mapOf(
+            "Scan a QR code" to Screen.Scan,
+            "Type the key" to Screen.ManualEntry,
+            "Choose an image" to Screen.EntryList,
+        )) {
             list {
                 onNodeWithText("Add").performClick()
                 onNodeWithText(way).performClick()
                 waitForIdle()
                 assertEquals(screen, phone.screen)
+                onNodeWithText("The usual way").assertDoesNotExist()
                 phone.app.back()
             }
         }
+        assertEquals("image", phone.requests.last())
     }
 }
