@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.PassphraseProblem
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.TypedProblem
@@ -38,6 +39,7 @@ class ChangePassphraseModel(private val session: VaultSession, private val scope
             when (val result = session.changePassphrase(currentHash, PassphraseHash.of(passphrase))) {
                 ChangeResult.SAVED -> finish()
                 ChangeResult.WRONG_PASSPHRASE -> currentProblem.current = "This is not your current passphrase"
+                ChangeResult.USED_BEFORE -> new.problem.current = PassphraseProblem.USED_BEFORE
                 else -> failure = result
             }
             isBusy = false

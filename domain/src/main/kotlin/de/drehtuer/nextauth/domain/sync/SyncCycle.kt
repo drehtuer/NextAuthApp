@@ -60,12 +60,14 @@ internal class SyncCycle(
 
     private suspend fun receive(file: ByteArray, data: SyncData): SyncOutcome? {
         val hash = session.currentHash ?: return SyncOutcome.Interrupted
-        for (candidate in listOfNotNull(hash, request.passphrase) + data.previousHashes(hash)) {
+        // The previous ones come first, so that an old version on the server never brings back its passphrase.
+        val known = listOf(hash) + data.previousHashes(hash)
+        for (candidate in (known + listOfNotNull(request.passphrase)).distinct()) {
             when (val result = session.decode(file, candidate)) {
                 is DecodeResult.Opened -> {
-                    val isNewPassphrase = candidate == request.passphrase
+                    val isNewPassphrase = candidate !in known
                     val received = ReceivedVault(file, result.vault, candidate, isNewPassphrase)
-                    return session.receive(received, data.digest).toOutcome()
+                    return session.receive(received).toOutcome()
                 }
                 is DecodeResult.Failed ->
                     if (result.problem != DecodeProblem.WRONG_PASSPHRASE) return result.problem.toOutcome()
@@ -105,8 +107,8 @@ internal class SyncCycle(
                 etag = etag,
                 digest = synchronised.digest,
                 lastSuccess = now(),
-                // If the passphrase was changed during the upload, the server needs what was added for this.
-                previousHashes = it.previousHashes - synchronised.data.previousHashes.toSet(),
+                // The others are not needed any more, except to recognise an old version that somebody puts back.
+                previousHashes = it.previousHashes.takeLast(KEPT_HASHES),
             )
         }
         return if (isRecorded) SyncOutcome.Done else SyncOutcome.Failed(SyncProblem.PHONE_STORAGE_FAILED)
@@ -133,6 +135,9 @@ internal class SyncCycle(
 
     private companion object {
         const val MAX_ATTEMPTS = 3
+
+        /** Each of them costs a second whenever the passphrase was changed on another device. */
+        const val KEPT_HASHES = 3
         val LOCK_WAIT = 2.seconds
     }
 }
@@ -168,5 +173,6 @@ private fun ChangeResult.toOutcome(): SyncOutcome? = when (this) {
     ChangeResult.SAVED -> null
     ChangeResult.LOCKED -> SyncOutcome.Interrupted
     ChangeResult.STORAGE_FULL -> SyncOutcome.Failed(SyncProblem.PHONE_STORAGE_FULL)
-    ChangeResult.FAILED, ChangeResult.WRONG_PASSPHRASE -> SyncOutcome.Failed(SyncProblem.PHONE_STORAGE_FAILED)
+    ChangeResult.FAILED, ChangeResult.WRONG_PASSPHRASE, ChangeResult.USED_BEFORE ->
+        SyncOutcome.Failed(SyncProblem.PHONE_STORAGE_FAILED)
 }

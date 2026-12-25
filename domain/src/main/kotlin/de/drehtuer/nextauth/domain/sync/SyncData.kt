@@ -25,8 +25,8 @@ value class FileDigest(val hex: String) {
  * @property etag of the last synchronised version, or null if the server did not tell it
  * @property digest of the last synchronised version. If it is not known, both sides have to be merged
  * @property lastSuccess null if the vault was never synchronised
- * @property previousHashes the passphrase hashes that can open the version on the server, if the passphrase was changed
- * on this phone since then. They are encrypted with a key derived from the current one
+ * @property previousHashes the hashes of the passphrases before the current one. They can open the version on the
+ * server if it is older than the last change. They are encrypted with a key derived from the current one
  */
 data class SyncData(
     val path: RemotePath,
@@ -71,6 +71,9 @@ class SyncRecords(private val store: SyncStore) : PassphraseRecords {
         val added = hashes.map { encrypt(SecretBytes(it.toByteArray()), key) }
         store.save(data.copy(previousHashes = data.previousHashes + added))
     }
+
+    override fun wasUsed(currentHash: PassphraseHash, hash: PassphraseHash): Boolean =
+        hash in store.load()?.previousHashes(currentHash).orEmpty()
 
     override suspend fun keepOnly(hash: PassphraseHash): Unit = synchronized(this) {
         val data = store.load() ?: return

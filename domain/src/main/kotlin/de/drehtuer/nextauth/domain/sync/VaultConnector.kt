@@ -157,9 +157,12 @@ class VaultConnector(
         storedFile = null
     }
 
-    private fun store(account: NextcloudAccount, data: SyncData): ConnectResult = when {
-        phone.sync.save(data) && phone.credentials.save(account) -> ConnectResult.Connected()
-        else -> STORAGE_FAILED
+    /** If this fails, an account from before keeps its data. */
+    private fun store(account: NextcloudAccount, data: SyncData): ConnectResult {
+        val before = phone.sync.load()
+        if (phone.sync.save(data) && phone.credentials.save(account)) return ConnectResult.Connected()
+        if (before == null) phone.sync.delete() else phone.sync.save(before)
+        return STORAGE_FAILED
     }
 
     private class TemporarySyncStore(var data: SyncData) : SyncStore {

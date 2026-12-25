@@ -1,6 +1,5 @@
 package de.drehtuer.nextauth.domain.vault
 
-import de.drehtuer.nextauth.domain.sync.FileDigest
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,6 +25,9 @@ class VaultSessionTest {
     private val records = object : PassphraseRecords {
         var hashes = listOf(hash)
         var fails = false
+        var used = emptySet<PassphraseHash>()
+
+        override fun wasUsed(currentHash: PassphraseHash, hash: PassphraseHash) = hash in used
 
         override suspend fun add(currentHash: PassphraseHash, newHash: PassphraseHash): Boolean {
             if (!fails) hashes = listOf(currentHash, newHash)
@@ -206,19 +208,32 @@ class VaultSessionTest {
     fun `a received version is stored as it is if the phone has nothing new`() = runTest {
         files.vault = codec.encode(vault, hash)
         val session = session()
-        val shorter = vault.copy(entries = vault.entries.take(1))
-        for ((other, digest) in listOf(
-            // Without changes on this phone, even an entry that is missing in the other version is not brought back.
-            shorter to FileDigest.of(checkNotNull(files.vault)),
-            shorter.withEntry("There") to null,
-        )) {
-            val received = received(other)
-            assertEquals(ChangeResult.SAVED, session.receive(received, digest))
-            assertContentEquals(received.file, files.vault)
-            assertEquals(other, session.vault.value)
-        }
+        val received = received(vault.withEntry("There"))
+        assertEquals(ChangeResult.SAVED, session.receive(received))
+        assertContentEquals(received.file, files.vault)
+        assertEquals(received.vault, session.vault.value)
         assertEquals(0, saves)
         assertEquals(0, session.edits.value)
+    }
+
+    @Test
+    fun `an old version that comes back takes nothing away`() = runTest {
+        files.vault = codec.encode(vault, hash)
+        val session = session()
+        val old = vault.copy(entries = vault.entries.take(1))
+        assertEquals(ChangeResult.SAVED, session.receive(received(old)))
+        assertEquals(vault.providers(), session.vault.value?.providers())
+        assertEquals(vault.providers(), savedVault().providers())
+    }
+
+    @Test
+    fun `a passphrase that was used before is not taken again`() = runTest {
+        files.vault = codec.encode(vault, hash)
+        val session = session()
+        records.used = setOf(newHash)
+        assertEquals(ChangeResult.USED_BEFORE, session.changePassphrase(hash, newHash))
+        assertEquals(hash, session.currentHash)
+        assertEquals(vault, savedVault())
     }
 
     @Test
@@ -226,12 +241,12 @@ class VaultSessionTest {
         files.vault = codec.encode(vault, hash)
         val session = session()
         session.change { it.withEntry("Here") }
-        assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("There")), null))
+        assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("There"))))
         assertTrue(savedVault().providers().containsAll(listOf("Here", "There")))
         assertEquals(session.vault.value, savedVault())
         assertEquals(1, session.edits.value)
         val file = files.vault
-        assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash), null))
+        assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash)))
         assertContentEquals(file, files.vault)
     }
 
@@ -240,13 +255,13 @@ class VaultSessionTest {
         runTest {
             files.vault = codec.encode(vault, hash)
             val session = session()
-            assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("Old"), newHash), null))
+            assertEquals(ChangeResult.SAVED, session.receive(received(vault.withEntry("Old"), newHash)))
             assertTrue("Old" in savedVault(hash).providers())
             records.fails = true
-            assertEquals(ChangeResult.FAILED, session.receive(received(vault, newHash, isNew = true), null))
+            assertEquals(ChangeResult.FAILED, session.receive(received(vault, newHash, isNew = true)))
             assertEquals(session.vault.value, savedVault(hash))
             records.fails = false
-            assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash, isNew = true), null))
+            assertEquals(ChangeResult.SAVED, session.receive(received(vault, newHash, isNew = true)))
             assertEquals(session.vault.value, savedVault(newHash))
             assertTrue("Old" in savedVault(newHash).providers())
             assertEquals(newHash, session.currentHash)
@@ -257,14 +272,14 @@ class VaultSessionTest {
     fun `a received version changes nothing if the phone's file cannot be read or written`() = runTest {
         val session = session()
         assertNull(session.withFile { it })
-        assertEquals(ChangeResult.FAILED, session.receive(received(vault), null))
+        assertEquals(ChangeResult.FAILED, session.receive(received(vault)))
         files.vault = codec.encode(vault, hash)
         files.failure = StoreResult.STORAGE_FULL
-        assertEquals(ChangeResult.STORAGE_FULL, session.receive(received(vault.withEntry("There")), null))
+        assertEquals(ChangeResult.STORAGE_FULL, session.receive(received(vault.withEntry("There"))))
         assertEquals(vault, session.vault.value)
         assertContentEquals(files.vault, session.withFile { it })
         session.lock()
-        assertEquals(ChangeResult.LOCKED, session.receive(received(vault), null))
+        assertEquals(ChangeResult.LOCKED, session.receive(received(vault)))
         assertNull(session.withFile { it })
         assertNull(session.currentHash)
     }
