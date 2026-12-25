@@ -253,13 +253,47 @@ class KdbxVaultCodecTest : VaultCodecContract() {
         assertFails(DecodeProblem.TOO_MUCH_MEMORY, file.withMemory(memory), passphraseHash)
     }
 
-    /** Replaces the memory in the header and corrects the checksum behind it. The key is derived before it is used. */
-    private fun ByteArray.withMemory(memory: ULong): ByteArray {
+    @Test
+    fun `a file whose key would take too long to derive is refused before that`() {
+        val file = encode(emptyDatabase().withArgon2(memory = MEBIBYTE, iterations = 1U))
+        for (iterations in listOf(4097U, UInt.MAX_VALUE).map { it.toULong() } + ULong.MAX_VALUE) {
+            assertFails(DecodeProblem.TOO_SLOW, file.withNumber('I', iterations), passphraseHash)
+        }
+        // Without any memory, the number of iterations alone counts.
+        assertFails(DecodeProblem.TOO_SLOW, file.withNumber('M', 0U).withNumber('I', 1UL shl 32), passphraseHash)
+        assertFails(DecodeProblem.TOO_SLOW, encode(withAes(rounds = 200_000_001U)), passphraseHash)
+        assertFails(DecodeProblem.TOO_SLOW, encode(oldDatabase()).withOldRounds(200_000_001U), passphraseHash)
+        assertFails(DecodeProblem.TOO_SLOW, encode(oldDatabase()).withOldRounds(ULong.MAX_VALUE), passphraseHash)
+    }
+
+    @Test
+    fun `files with other settings of the key open`() {
+        for (database in listOf(withAes(rounds = 100_000U), oldDatabase())) openFile(encode(database))
+    }
+
+    private fun oldDatabase() = KeePassDatabase.Ver3x.create("Old", Meta(), passphraseCredentials())
+
+    private fun withAes(rounds: ULong): KeePassDatabase {
+        val database = assertIs<KeePassDatabase.Ver4x>(emptyDatabase())
+        val salt = assertIs<KdfParameters.Argon2>(database.header.kdfParameters).salt
+        return database.copy(header = database.header.copy(kdfParameters = KdfParameters.Aes(rounds, salt)))
+    }
+
+    /** Replaces the rounds in the header of a KDBX 3 file, which has no checksum. */
+    private fun ByteArray.withOldRounds(rounds: ULong): ByteArray {
+        val value = Buffer().write(this).indexOf(byteArrayOf(6, 8, 0).toByteString()).toInt() + 3
+        return copyOf().also { for (index in 0 until 8) it[value + index] = (rounds shr (8 * index)).toByte() }
+    }
+
+    private fun ByteArray.withMemory(memory: ULong) = withNumber('M', memory)
+
+    /** Replaces a number in the header and corrects the checksum behind it, as everyone can without the passphrase. */
+    private fun ByteArray.withNumber(name: Char, number: ULong): ByteArray {
         val buffer = Buffer().write(this)
-        val value = buffer.indexOf(byteArrayOf('M'.code.toByte(), 8, 0, 0, 0).toByteString()).toInt() + 5
+        val value = buffer.indexOf(byteArrayOf(name.code.toByte(), 8, 0, 0, 0).toByteString()).toInt() + 5
         val headerSize = buffer.indexOf(byteArrayOf(0, 4, 0, 0, 0, 13, 10, 13, 10).toByteString()).toInt() + 9
         val changed = copyOf()
-        for (index in 0 until 8) changed[value + index] = (memory shr (8 * index)).toByte()
+        for (index in 0 until 8) changed[value + index] = (number shr (8 * index)).toByte()
         MessageDigest.getInstance("SHA-256").digest(changed.copyOf(headerSize)).copyInto(changed, headerSize)
         return changed
     }

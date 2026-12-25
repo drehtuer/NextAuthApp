@@ -36,6 +36,7 @@ enum class SyncProblem {
     NOT_A_VAULT,
     DAMAGED_FILE,
     TOO_MUCH_MEMORY,
+    TOO_SLOW,
     PHONE_STORAGE_FULL,
     PHONE_STORAGE_FAILED,
 }

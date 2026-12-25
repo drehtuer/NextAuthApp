@@ -33,6 +33,11 @@ internal fun SyncProblem.notice(path: RemotePath?, isConnecting: Boolean = false
             "The file on your Nextcloud needs too much memory",
             "Its settings ask for more than this phone gives an app. Lower them in your KeePass app.",
         )
+        SyncProblem.TOO_SLOW -> Notice(
+            "The file on your Nextcloud takes too long to open",
+            "It was not changed. Your vault on this phone is complete. If you use another KeePass app, lower the " +
+                "settings of the file there.",
+        )
         SyncProblem.PHONE_STORAGE_FULL ->
             Notice("The phone’s storage is full", "Free some space and try again. Nothing is lost.")
         SyncProblem.PHONE_STORAGE_FAILED ->

@@ -13,6 +13,7 @@ class ServerAddressTest {
             "HTTPS://Cloud.Example.ORG/" to "https://cloud.example.org",
             "https://example.org/NextCloud//" to "https://example.org/NextCloud",
             "cloud.example.org:8443/nextcloud" to "https://cloud.example.org:8443/nextcloud",
+            "cloud.example.org:65535" to "https://cloud.example.org:65535",
             "https://192.0.2.10" to "https://192.0.2.10",
             "https://[2001:db8::1]:8443" to "https://[2001:db8::1]:8443",
         )) {
@@ -39,7 +40,8 @@ class ServerAddressTest {
         for (input in listOf(
             "https://", "https:///path", "cloud example.org", "https://cloud.example.org/?a=1",
             "https://cloud.example.org/#top", "https://alice@cloud.example.org", "https://[broken", "://x",
-            "https://cloud.example.org:port",
+            "https://cloud.example.org:port", "https://cloud.example.org:0", "cloud.example.org:65536",
+            "cloud.example.org:99999",
         )) {
             assertEquals(ServerAddress.Invalid(LoginProblem.MALFORMED_ADDRESS), ServerAddress.parse(input), input)
         }

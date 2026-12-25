@@ -19,6 +19,7 @@ class KdbxVaultCodec : VaultCodec {
         return when {
             header.version !in SUPPORTED_VERSIONS -> DecodeResult.Failed(DecodeProblem.UNKNOWN_FORMAT)
             header.isDamaged() -> DecodeResult.Failed(DecodeProblem.DAMAGED)
+            header.isTooSlow() -> DecodeResult.Failed(DecodeProblem.TOO_SLOW)
             else -> decodeContent(file, hash, header.version == KDBX_3)
         }
     }
