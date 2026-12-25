@@ -2,13 +2,18 @@ package de.drehtuer.nextauth.domain.lock
 
 import de.drehtuer.nextauth.domain.vault.testVault
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -62,6 +67,26 @@ class AutoLockTest {
         unlocked(LockTime.IMMEDIATELY).appLeft()
         pass(Duration.ZERO)
         assertEquals(true, isLocked)
+    }
+
+    @Test
+    fun `a vault that is still opening when the time is up is locked at once`() = runTest {
+        phone.dispatcher = StandardTestDispatcher(testScheduler)
+        val slow = phone.Process()
+        slow.settings.update { it.copy(lockTime = LockTime.IMMEDIATELY) }
+        val autoLock = AutoLock(slow.lock, slow.settings, backgroundScope) { currentTime.milliseconds }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { slow.lock.unlock("the passphrase") }
+        assertIs<LockState.Opening>(slow.lock.state.value)
+        autoLock.appLeft()
+        pass(1.minutes)
+        assertIs<LockState.Locked>(slow.lock.state.value)
+        assertNull(slow.lock.session.value)
+
+        // Back in the app, nothing is left of this.
+        autoLock.appReturned()
+        slow.lock.unlock("the passphrase")
+        pass(1.minutes)
+        assertIs<LockState.Unlocked>(slow.lock.state.value)
     }
 
     @Test

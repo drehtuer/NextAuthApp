@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui.connect
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -98,8 +99,9 @@ class ConnectModel(private val logins: Logins, val status: StateFlow<SyncStatus>
         isEnteringPassphrase = false
     }
 
-    /** What was typed goes to the login, which stays if the app is locked. */
+    /** What was typed goes to the login, which stays if the app is locked. The passphrase does not. */
     override fun left() {
+        passphrase.clearText()
         val state = now
         val typedAddress = address.text.toString()
         val typedPath = path.text.toString()

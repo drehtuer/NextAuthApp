@@ -19,6 +19,7 @@ import de.drehtuer.nextauth.ui.PASSPHRASE
 import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.click
 import de.drehtuer.nextauth.ui.enterPin
+import de.drehtuer.nextauth.ui.left
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.resumed
 import de.drehtuer.nextauth.ui.showApp
@@ -48,6 +49,23 @@ class UnlockScreenTest {
             onNodeWithText("Passphrase").performImeAction()
             waitForIdle()
             assertEquals(Screen.EntryList, phone.screen)
+        }
+    }
+
+    @Test
+    fun `what was typed is gone when the user has left the app`() {
+        phone.lockWith(QuickUnlockInput.Pin("123456"))
+        showApp(phone) {
+            click("1")
+            phone.app.left()
+            waitForIdle()
+            onNodeWithContentDescription("0 digits entered").assertIsDisplayed()
+            click("Use the passphrase")
+            onNodeWithText("Passphrase").performTextInput("correct horse batery")
+            phone.app.left()
+            waitForIdle()
+            onNodeWithText("Unlock").assertIsNotEnabled()
+            assertEquals("", phone.model<UnlockModel>().passphrase.text.toString())
         }
     }
 

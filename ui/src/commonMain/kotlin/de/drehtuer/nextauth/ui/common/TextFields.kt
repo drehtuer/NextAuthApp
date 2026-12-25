@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.inputText
@@ -98,6 +100,8 @@ internal fun SecretField(
     onEnter: (() -> Unit)? = null,
 ) {
     var isVisible by remember { mutableStateOf(false) }
+    val isInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(isInFront) { if (!isInFront) isVisible = false }
     val focus = LocalFocusManager.current
     val interactions = remember { MutableInteractionSource() }
     val eye: @Composable () -> Unit = {
