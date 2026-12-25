@@ -405,18 +405,20 @@ stateDiagram-v2
 * After an entry was added, `EntryList` appears with its code visible, because the website usually asks for it now.
 * Going back in `ManualEntry`, or while an entry is edited, asks before it discards what was typed.
 * Deleting an entry leads from `EntryDetails` back to `EntryList`. `RecycleBin` shows the deleted entries of all folders
-in the recycle bin. Restoring puts an entry into its previous folder, or to the top level if this is gone or deleted.
+in the recycle bin, and folders that were deleted with their content, which are only restored or deleted as a whole.
+Restoring puts an entry or folder into its previous folder, or to the top level if this is gone or deleted.
 * `EntryDetails` hides a visible key and its QR code when the user leaves the app.
 * `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
 is visible. A favourite is at two places in the list, and its code is only visible at one of them. Each row has the
 height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
 screen. Back leads from a folder to the one above it, and ends a search. `ListPosition` remembers the folder and the
-search while another screen is shown, until the app is locked.
+search while another screen is shown, until the app is locked. New entries come into the open folder unless another one
+is chosen. While entries are selected, only those are shown, and back ends that.
 * Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app. It also does so in
 `QuickUnlockSetup` at the first start, because the user has to choose first.
-* Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for one action are dialogs
-of the current screen.
+* Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for
+one action are dialogs of the current screen.
 * The user decides about quick unlock once after the first opening, and the decision can also be against it. Until then,
 `QuickUnlockSetup` appears after each unlocking.
 * The system's fingerprint prompt opens by itself when the user comes to a locked app, but not after "lock now".

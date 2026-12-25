@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.qr.QrCodes
-import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.domain.vault.EntryTexts
 import de.drehtuer.nextauth.domain.vault.FolderChoice
@@ -19,11 +18,11 @@ import de.drehtuer.nextauth.domain.vault.withRecycledEntry
 import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.TypedProblem
+import de.drehtuer.nextauth.ui.common.VaultChange
 import de.drehtuer.nextauth.ui.lock.UnlockAgainModel
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 /** What the user has typed to change [entry]. The [folder] is null for the top level. */
 class EntryEditing(entry: VaultEntry, vault: Vault) {
@@ -84,19 +83,14 @@ class EntryDetailsModel(
     /** Whether the user is asked before the entry is deleted. */
     var isDeleting by mutableStateOf(false)
 
-    private var retry: () -> Unit = {}
-
-    /** Why the last change was not saved. */
-    var failure by mutableStateOf<ChangeResult?>(null)
-        private set
+    val change = VaultChange(session, scope)
 
     /** Asks the user to unlock again before the key is shown. */
     var asking by mutableStateOf<UnlockAgainModel?>(null)
         private set
     var isKeyVisible by mutableStateOf(false)
         private set
-    override var isBusy by mutableStateOf(false)
-        private set
+    override val isBusy: Boolean get() = change.isBusy
 
     override val hasStepBack: Boolean get() = editing != null || isKeyVisible
 
@@ -114,7 +108,7 @@ class EntryDetailsModel(
     fun discard() {
         editing = null
         isDiscarding = false
-        failure = null
+        change.giveUp()
     }
 
     fun keep() {
@@ -124,24 +118,19 @@ class EntryDetailsModel(
     fun save() {
         val editing = editing
         if (isBusy || editing == null || !editing.check()) return
-        change(::discard) { it.withEditedEntry(id, editing.texts, editing.folder ?: it.topLevel.id, services.now()) }
+        change.save(::discard) {
+            it.withEditedEntry(id, editing.texts, editing.folder ?: it.topLevel.id, services.now())
+        }
     }
 
     /** Moves the entry to the recycle bin, after the user was asked. */
     fun delete() {
         isDeleting = false
-        if (!isBusy) change(onDeleted) { it.withRecycledEntry(id, newBin = UUID.randomUUID(), services.now()) }
+        change.save(onDeleted) { it.withRecycledEntry(id, newBin = UUID.randomUUID(), services.now()) }
     }
 
     /** Marks the entry as a favourite, or removes the mark. */
-    fun setFavourite(isFavourite: Boolean) {
-        if (!isBusy) change({}) { it.withFavourite(id, isFavourite, services.now()) }
-    }
-
-    /** Repeats the change that was not saved. */
-    fun tryAgain() {
-        if (!isBusy) retry()
-    }
+    fun setFavourite(isFavourite: Boolean) = change.save { it.withFavourite(id, isFavourite, services.now()) }
 
     fun askForKey() {
         asking = UnlockAgainModel(services.unlockAgain, scope) {
@@ -157,16 +146,5 @@ class EntryDetailsModel(
 
     override fun left() {
         isKeyVisible = false
-    }
-
-    private fun change(onSaved: () -> Unit, edit: (Vault) -> Vault) {
-        isBusy = true
-        failure = null
-        retry = { change(onSaved, edit) }
-        scope.launch {
-            val result = session.change(edit)
-            isBusy = false
-            if (result == ChangeResult.SAVED) onSaved() else failure = result
-        }
     }
 }

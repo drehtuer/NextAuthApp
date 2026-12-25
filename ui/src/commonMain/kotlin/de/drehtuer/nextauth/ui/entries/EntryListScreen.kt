@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -28,13 +27,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import de.drehtuer.nextauth.domain.vault.SortOrder
+import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
+import de.drehtuer.nextauth.domain.vault.VaultFolder
+import de.drehtuer.nextauth.domain.vault.listedEntries
+import de.drehtuer.nextauth.domain.vault.usedFolder
 import de.drehtuer.nextauth.ui.common.IconAction
 import de.drehtuer.nextauth.ui.common.LargeCard
 import de.drehtuer.nextauth.ui.common.MainButton
@@ -42,23 +47,29 @@ import de.drehtuer.nextauth.ui.common.Notice
 import de.drehtuer.nextauth.ui.common.PlainButton
 import de.drehtuer.nextauth.ui.common.SectionTitle
 import de.drehtuer.nextauth.ui.common.SilentIcon
+import de.drehtuer.nextauth.ui.common.TonalButton
 import de.drehtuer.nextauth.ui.common.TopBar
+import de.drehtuer.nextauth.ui.common.VaultChange
+import de.drehtuer.nextauth.ui.common.isFontLarge
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_add
-import de.drehtuer.nextauth.ui.icons.ic_delete
+import de.drehtuer.nextauth.ui.icons.ic_folder
 import de.drehtuer.nextauth.ui.icons.ic_keyboard
 import de.drehtuer.nextauth.ui.icons.ic_lock
-import de.drehtuer.nextauth.ui.icons.ic_more
+import de.drehtuer.nextauth.ui.icons.ic_move
 import de.drehtuer.nextauth.ui.icons.ic_scan
 import de.drehtuer.nextauth.ui.icons.ic_search
 import de.drehtuer.nextauth.ui.icons.ic_star
+import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** How often the countdown is drawn. */
 private val STEP = 200.milliseconds
 
-private const val RECYCLE_BIN = "Recycle bin"
+internal const val RECYCLE_BIN = "Recycle bin"
+
+private const val APP_NAME = "NextAuth"
 
 /** What starts each way to add an entry. */
 internal class AddActions(val onScan: () -> Unit, val onImage: () -> Unit, val onType: () -> Unit)
@@ -74,38 +85,76 @@ internal class EntryListActions(
 
 @Composable
 internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
-    val search = model.search
-    if (search == null) FolderScreen(model, actions) else SearchScreen(model, search, actions)
+    // It is null for a moment after locking.
+    val vault = model.vault.collectAsState().value ?: return
+    val folder = model.position.folderIn(vault)
+    val search = model.position.search
+    val selected = model.selection.selected
+    when {
+        selected != null -> SelectionScreen(model, vault, folder, selected)
+        search != null -> SearchScreen(model, vault, search, actions)
+        else -> FolderScreen(model, vault, folder, actions)
+    }
+    FolderDialogs(model.folders, vault)
 }
 
 @Composable
-private fun FolderScreen(model: EntryListModel, actions: EntryListActions) {
-    val vault by model.vault.collectAsState()
-    val items = remember(vault) { vault?.listItems().orEmpty() }
+private fun FolderScreen(model: EntryListModel, vault: Vault, folder: VaultFolder, actions: EntryListActions) {
+    val columns = if (isFontLarge()) 1 else 2
+    val items = remember(vault, folder, columns) { vault.folderItems(folder.id, SortOrder(), columns) }
     var isAdding by remember { mutableStateOf(false) }
     val messages = remember { SnackbarHostState() }
     LaunchedEffect(model) {
         val news = model.takeNews()?.content ?: return@LaunchedEffect
         messages.showSnackbar("${news.title} added. Enter this code on the website.")
     }
+    val isTopLevel = folder == vault.topLevel
+    val isUnused = isTopLevel && items.isEmpty()
     Scaffold(
         topBar = {
-            TopBar("NextAuth") {
+            val above = vault.usedFolder(folder.parent)?.takeIf { it != vault.topLevel }
+            TopBar(
+                if (isTopLevel) APP_NAME else folder.name,
+                if (isTopLevel) null else model::stepBack,
+                backLabel = "Back to ${above?.name ?: APP_NAME}",
+            ) {
                 IconAction(Res.drawable.ic_search, "Search", onClick = model::startSearch)
                 IconAction(Res.drawable.ic_lock, "Lock now", onClick = actions.onLock)
-                MoreMenu(actions)
+                MoreMenu(
+                    menuItems(
+                        model,
+                        vault,
+                        folder,
+                        hasEntries = items.any {
+                            it is ListItem.Row && !it.isOnTop
+                        },
+                        actions,
+                    ),
+                )
             }
         },
         snackbarHost = { SnackbarHost(messages) { Snackbar(it, shape = MaterialTheme.shapes.small) } },
-        floatingActionButton = { if (items.isNotEmpty()) AddButton { isAdding = true } },
+        floatingActionButton = { if (!isUnused) AddButton { isAdding = true } },
     ) { padding ->
-        if (items.isEmpty()) {
-            EmptyVault(actions, Modifier.padding(padding))
-        } else {
-            Entries(model, items, actions, Modifier.padding(padding))
+        Column(Modifier.padding(padding)) {
+            ListFailure(model.change)
+            when {
+                isUnused -> EmptyVault(actions)
+                items.isEmpty() -> EmptyFolder(canMove = vault.listedEntries().isNotEmpty()) {
+                    model.selection.startFor(folder.id)
+                }
+                // Each folder begins at its top.
+                else -> key(folder.id) { Entries(model, items, actions) }
+            }
         }
     }
     if (isAdding) AddSheet(actions.add) { isAdding = false }
+}
+
+/** Says above the list that a change was not saved. */
+@Composable
+internal fun ListFailure(change: VaultChange) {
+    if (change.failure != null) Box(Modifier.padding(16.dp, 8.dp)) { FailureBanner(change) }
 }
 
 @Composable
@@ -119,25 +168,9 @@ private fun AddButton(onClick: () -> Unit) = ExtendedFloatingActionButton(
     Text("Add")
 }
 
-/** What is needed less often. */
 @Composable
-private fun MoreMenu(actions: EntryListActions) {
-    var isOpen by remember { mutableStateOf(false) }
-    Box {
-        IconAction(Res.drawable.ic_more, "More") { isOpen = true }
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }, shape = MaterialTheme.shapes.medium) {
-            DropdownMenuItem(
-                { Text(RECYCLE_BIN, style = MaterialTheme.typography.bodyLarge) },
-                actions.onRecycleBin,
-                leadingIcon = { SilentIcon(Res.drawable.ic_delete) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyVault(actions: EntryListActions, modifier: Modifier) = Column(
-    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp),
+private fun EmptyVault(actions: EntryListActions) = Column(
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     LargeCard(
@@ -153,9 +186,19 @@ private fun EmptyVault(actions: EntryListActions, modifier: Modifier) = Column(
     PlainButton(RECYCLE_BIN, onClick = actions.onRecycleBin)
 }
 
+/** @param canMove whether there are entries that can be moved here with [onMove] */
+@Composable
+private fun EmptyFolder(canMove: Boolean, onMove: () -> Unit) =
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp)) {
+        LargeCard(
+            Res.drawable.ic_folder,
+            Notice("This folder is empty", "Add an entry here, or move some from another folder."),
+        ) { if (canMove) TonalButton("Move entries here", Res.drawable.ic_move, onMove) }
+    }
+
 /** The [items], of which one can have its code visible. */
 @Composable
-internal fun Entries(model: EntryListModel, items: List<ListItem>, actions: EntryListActions, modifier: Modifier) {
+internal fun Entries(model: EntryListModel, items: List<ListItem>, actions: EntryListActions) {
     LaunchedEffect(model.revealed) {
         while (model.revealed != null) {
             model.tick()
@@ -164,26 +207,7 @@ internal fun Entries(model: EntryListModel, items: List<ListItem>, actions: Entr
     }
     // An entry that was just added is visible with its code, below what is before it.
     val first = remember(model) { items.indexOfFirst { it is ListItem.Row && it.place == model.revealed } - 1 }
-    LazyColumn(
-        modifier.fillMaxSize(),
-        rememberLazyListState(first.coerceAtLeast(0)),
-        // The last entry can be scrolled above the button.
-        PaddingValues(start = 16.dp, end = 16.dp, bottom = 104.dp),
-    ) {
-        items(items, key = { it.key }) { item ->
-            when (item) {
-                ListItem.FavouritesTitle -> SectionTitle("Favourites", Res.drawable.ic_star)
-                ListItem.EntriesTitle -> SectionTitle("Entries")
-                is ListItem.Found -> FoundText(item.count)
-                is ListItem.Row -> Entry(model, item, actions)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Entry(model: EntryListModel, item: ListItem.Row, actions: EntryListActions) =
-    InGroup(item.isFirst, item.isLast) {
+    ItemList(items, rememberLazyListState(first.coerceAtLeast(0)), model::openFolder) { item ->
         val code = model.codeOf(item.entry, item.isOnTop)
         EntryRow(
             item.entry.content,
@@ -193,8 +217,36 @@ private fun Entry(model: EntryListModel, item: ListItem.Row, actions: EntryListA
             onCopy = { if (code != null) actions.onCopy(model.copy(code)) },
             onDetails = { actions.onDetails(item.entry) },
             folder = item.folder,
+            // Only what is at its regular place in the open folder can be selected.
+            onSelect = { model.select(item.entry) }.takeUnless { item.isOnTop || model.position.search != null },
         )
     }
+}
+
+/** The [items] below each other, where the caller decides how an entry looks. */
+@Composable
+internal fun ItemList(
+    items: List<ListItem>,
+    state: LazyListState = rememberLazyListState(),
+    onFolder: (UUID) -> Unit = {},
+    row: @Composable (ListItem.Row) -> Unit,
+) = LazyColumn(
+    Modifier.fillMaxSize(),
+    state,
+    // The last entry can be scrolled above the button.
+    PaddingValues(start = 16.dp, end = 16.dp, bottom = 104.dp),
+) {
+    items(items, key = { it.key }) { item ->
+        when (item) {
+            ListItem.FavouritesTitle -> SectionTitle("Favourites", Res.drawable.ic_star)
+            ListItem.FoldersTitle -> SectionTitle("Folders")
+            ListItem.EntriesTitle -> SectionTitle("Entries")
+            is ListItem.Found -> FoundText(item.count)
+            is ListItem.Folders -> FolderTiles(item.tiles, onFolder)
+            is ListItem.Row -> InGroup(item.isFirst, item.isLast) { row(item) }
+        }
+    }
+}
 
 /** A row of a group that is too long to be drawn at once. */
 @Composable

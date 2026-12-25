@@ -22,8 +22,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.ui.common.IconAction
 import de.drehtuer.nextauth.ui.common.LargeCard
 import de.drehtuer.nextauth.ui.common.Notice
@@ -47,10 +46,9 @@ private const val FIELD = "Search all folders"
 
 /** The list while the user [searches][search]. */
 @Composable
-internal fun SearchScreen(model: EntryListModel, search: TextFieldState, actions: EntryListActions) {
-    val vault by model.vault.collectAsState()
+internal fun SearchScreen(model: EntryListModel, vault: Vault, search: TextFieldState, actions: EntryListActions) {
     val text = search.text.trim().toString()
-    val items = remember(vault, text) { vault?.foundItems(text).orEmpty() }
+    val items = remember(vault, text) { vault.foundItems(text) }
     Scaffold(topBar = { SearchBar(search, model::stepBack) }) { padding ->
         val content = Modifier.padding(padding).imePadding()
         when {
@@ -58,7 +56,7 @@ internal fun SearchScreen(model: EntryListModel, search: TextFieldState, actions
                 "Finds providers, accounts and notes in every folder.",
                 content.padding(24.dp, 16.dp),
             )
-            items.any { it is ListItem.Row } -> Entries(model, items, actions, content)
+            items.any { it is ListItem.Row } -> Box(content) { Entries(model, items, actions) }
             else -> Box(content.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp)) {
                 LargeCard(
                     Res.drawable.ic_search,
@@ -110,7 +108,7 @@ private fun SearchBar(search: TextFieldState, onClose: () -> Unit) = Row(
 }
 
 @Composable
-internal fun FoundText(count: Int) = QuietText(if (count == 1) "1 entry" else "$count entries", Modifier.padding(8.dp))
+internal fun FoundText(count: Int) = QuietText(entriesText(count), Modifier.padding(8.dp))
 
 @Composable
 private fun QuietText(text: String, modifier: Modifier) = Text(

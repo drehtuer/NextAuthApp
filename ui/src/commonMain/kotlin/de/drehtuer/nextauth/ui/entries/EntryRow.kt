@@ -1,8 +1,10 @@
 package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -17,8 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -45,6 +51,7 @@ private val ROW_HEIGHT = 72.dp
 /**
  * An entry of the list, with its [code] if this is revealed. An entry that has none leads to its details. The [folder]
  * is the name of the one that the entry is in, if it is not clear from where the row is.
+ * With a long press, [onSelect] begins to select entries.
  */
 @Composable
 internal fun EntryRow(
@@ -55,6 +62,7 @@ internal fun EntryRow(
     onCopy: () -> Unit,
     onDetails: () -> Unit,
     folder: String? = null,
+    onSelect: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val (background, foreground) = when {
@@ -70,7 +78,11 @@ internal fun EntryRow(
             Modifier
                 .weight(1f)
                 .heightIn(min = ROW_HEIGHT)
-                .clickable(onClick = if (content.parameters == null) onDetails else onToggle)
+                .combinedClickable(
+                    onLongClickLabel = "Select",
+                    onLongClick = onSelect,
+                    onClick = if (content.parameters == null) onDetails else onToggle,
+                )
                 .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                 // Read as one, and without being announced while the time goes on.
                 .clearAndSetSemantics { contentDescription = spokenText(content, code, folder) },
@@ -91,7 +103,7 @@ internal fun EntryRow(
                 "Details of ${content.name}",
                 Modifier.padding(horizontal = 4.dp),
                 colors.onSurfaceVariant,
-                onDetails,
+                onClick = onDetails,
             )
         } else {
             CopyButton(isCopied, foreground, background, onCopy)
@@ -99,8 +111,35 @@ internal fun EntryRow(
     }
 }
 
+/** An entry that can be selected. */
 @Composable
-private fun Names(content: EntryContent, folder: String?) = Column {
+internal fun SelectableRow(content: EntryContent, isSelected: Boolean, folder: String?, onToggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (isSelected) colors.primaryContainer else Color.Transparent)
+            .heightIn(min = ROW_HEIGHT)
+            .selectable(isSelected, role = Role.Checkbox, onClick = onToggle)
+            .padding(16.dp, 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Select ${spokenName(content, folder)}" },
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
+    ) {
+        val circle = Modifier.size(40.dp).clip(CircleShape)
+        if (isSelected) {
+            Box(circle.background(colors.primary), Alignment.Center) {
+                SilentIcon(Res.drawable.ic_check, tint = colors.onPrimary)
+            }
+        } else {
+            Box(circle.border(2.dp, colors.onSurfaceVariant, CircleShape))
+        }
+        Names(content, folder, Modifier.clearAndSetSemantics {})
+    }
+}
+
+@Composable
+private fun Names(content: EntryContent, folder: String?, modifier: Modifier = Modifier) = Column(modifier) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OneLine(
@@ -161,10 +200,14 @@ private fun CopyButton(isCopied: Boolean, background: Color, foreground: Color, 
 /** The [text] and the name of the [folder], if there is one. */
 private fun inFolder(text: String, folder: String?): String = if (folder == null) text else "$text in $folder".trim()
 
+private fun spokenName(content: EntryContent, folder: String?): String {
+    val name = inFolder(content.name, folder)
+    return if (content.favourite) "$name, favourite" else name
+}
+
 /** What a screen reader says for the entry, and what a tap on it does. It spells the digits of the code. */
 internal fun spokenText(content: EntryContent, code: CurrentCode?, folder: String? = null): String {
-    val place = inFolder(content.name, folder)
-    val name = if (content.favourite) "$place, favourite" else place
+    val name = spokenName(content, folder)
     return when {
         content.parameters == null -> "Open the details of $name"
         code == null -> "Show the code of $name"

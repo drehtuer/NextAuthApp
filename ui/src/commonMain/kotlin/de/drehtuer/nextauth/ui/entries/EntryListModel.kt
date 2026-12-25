@@ -8,10 +8,15 @@ import de.drehtuer.nextauth.domain.otp.CodeValidity
 import de.drehtuer.nextauth.domain.otp.validityAt
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
+import de.drehtuer.nextauth.domain.vault.VaultFolder
+import de.drehtuer.nextauth.domain.vault.VaultSession
+import de.drehtuer.nextauth.domain.vault.usedFolder
 import de.drehtuer.nextauth.ui.ScreenModel
+import de.drehtuer.nextauth.ui.common.VaultChange
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /** The code of an entry at one moment. */
@@ -27,17 +32,22 @@ data class CurrentCode(val digits: String, val validity: CodeValidity) {
 data class EntryPlace(val entry: UUID, val isOnTop: Boolean = false)
 
 /**
- * @param vault the open vault, or null after locking
  * @param now the phone's clock
  * @param position where the user was in the list before
  * @param added the entry that the user has just added, whose code is visible at once
  */
 class EntryListModel(
-    val vault: StateFlow<Vault?>,
+    private val session: VaultSession,
     private val now: () -> Instant,
-    private val position: ListPosition,
+    scope: CoroutineScope,
+    val position: ListPosition,
     added: UUID? = null,
 ) : ScreenModel {
+    val vault: StateFlow<Vault?> get() = session.vault
+    val change = VaultChange(session, scope)
+    val folders = FoldersModel(change, now, position)
+    val selection = SelectionModel(change, now)
+
     /** The place where a code is visible. There is never more than one. */
     var revealed by mutableStateOf(added?.let { EntryPlace(it) })
         private set
@@ -60,20 +70,40 @@ class EntryListModel(
         tick()
     }
 
-    /** What the user searches for, or null if nothing is searched. */
-    val search: TextFieldState? get() = position.search
-
     fun startSearch() {
         left()
         position.search = TextFieldState()
     }
 
-    override val hasStepBack: Boolean get() = search != null
+    /** Begins to select entries with [entry]. */
+    fun select(entry: VaultEntry) {
+        left()
+        selection.start(entry.id)
+    }
 
+    fun openFolder(folder: UUID) {
+        left()
+        position.folder = folder
+    }
+
+    override val isBusy: Boolean get() = change.isBusy
+
+    override val hasStepBack: Boolean
+        get() = selection.selected != null || position.search != null || position.folder != null
+
+    /** Ends selecting or searching, or leads to the folder above. */
     override fun stepBack() {
         left()
-        position.search = null
+        when {
+            selection.selected != null -> selection.stop()
+            position.search != null -> position.search = null
+            else ->
+                position.folder =
+                    vault.value?.let { it.usedFolder(position.folderIn(it).parent)?.belowTopLevel(it) }
+        }
     }
+
+    private fun VaultFolder.belowTopLevel(vault: Vault): UUID? = id.takeIf { it != vault.topLevel.id }
 
     /** To be called again and again while a code is visible. */
     fun tick() {

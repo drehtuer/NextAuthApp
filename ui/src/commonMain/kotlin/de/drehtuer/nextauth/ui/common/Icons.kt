@@ -31,6 +31,10 @@ internal fun IconAction(
     icon: DrawableResource,
     label: String,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
+    tint: Color? = null,
+    isEnabled: Boolean = true,
     onClick: () -> Unit,
-) = IconButton(onClick, modifier) { Icon(painterResource(icon), label, tint = tint) }
+) = IconButton(onClick, modifier, isEnabled) {
+    // A disabled button makes the colour around it paler.
+    Icon(painterResource(icon), label, tint = tint ?: LocalContentColor.current)
+}

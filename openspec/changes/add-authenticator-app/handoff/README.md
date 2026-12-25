@@ -210,14 +210,14 @@ A number of one uses the singular, such as "1 entry" and "1 change is waiting".
 | LIST-9 | "This folder is empty" / "Add an entry here, or move some from another folder." / "Move entries here" |
 | LIST-13 | "Add an entry" / "Scan a QR code", "The usual way" / "Choose an image", "A screenshot with a QR code" / "Type the key", "If the website shows it as text" / "Import from Google Authenticator", "Several entries at once" |
 | LIST-14 | "There is no QR code in this image" / "Choose an image that shows the whole code." / "Cancel" / "Choose another image" |
-| LIST-15 | "{number} selected" |
+| LIST-15 | "{number} selected"; before deleting: "Delete {number} entries?" / "They go to the recycle bin, and you can restore them from there." / the warning about two-factor login as for one entry / "Keep them" / "Delete" |
 | LIST-16 | "Not saved. Nothing has changed." / the reason, see [Problems](#problems) / "Try again" |
 | SEARCH-1 | "Search all folders" / "Finds providers, accounts and notes in every folder." |
 | SEARCH-2 | "{number} entries" |
 | SEARCH-3 | "Nothing found for “{text}”" / "Entries in the recycle bin are not searched." |
 | FOLDER-1 | "New folder" / "Name" / "Cancel" / "Create"; "Rename the folder" / "Rename" |
 | FOLDER-2 | "Move {number} entries to" / "Top level" / "New folder" / "Move here" |
-| FOLDER-3 | "Delete the folder “{name}”?" / "Its {number} entries go to the recycle bin with it. You can restore them from there. Two-factor login stays on at the providers." / "Keep it" / "Delete the folder" |
+| FOLDER-3 | "Delete the folder “{name}”?" / "Its {number} entries go to the recycle bin with it. You can restore them from there. Two-factor login stays on at the providers." / "Keep it" / "Delete the folder"; without entries: "It goes to the recycle bin, and you can restore it from there." |
 | SORT-1 | "Sort" / "Entries by": "Provider", "Account", "Date added" / "Folders by": "Name", "Date created" / "A to Z", "Z to A", for dates "Newest first", "Oldest first" / "Favourites are always sorted by provider and account." |
 
 ### Scan and ManualEntry

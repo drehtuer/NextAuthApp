@@ -26,7 +26,6 @@ import de.drehtuer.nextauth.ui.common.InfoRow
 import de.drehtuer.nextauth.ui.common.LargeCard
 import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.Notice
-import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.QuietBanner
 import de.drehtuer.nextauth.ui.common.RowGroup
@@ -34,7 +33,7 @@ import de.drehtuer.nextauth.ui.common.ScreenFrame
 import de.drehtuer.nextauth.ui.common.SilentIcon
 import de.drehtuer.nextauth.ui.common.WarningBanner
 import de.drehtuer.nextauth.ui.common.dateText
-import de.drehtuer.nextauth.ui.entries.failureNotice
+import de.drehtuer.nextauth.ui.entries.FailureBanner
 import de.drehtuer.nextauth.ui.entries.title
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_chevron_right
@@ -112,7 +111,7 @@ private fun Details(
         IconAction(Res.drawable.ic_delete, "Delete") { model.isDeleting = true }
     },
 ) {
-    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::tryAgain) }
+    FailureBanner(model.change)
     RowGroup { FavouriteRow(entry.content.favourite, model::setFavourite) }
     RowGroup {
         DetailRow("Account", entry.content.account)

@@ -18,6 +18,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -44,7 +46,7 @@ internal fun ScreenFrame(
     actions: @Composable RowScope.() -> Unit = {},
     bottom: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
-) = Scaffold(topBar = { TopBar(title, onBack, isClosed, actions) }) { padding ->
+) = Scaffold(topBar = { TopBar(title, onBack, isClosed, actions = actions) }) { padding ->
     ScrollingContent(padding, PaddingValues(16.dp, 8.dp), bottom, content)
 }
 
@@ -61,19 +63,18 @@ internal fun TopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     isClosed: Boolean = false,
+    backLabel: String = if (isClosed) "Close" else "Back",
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
     actions: @Composable RowScope.() -> Unit = {},
 ) = TopAppBar(
     title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     navigationIcon = {
         if (onBack != null) {
-            if (isClosed) {
-                IconAction(Res.drawable.ic_close, "Close", onClick = onBack)
-            } else {
-                IconAction(Res.drawable.ic_back, "Back", onClick = onBack)
-            }
+            IconAction(if (isClosed) Res.drawable.ic_close else Res.drawable.ic_back, backLabel, onClick = onBack)
         }
     },
     actions = actions,
+    colors = colors,
 )
 
 /** The [content] at the upper and the [bottom] at the lower end. If there is no room for both, they scroll. */

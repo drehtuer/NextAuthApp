@@ -17,12 +17,14 @@ import kotlinx.coroutines.launch
 /**
  * Adds one entry to the vault, however the user has entered it. If its key is already there, the user is asked first.
  *
+ * @property folder the one for the entry unless another is chosen, or null for the top level
  * @param onAdded is called with the ID of the new entry after it was saved
  */
 class EntryAdding(
     private val session: VaultSession,
     private val now: () -> Instant,
     private val scope: CoroutineScope,
+    val folder: UUID?,
     private val onAdded: (UUID) -> Unit,
 ) {
     /** The entry to add, and its folder, or null for the top level. */
@@ -38,7 +40,7 @@ class EntryAdding(
     var isBusy by mutableStateOf(false)
         private set
 
-    fun add(entry: NewEntry, folder: UUID? = null) {
+    fun add(entry: NewEntry, folder: UUID? = this.folder) {
         if (isBusy) return
         pending = entry to folder
         failure = null

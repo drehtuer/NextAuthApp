@@ -9,10 +9,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.ui.common.InputField
 import de.drehtuer.nextauth.ui.common.MainButton
-import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import de.drehtuer.nextauth.ui.entries.FailureBanner
 import de.drehtuer.nextauth.ui.entries.FolderField
-import de.drehtuer.nextauth.ui.entries.failureNotice
 import de.drehtuer.nextauth.ui.entries.text
 
 @Composable
@@ -22,7 +21,7 @@ internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack:
     isClosed = true,
     bottom = { MainButton("Save", isBusy = model.isBusy, onClick = model::save) },
 ) {
-    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::save) }
+    FailureBanner(model.change, model::save)
     InputField("Provider", editing.provider, problem = editing.nameProblem.current?.text)
     InputField("Account", editing.account)
     InputField("Link to the website (optional)", editing.link, KeyboardType.Uri, editing.linkProblem.current?.text)
