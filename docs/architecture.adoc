@@ -408,7 +408,8 @@ stateDiagram-v2
 in the recycle bin. Restoring puts an entry into its previous folder, or to the top level if this is gone or deleted.
 * `EntryDetails` hides a visible key and its QR code when the user leaves the app.
 * `EntryList` holds the one visible code, and hides it when the user leaves the app. The time only goes on while a code
-is visible. Each row has the height for a code from the start, so that the list does not move.
+is visible. A favourite is at two places in the list, and its code is only visible at one of them. Each row has the
+height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
 screen. Back leads from a folder to the one above it.
 * Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app. It also does so in

@@ -45,7 +45,7 @@ class ManualEntryModelTest {
         assertEquals(8, added.content.parameters?.digits)
         assertEquals(OtpAlgorithm.SHA256, added.content.parameters?.algorithm)
         assertEquals(Screen.EntryList, phone.screen)
-        assertEquals(added.id, phone.model<EntryListModel>().revealed)
+        assertEquals(added.id, phone.model<EntryListModel>().revealed?.entry)
 
         // Later, the list starts without a visible code again.
         phone.app.open(Screen.ManualEntry)

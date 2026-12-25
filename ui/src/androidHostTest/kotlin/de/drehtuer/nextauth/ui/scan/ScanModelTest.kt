@@ -42,7 +42,7 @@ class ScanModelTest {
         val added = phone.storedVault().run { entries.last().also { assertEquals(topLevel.id, it.folder) } }
         assertEquals("GitHub" to "bob", added.content.run { provider to account })
         assertEquals(8, added.content.parameters?.digits)
-        assertEquals(added.id, phone.model<EntryListModel>().revealed)
+        assertEquals(added.id, phone.model<EntryListModel>().revealed?.entry)
     }
 
     @Test

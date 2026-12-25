@@ -1,7 +1,9 @@
 package de.drehtuer.nextauth.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
 
 private const val LARGE_FONT = 1.5f
 
@@ -36,14 +39,16 @@ internal fun OneLine(
     overflow: TextOverflow = TextOverflow.Ellipsis,
 ) = Text(text, modifier, color, style = style, maxLines = 1, overflow = overflow)
 
-/** The title of a part of the screen. */
+/** The title of a part of the screen, with an [icon] before it if there is one. */
 @Composable
-internal fun SectionTitle(text: String) = Text(
-    text,
-    Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp).semantics { heading() },
-    color = MaterialTheme.colorScheme.primary,
-    style = MaterialTheme.typography.labelLarge,
-)
+internal fun SectionTitle(text: String, icon: DrawableResource? = null) = Row(
+    Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp).semantics(mergeDescendants = true) { heading() },
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    if (icon != null) SilentIcon(icon, Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+}
 
 /** The first letter of [name] in a circle, which does not grow with the font. */
 @Composable
