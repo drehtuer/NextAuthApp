@@ -1,6 +1,6 @@
 # Tasks
 
-Tests come first: they are written from the spec scenarios and seen failing before the implementation. Decisions are referenced as D1 to D19 (design.md). The structure, interfaces and state machines are in `docs/architecture.adoc`. Tasks marked "(device)" need the Pixel 10a. Each group updates the documentation its work affects.
+Tests come first: they are written from the spec scenarios and seen failing before the implementation. Decisions are referenced as D1 to D19 (design.md). The structure, interfaces and state machines are in `docs/architecture.adoc`. Tasks marked "(device)" need the Pixel 10a, unless the task names another phone. Each group updates the documentation its work affects.
 
 ## 1. Project setup
 
@@ -69,7 +69,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 8.2 Implement the `QrCodes` port with ZXing, decoding camera frames and images and encoding the QR code of an entry; verify with test images, including rotated and low-contrast ones
 - [x] 8.3 Tests, then the scan screen with camera permission and image selection; verify the scenarios for scanning and images
 - [x] 8.4 Tests, then the import screens with progress, review and result; verify the scenarios of the Google import
-- [ ] 8.5 Import a real export from Google Authenticator (device); verify that all codes match, and commit no real keys as test data
+- [x] 8.5 Import a real export from Google Authenticator (device); verify that all codes match, and commit no real keys as test data (done on a Pixel 5 with Android 17, which the user provided as a second phone; scanning with the camera was tested on the Pixel 10a before)
 - [x] 8.6 Tests, then highlight the QR codes that the camera sees and use one only when the user taps it; verify the scenarios for scanning
 
 ## 9. Organising entries
@@ -105,7 +105,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 13. Integration checks
 
-- [ ] 13.1 Go through the loss of a phone: open the vault on a fresh installation from Nextcloud and from an exported file, and in KeePassXC (device); verify that all codes match
+- [ ] 13.1 Go through the loss of a phone: open the vault on a fresh installation from Nextcloud and from an exported file, and in KeePassXC (device; the fresh installation can be on a Pixel 5 with Android 17); verify that all codes match (done: from Nextcloud on a fresh Pixel 5; open: from an exported file, and in KeePassXC)
 - [ ] 13.2 Check logs, app storage and network traffic for keys, codes, account names and foreign servers (device); verify that none are found
 - [ ] 13.3 Run a security review of vault, lock and sync; verify that every finding is fixed or accepted by the user
 
