@@ -19,14 +19,21 @@ data class CurrentCode(val digits: String, val validity: CodeValidity) {
 }
 
 /**
+ * One of the places at which an entry is in the list.
+ *
+ * @property isOnTop whether it is the one among the favourites, which are above everything else
+ */
+data class EntryPlace(val entry: UUID, val isOnTop: Boolean = false)
+
+/**
  * @param vault the open vault, or null after locking
  * @param now the phone's clock
  * @param added the entry that the user has just added, whose code is visible at once
  */
 class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instant, added: UUID? = null) :
     ScreenModel {
-    /** The entry whose code is visible. There is never more than one. */
-    var revealed by mutableStateOf(added)
+    /** The place where a code is visible. There is never more than one. */
+    var revealed by mutableStateOf(added?.let { EntryPlace(it) })
         private set
 
     /** The time that the visible code belongs to. It only goes on with [tick]. */
@@ -39,10 +46,10 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
     /** The entry whose adding was not confirmed yet. */
     private var news = added
 
-    /** Shows the code of [entry] and hides the one before, or hides it if it is already visible. */
-    fun toggle(entry: VaultEntry) {
-        val hides = entry.id == revealed || entry.content.parameters == null
-        revealed = if (hides) null else entry.id
+    /** Shows the code of [entry] at one place and hides the one before, or hides it if it is already visible there. */
+    fun toggle(entry: VaultEntry, isOnTop: Boolean = false) {
+        val place = EntryPlace(entry.id, isOnTop)
+        revealed = place.takeUnless { it == revealed || entry.content.parameters == null }
         copied = null
         tick()
     }
@@ -58,9 +65,9 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
         copied = null
     }
 
-    /** The code of [entry] if it is revealed. */
-    fun codeOf(entry: VaultEntry): CurrentCode? = entry.content.parameters
-        ?.takeIf { entry.id == revealed }
+    /** The code of [entry] if it is revealed at this place. */
+    fun codeOf(entry: VaultEntry, isOnTop: Boolean = false): CurrentCode? = entry.content.parameters
+        ?.takeIf { EntryPlace(entry.id, isOnTop) == revealed }
         ?.let { CurrentCode(it.codeAt(time), it.validityAt(time)) }
 
     /** Remembers that the code was copied, and returns the digits. */

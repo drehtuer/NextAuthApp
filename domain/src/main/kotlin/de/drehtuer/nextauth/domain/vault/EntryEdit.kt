@@ -28,6 +28,18 @@ fun Vault.withEditedEntry(id: UUID, texts: EntryTexts, folder: UUID, now: Instan
     if (folder == entry.folder || folders.none { it.id == folder }) edited else edited.movedTo(folder, time)
 }
 
+/** Marks the entry [id] as a favourite, or removes the mark. The version before goes to its history. */
+fun Vault.withFavourite(id: UUID, isFavourite: Boolean, now: Instant): Vault = changeEntry(id) { entry ->
+    if (entry.content.favourite == isFavourite) {
+        entry
+    } else {
+        entry.copy(
+            content = entry.content.copy(favourite = isFavourite, modified = timeAfter(now, entry)),
+            history = entry.history + entry.content,
+        )
+    }
+}
+
 internal fun Vault.changeEntry(id: UUID, change: (VaultEntry) -> VaultEntry): Vault =
     copy(entries = entries.map { if (it.id == id) change(it) else it })
 

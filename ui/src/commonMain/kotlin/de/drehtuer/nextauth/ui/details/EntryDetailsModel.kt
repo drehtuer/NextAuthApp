@@ -14,6 +14,7 @@ import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.domain.vault.withEditedEntry
+import de.drehtuer.nextauth.domain.vault.withFavourite
 import de.drehtuer.nextauth.domain.vault.withRecycledEntry
 import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
@@ -83,6 +84,8 @@ class EntryDetailsModel(
     /** Whether the user is asked before the entry is deleted. */
     var isDeleting by mutableStateOf(false)
 
+    private var retry: () -> Unit = {}
+
     /** Why the last change was not saved. */
     var failure by mutableStateOf<ChangeResult?>(null)
         private set
@@ -130,6 +133,16 @@ class EntryDetailsModel(
         if (!isBusy) change(onDeleted) { it.withRecycledEntry(id, newBin = UUID.randomUUID(), services.now()) }
     }
 
+    /** Marks the entry as a favourite, or removes the mark. */
+    fun setFavourite(isFavourite: Boolean) {
+        if (!isBusy) change({}) { it.withFavourite(id, isFavourite, services.now()) }
+    }
+
+    /** Repeats the change that was not saved. */
+    fun tryAgain() {
+        if (!isBusy) retry()
+    }
+
     fun askForKey() {
         asking = UnlockAgainModel(services.unlockAgain, scope) {
             // The user can have cancelled or left while the input was checked.
@@ -149,6 +162,7 @@ class EntryDetailsModel(
     private fun change(onSaved: () -> Unit, edit: (Vault) -> Vault) {
         isBusy = true
         failure = null
+        retry = { change(onSaved, edit) }
         scope.launch {
             val result = session.change(edit)
             isBusy = false

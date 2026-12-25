@@ -80,6 +80,25 @@ class EntryEditTest {
     }
 
     @Test
+    fun `marking and unmarking a favourite keeps everything else, and is a new version`() {
+        val marked = vault.withFavourite(entry.id, isFavourite = true, later)
+        val content = entry.content.copy(favourite = true, modified = later)
+        assertEquals(entry.copy(content = content, history = listOf(entry.content)), marked.entries.first())
+        assertEquals(other, marked.entries.last())
+        val unmarked = marked.withFavourite(entry.id, isFavourite = false, later).entries.first()
+        assertEquals(entry.content.copy(modified = later + 1.seconds), unmarked.content)
+        assertEquals(marked, marked.withFavourite(entry.id, isFavourite = true, later))
+    }
+
+    @Test
+    fun `a favourite reaches the other phone`() {
+        val marked = vault.withFavourite(entry.id, isFavourite = true, later)
+        assertEquals(listOf(entry.id), merge(server = marked, phone = vault).favourites().map { it.id })
+        val unmarked = marked.withFavourite(entry.id, isFavourite = false, later)
+        assertEquals(emptyList(), merge(server = marked, phone = unmarked).favourites())
+    }
+
+    @Test
     fun `the text form contains nothing of the entry`() {
         assertEquals("EntryTexts(hidden)", texts.toString())
     }

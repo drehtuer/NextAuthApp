@@ -1,13 +1,22 @@
 package de.drehtuer.nextauth.ui.details
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.domain.vault.isWebAddress
@@ -34,6 +43,8 @@ import de.drehtuer.nextauth.ui.icons.ic_edit
 import de.drehtuer.nextauth.ui.icons.ic_info
 import de.drehtuer.nextauth.ui.icons.ic_key
 import de.drehtuer.nextauth.ui.icons.ic_open_link
+import de.drehtuer.nextauth.ui.icons.ic_star
+import de.drehtuer.nextauth.ui.icons.ic_star_filled
 import de.drehtuer.nextauth.ui.lock.UnlockAgainDialog
 
 @Composable
@@ -101,7 +112,8 @@ private fun Details(
         IconAction(Res.drawable.ic_delete, "Delete") { model.isDeleting = true }
     },
 ) {
-    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::delete) }
+    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::tryAgain) }
+    RowGroup { FavouriteRow(entry.content.favourite, model::setFavourite) }
     RowGroup {
         DetailRow("Account", entry.content.account)
         Website(entry.content.link, onOpenLink)
@@ -126,6 +138,26 @@ private fun Details(
             ) { SilentIcon(Res.drawable.ic_chevron_right, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
+}
+
+/** The whole row is the switch. */
+@Composable
+private fun FavouriteRow(isFavourite: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier
+        .toggleable(isFavourite, role = Role.Switch, onValueChange = onChange)
+        .fillMaxWidth()
+        .heightIn(min = 64.dp)
+        .padding(16.dp, 8.dp),
+    Arrangement.spacedBy(16.dp),
+    Alignment.CenterVertically,
+) {
+    val colors = MaterialTheme.colorScheme
+    SilentIcon(
+        if (isFavourite) Res.drawable.ic_star_filled else Res.drawable.ic_star,
+        tint = if (isFavourite) colors.secondary else colors.onSurfaceVariant,
+    )
+    Text("Favourite", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    Switch(isFavourite, onCheckedChange = null)
 }
 
 /** Another app can have stored something else as the link, which is only shown. */

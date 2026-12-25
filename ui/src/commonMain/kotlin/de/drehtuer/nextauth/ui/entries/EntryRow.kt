@@ -42,7 +42,10 @@ import de.drehtuer.nextauth.ui.theme.CodeStyle
 /** High enough for a code, so that the list does not move when one appears. */
 private val ROW_HEIGHT = 72.dp
 
-/** An entry of the list, with its [code] if this is revealed. An entry that has none leads to its details. */
+/**
+ * An entry of the list, with its [code] if this is revealed. An entry that has none leads to its details. The [folder]
+ * is the name of the one that the entry is in, if it is not clear from where the row is.
+ */
 @Composable
 internal fun EntryRow(
     content: EntryContent,
@@ -51,6 +54,7 @@ internal fun EntryRow(
     onToggle: () -> Unit,
     onCopy: () -> Unit,
     onDetails: () -> Unit,
+    folder: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val (background, foreground) = when {
@@ -69,13 +73,13 @@ internal fun EntryRow(
                 .clickable(onClick = if (content.parameters == null) onDetails else onToggle)
                 .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                 // Read as one, and without being announced while the time goes on.
-                .clearAndSetSemantics { contentDescription = spokenText(content, code) },
+                .clearAndSetSemantics { contentDescription = spokenText(content, code, folder) },
             Arrangement.spacedBy(16.dp),
             Alignment.CenterVertically,
         ) {
             if (code == null) {
                 LetterCircle(content.title)
-                Names(content)
+                Names(content, folder)
             } else {
                 Countdown(code.validity, foreground)
                 Code(content, code, foreground)
@@ -96,7 +100,7 @@ internal fun EntryRow(
 }
 
 @Composable
-private fun Names(content: EntryContent) = Column {
+private fun Names(content: EntryContent, folder: String?) = Column {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OneLine(
@@ -110,8 +114,8 @@ private fun Names(content: EntryContent) = Column {
     }
     val second = when {
         content.parameters == null -> "No code in this entry"
-        content.provider.isEmpty() -> ""
-        else -> content.account
+        content.provider.isEmpty() -> inFolder("", folder)
+        else -> inFolder(content.account, folder)
     }
     if (second.isNotEmpty()) OneLine(second, color = quiet, style = MaterialTheme.typography.bodyMedium)
 }
@@ -154,9 +158,13 @@ private fun CopyButton(isCopied: Boolean, background: Color, foreground: Color, 
     }
 }
 
+/** The [text] and the name of the [folder], if there is one. */
+private fun inFolder(text: String, folder: String?): String = if (folder == null) text else "$text in $folder".trim()
+
 /** What a screen reader says for the entry, and what a tap on it does. It spells the digits of the code. */
-internal fun spokenText(content: EntryContent, code: CurrentCode?): String {
-    val name = if (content.favourite) "${content.name}, favourite" else content.name
+internal fun spokenText(content: EntryContent, code: CurrentCode?, folder: String? = null): String {
+    val place = inFolder(content.name, folder)
+    val name = if (content.favourite) "$place, favourite" else place
     return when {
         content.parameters == null -> "Open the details of $name"
         code == null -> "Show the code of $name"
