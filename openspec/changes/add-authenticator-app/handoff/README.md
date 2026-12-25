@@ -427,6 +427,17 @@ A shield with a countdown ring and a keyhole, white and orange on `primary`, in 
 - A state without a mock-up of its own uses the layout of the state that is named with it in the tables above.
 - The app never uses the names or logos of providers for anything but text.
 
+## Additions during the implementation
+
+These were needed for the Nextcloud screens and are not in the mock-ups.
+
+- While the app disconnects, a waiting screen says "Disconnecting…".
+- A certificate that is not trusted has one text with the possible reasons, because Android does not reliably tell which one it is.
+- CONNECT-6 on a phone without a vault says "NextAuth opens this file on your phone."
+- If both vaults have the same passphrase, CONNECT-9 shows only the field, without the list and the tick.
+- Opening the first vault from Nextcloud leads straight to QuickUnlockSetup, without CONNECT-12.
+- The status row in the settings opens the sheet of the sync status. When signed out, the row "Sign in" takes the place of "Synchronise now".
+
 ## Open questions
 
 None. The design needs no change of the screens and transitions in `docs/architecture.adoc`.

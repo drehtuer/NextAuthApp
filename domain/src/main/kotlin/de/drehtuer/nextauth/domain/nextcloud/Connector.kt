@@ -3,6 +3,7 @@ package de.drehtuer.nextauth.domain.nextcloud
 import de.drehtuer.nextauth.domain.sync.SyncProblem
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.VaultSession
+import kotlin.time.Instant
 
 /** Stores the account. Each save is atomic and on the disk when it returns. The app password is encrypted. */
 interface CredentialStore {
@@ -23,8 +24,9 @@ interface CredentialStore {
  *
  * @property isPhoneEmpty whether the phone has no vault, so that the file can be opened. Otherwise it is only merged
  * @property hasSamePassphrase whether it opens with the passphrase of the phone's vault. Otherwise merging changes that
+ * @property lastChanged null if the server did not say it
  */
-data class FoundVault(val isPhoneEmpty: Boolean, val hasSamePassphrase: Boolean)
+data class FoundVault(val isPhoneEmpty: Boolean, val hasSamePassphrase: Boolean, val lastChanged: Instant? = null)
 
 sealed interface ConnectProblem {
     data object InvalidPath : ConnectProblem

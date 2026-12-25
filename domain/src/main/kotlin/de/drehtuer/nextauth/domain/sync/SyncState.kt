@@ -114,6 +114,8 @@ object SyncStateMachine {
     private fun whileSyncing(state: SyncState.Syncing, event: SyncEvent): SyncTransition? = when (event) {
         SyncEvent.Triggered -> SyncTransition(state.copy(again = true))
         SyncEvent.Locked -> SyncTransition(SyncState.Idle, SyncEffect.StopCycle)
+        // The running cycle may still have the account from before. The next one waits for it.
+        SyncEvent.Connected -> SyncTransition(SyncState.Syncing(), SyncEffect.StartCycle())
         is SyncEvent.CycleFinished -> {
             val next = event.outcome.toState()
             val isLocked = event.outcome == SyncOutcome.Interrupted

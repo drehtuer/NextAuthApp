@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.testFolder
 import de.drehtuer.nextauth.ui.TestPhone
+import de.drehtuer.nextauth.ui.left
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals

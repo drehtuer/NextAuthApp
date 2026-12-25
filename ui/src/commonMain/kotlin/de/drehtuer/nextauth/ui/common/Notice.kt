@@ -81,8 +81,9 @@ internal fun WarningBanner(notice: Notice, icon: DrawableResource = Res.drawable
     MaterialTheme.colorScheme.onSecondaryContainer,
 )
 
+/** A box with a [notice] in other colours than those of the banners above. */
 @Composable
-private fun Banner(
+internal fun Banner(
     notice: Notice,
     icon: DrawableResource,
     background: Color,
@@ -117,8 +118,8 @@ internal fun LargeCard(
 
 /** Tells that what the screen is for has worked. */
 @Composable
-internal fun SuccessCard(notice: Notice) = Card(
-    Res.drawable.ic_check,
+internal fun SuccessCard(notice: Notice, icon: DrawableResource = Res.drawable.ic_check) = Card(
+    icon,
     notice,
     LocalSyncColors.current.run { CardColors(okContainer, onOkContainer, onOkContainer) },
     Modifier.semantics { liveRegion = LiveRegionMode.Polite },

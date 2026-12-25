@@ -45,6 +45,9 @@ class TestPhone(vault: Vault? = null) : Platform {
                     process.unlockAgain,
                     qrCodes,
                     process.settings,
+                    process.sync,
+                    process.connection,
+                    process.logins,
                     process.store::file,
                 ) {
                     time
@@ -54,6 +57,8 @@ class TestPhone(vault: Vault? = null) : Platform {
 
     val lock get() = running.first.lock
     val app get() = running.second
+    val logins get() = running.first.logins
+    val sync get() = running.first.sync
     val quickUnlock get() = running.first.quickUnlock
 
     /** How often the user was asked to choose a file. */

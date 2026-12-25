@@ -20,10 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** The whole screen while something is running that the user has to wait for. */
+/** The whole screen while something is running. With [onBack], the user need not wait for it. */
 @Composable
-internal fun Waiting(text: String, detail: String? = null, title: String? = null) =
-    Scaffold(topBar = { if (title != null) TopBar(title) }) { padding ->
+internal fun Waiting(text: String, detail: String? = null, title: String? = null, onBack: (() -> Unit)? = null) =
+    Scaffold(topBar = { if (title != null) TopBar(title, onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

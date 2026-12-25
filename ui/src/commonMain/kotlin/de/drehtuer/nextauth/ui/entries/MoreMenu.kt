@@ -22,6 +22,7 @@ import de.drehtuer.nextauth.ui.icons.ic_more
 import de.drehtuer.nextauth.ui.icons.ic_select
 import de.drehtuer.nextauth.ui.icons.ic_settings
 import de.drehtuer.nextauth.ui.icons.ic_sort
+import de.drehtuer.nextauth.ui.navigation.Screen
 
 /** What is needed less often in [folder]. */
 internal fun menuItems(
@@ -45,8 +46,8 @@ internal fun menuItems(
         add(MenuItem("Rename the folder", Res.drawable.ic_edit) { model.folders.rename(folder) })
         add(MenuItem("Delete the folder", Res.drawable.ic_delete) { model.folders.deleting = folder })
     }
-    add(MenuItem(RECYCLE_BIN, Res.drawable.ic_delete, actions.onRecycleBin))
-    add(MenuItem("Settings", Res.drawable.ic_settings, actions.onSettings))
+    add(MenuItem(RECYCLE_BIN, Res.drawable.ic_delete) { actions.onOpen(Screen.RecycleBin()) })
+    add(MenuItem("Settings", Res.drawable.ic_settings) { actions.onOpen(Screen.Settings) })
 }
 
 @Composable

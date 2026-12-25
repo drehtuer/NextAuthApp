@@ -8,11 +8,12 @@ data class RemotePath(val folders: List<String>, val file: String) {
     companion object {
         val DEFAULT = RemotePath(listOf("NextAuth"), "auth.kdbx")
 
-        /** The path in [input], or null if it does not name a file. */
+        /** The path in [input], or null if it does not name a KeePass file. */
         fun parse(input: String): RemotePath? {
             val parts = input.trim().removePrefix("/").split('/')
             val isPath = parts.none { it.isBlank() || it == "." || it == ".." }
-            return if (isPath) RemotePath(parts.dropLast(1), parts.last()) else null
+            val isKeePass = parts.last().endsWith(".kdbx", ignoreCase = true)
+            return if (isPath && isKeePass) RemotePath(parts.dropLast(1), parts.last()) else null
         }
     }
 }

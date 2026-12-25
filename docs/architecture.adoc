@@ -42,8 +42,8 @@ resources of Compose Multiplatform, in `composeResources`.
 `:app`:: Implements the remaining ports with Android APIs and creates all objects by constructor, without a DI
 framework. The only module that knows Android, CameraX and ZXing.
 
-The build enforces the arrows and that `:domain`, `:vault` and `:nextcloud` have no Android dependency. Compiling the JVM
-target of `:ui` enforces the same for the screens.
+The build enforces the arrows and that `:domain`, `:vault` and `:nextcloud` have no Android dependency. Compiling the
+JVM target of `:ui` enforces the same for the screens.
 
 == Ports
 
@@ -70,9 +70,9 @@ again before anything is saved. Can fail with storage full.
 
 | `QuickUnlockKeys`
 | `:app`
-| Wrap and unwrap the <<access-to-the-vault,access key>> with the fingerprint or PIN key in the Android Keystore. For the
-fingerprint, both show the system's prompt. Can fail with cancelled, rejected, not available, or invalidated by a new
-biometric.
+| Wrap and unwrap the <<access-to-the-vault,access key>> with the fingerprint or PIN key in the Android Keystore. For
+the fingerprint, both show the system's prompt. Can fail with cancelled, rejected, not available, or invalidated by a
+new biometric.
 
 | `AccessStore`, `SyncStore`, `SettingsStore`
 | `:app`
@@ -81,6 +81,10 @@ biometric.
 | `CredentialStore`, `SecretCipher`
 | `:app`
 | The Nextcloud account, with the app password encrypted by a Keystore key.
+
+| `Nextcloud`
+| `:nextcloud`
+| Gives access to the two ports below, to `VaultRemote` for an account and a path.
 
 | `LoginFlowService`
 | `:nextcloud`
@@ -112,7 +116,8 @@ Times are cut to whole seconds, as KeePass stores them, so that the open `Vault`
 == Vault session
 
 `VaultSession` in `:domain` is the only owner of the decrypted `Vault` and of the `PassphraseHash`. It exists from
-unlocking to locking. Screens and synchronisation observe its `Vault` and hand it changes; nothing else writes the vault.
+unlocking to locking. Screens and synchronisation observe its `Vault` and hand it changes; nothing else writes the
+vault.
 
 * Changes run one after the other. Each is applied to the newest `Vault`, encoded and stored, and only then becomes
 visible and is reported as successful. If storing fails, the `Vault` stays as it was.
@@ -152,23 +157,25 @@ copied, so that `auth.kdbx` is always KDBX 4.1. `LockController` never replaces 
 unlock is not possible (too many attempts, new biometric).
 * A PIN or fingerprint is accepted when it releases the access key, before the vault is opened. A wrong PIN is therefore
 rejected without the delay of opening.
-* The failed attempt is stored before the PIN is checked, and cleared after it was right. Ending the app during the check
-gains no attempt.
-* The background time is measured with a clock that the user cannot set and that keeps running while the phone sleeps. It
-is checked by a timer and again on return, because Android may suspend the app in between. `AutoLock` does this. Turning
-the phone is not leaving the app, and neither is a new window that takes the place of the old one (`VisibleWindows`).
+* The failed attempt is stored before the PIN is checked, and cleared after it was right. Ending the app during the
+check gains no attempt.
+* The background time is measured with a clock that the user cannot set and that keeps running while the phone sleeps.
+It is checked by a timer and again on return, because Android may suspend the app in between. `AutoLock` does this.
+Turning the phone is not leaving the app, and neither is a new window that takes the place of the old one
+(`VisibleWindows`).
 * The camera is part of the app, but the image picker, the file picker and the browser put it into the background. Their
 result survives locking and is used after unlocking. Keys that were already read for an import are dropped.
-* Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored data>>
-and the Keystore keys, drops a waiting login, and revokes the app password if the server is reachable. The previous copy
-and then `auth.kdbx` are deleted last, so that an interrupted removal leaves a vault that still opens with the passphrase.
+* Removing the vault needs no passphrase, so it also works for a forgotten one. It deletes all <<stored-data,stored
+data>> and the Keystore keys, drops a waiting login, and revokes the app password if the server is reachable. The
+previous copy and then `auth.kdbx` are deleted last, so that an interrupted removal leaves a vault that still opens with
+the passphrase.
 * Unlocking again for a single action, such as showing a key, uses the same methods and the same attempt counter. The
 app stays in `Unlocked`, which takes over the remaining attempts. `UnlockAgain` does this.
 
 == Access to the vault
 
-The vault opens with the `PassphraseHash`, the SHA-256 of the passphrase that KeePass uses. Quick unlock does not protect
-this hash directly but through a random *access key*, which exists only on this phone:
+The vault opens with the `PassphraseHash`, the SHA-256 of the passphrase that KeePass uses. Quick unlock does not
+protect this hash directly but through a random *access key*, which exists only on this phone:
 
 [source,mermaid]
 ----
@@ -195,8 +202,8 @@ phone's vault. After several changes in a row, all hashes since the last upload 
 right one after an interruption. An upload deletes only those that were there when it started, so that a passphrase
 changed meanwhile loses nothing. The two keys derived from the `PassphraseHash` differ in their HKDF context.
 * When the passphrase changes, the stored data for the new one is written first, then `auth.kdbx`, and then the data for
-the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that opens
-`auth.kdbx` also finds its data.
+the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that
+opens `auth.kdbx` also finds its data.
 
 == Merge
 
@@ -208,9 +215,9 @@ properties, which property tests check:
 stores times in whole seconds, so equal times are decided by comparing the content. Only for what the app does not
 interpret, and for the order in the file, the first side is preferred if both have the same version. This is the server,
 because only other apps change these parts.
-* The result is always a tree. An entry or folder whose folder is gone moves to the top level. If the folder moves of both
-sides together form a circle, the oldest of these moves is undone. The folder keeps the time of that move: a merge never
-sets a time back, because changes that have already lost could win again.
+* The result is always a tree. An entry or folder whose folder is gone moves to the top level. If the folder moves of
+both sides together form a circle, the oldest of these moves is undone. The folder keeps the time of that move: a merge
+never sets a time back, because changes that have already lost could win again.
 * The top levels of two vaults are treated as the same folder, also if the vaults were created independently. Of two
 recycle bins the one set up last stays in use, and the content of the other moves into it.
 
@@ -243,11 +250,13 @@ stateDiagram-v2
     Connected --> NotConnected: disconnected, or vault removed
 ----
 
-* A trigger is an unlock, a stored change that did not come from synchronisation, or the user's request. A trigger during
-`Syncing` starts one more cycle afterwards. Other events that are not drawn are ignored.
+* A trigger is an unlock, a stored change that did not come from synchronisation, or the user's request. A trigger
+during `Syncing` starts one more cycle afterwards. Other events that are not drawn are ignored.
 * Disconnecting is possible in every state of `Connected`. A running cycle ends first without storing anything.
 * Only the account and the <<stored-data,sync data>> are stored. After a restart the other states are found again by the
 first cycle.
+* If the user connects or signs in again during `Syncing`, one more cycle follows, because the running one may still use
+the old account.
 * Whether changes are waiting is not stored but follows from comparing the SHA-256 of `auth.kdbx` with that of the last
 synchronised version. It is correct after an interruption at any point.
 
@@ -275,10 +284,10 @@ sequenceDiagram
     end
 ----
 
-If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that nothing
-is left to upload. The same happens if the merge has the content of the server's file, because the phone then knows
-nothing new. An edit made during the download turns this into a merge. An interruption between any two steps only leads
-to another merge of the same content.
+If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that
+nothing is left to upload. The same happens if the merge has the content of the server's file, because the phone then
+knows nothing new. An edit made during the download turns this into a merge. An interruption between any two steps only
+leads to another merge of the same content.
 
 The server reports the file as locked while another upload is running. If that is still so after the last attempt, the
 cycle ends in `Failed`. The changes are stored in `auth.kdbx` and wait for the next trigger.
@@ -289,6 +298,14 @@ encrypted file. The next cycle waits for it.
 If `auth.kdbx` is damaged and its previous copy takes its place, that older version must not be taken for a change made
 on the phone, because it would replace the newer one on the server. Before the copy is restored, the ETag and the
 SHA-256 are therefore deleted from the sync data, and the next cycle merges both sides.
+
+`NextcloudConnection` combines the state with the account, the path, the time of the last success and the number of
+waiting changes into one `SyncStatus`, which the icon in `EntryList`, the sheet behind it and `Settings` show. It also
+disconnects: after a running cycle has ended, it revokes the app password, and then deletes the account and the sync
+data, also if the server cannot be reached. In that case it remembers until the app ends that the access is left, so
+that the screens can tell the user. Removing the vault disconnects in the same way.
+
+`NextcloudParts` creates these objects and connects them with the <<lock,lock>>.
 
 == Connecting
 
@@ -324,9 +341,11 @@ stateDiagram-v2
 ----
 
 * Events that are not drawn for a state are ignored. Three keep the state and only show something: an invalid address in
-`EnteringUrl`, opening the login page again in `WaitingForBrowser`, and a vault that cannot be opened in `ExistingVault`.
-* In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged. The
-merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the passphrase>>.
+`EnteringUrl`, opening the login page again in `WaitingForBrowser`, and a vault that cannot be opened in
+`ExistingVault`.
+* In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged.
+The merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the
+passphrase>>.
 * The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
 granted revokes the app password. This also happens if the user cancels in `Polling` and the answer grants access. A
 running step ends first. Then everything it has stored for this connection is deleted, including a vault that was just
@@ -334,13 +353,15 @@ opened from the server on an empty phone. Entries that were already merged stay 
 * An interruption leaves no half connection, because the account is stored last. Without it, the app is not connected.
 * `CheckingPath` uploads the phone's vault only if there is no file at the path (`If-None-Match: *`). A file that is
 there, or appears meanwhile, leads to `ExistingVault`, which also tells whether it has the phone's passphrase.
-* Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another account
-is a new connection. `Polling` ends only after the new app password was stored.
-* The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app is
-in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and the
-next check follows when the app gets the focus again or the user asks for it.
-* If the app was locked meanwhile, it asks after unlocking. A waiting login also survives if Android ends the app while the
-browser is open. Android keeps it for the app in the saved state of its screens, so it is not among the
+* Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another
+account is a new connection. `Polling` ends only after the new app password was stored.
+* The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app
+is in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and
+the next check follows when the app gets the focus again or the user asks for it.
+* `Logins` holds the one login in progress, which has to outlive the screen while the app is locked. After `Done` it
+gives the opened vault to the `LockController` and starts the first cycle.
+* If the app was locked meanwhile, it asks after unlocking. A waiting login also survives if Android ends the app while
+the browser is open. Android keeps it for the app in the saved state of its screens, so it is not among the
 <<stored-data,stored data>>. An app password is never part of it.
 
 == Screens
@@ -384,7 +405,7 @@ stateDiagram-v2
         EntryList --> GoogleImport: import, or image with an export
         EntryList --> EntryDetails: details
         EntryList --> RecycleBin: recycle bin
-        EntryList --> Settings: settings or sync status
+        EntryList --> Settings: settings
         Scan --> EntryList: added or back
         Scan --> ManualEntry: enter by hand
         Scan --> GoogleImport: export read
@@ -402,6 +423,7 @@ stateDiagram-v2
     }
     Settings --> QuickUnlockSetup: change method
     Settings --> Connect: connect or sign in again
+    EntryList --> Connect: connect or sign in again
 ----
 
 * After an entry was added, `EntryList` appears with its code visible, because the website usually asks for it now.
@@ -418,6 +440,9 @@ screen. Back leads from a folder to the one above it, and ends a search. `ListPo
 search while another screen is shown, until the app is locked. New entries come into the open folder unless another one
 is chosen. While entries are selected, only those are shown, and back ends that. The order of the list
 is part of the settings of the phone, and a choice in the sort sheet is saved at once.
+* The sync status is a sheet over `EntryList` or `Settings`. It asks for a changed passphrase and whether to upload a
+missing file again.
+* While the user disconnects, or the vaults are uploaded or merged, the user cannot leave the screen.
 * `Settings` saves a choice at once, like the sort sheet. An exported copy is the stored, encrypted `auth.kdbx`,
 written to a place that the user chooses in the system's picker. The app may lock while the picker is open. The copy is
 saved nevertheless, and `Settings` tells the outcome after unlocking.
@@ -490,8 +515,8 @@ Nextcloud can give two versions that were uploaded in the same second the same E
 
 == Stored data
 
-All of it is in the app's private storage and excluded from Android's backup and device transfer. No provider, account or
-key is stored outside `auth.kdbx`.
+All of it is in the app's private storage and excluded from Android's backup and device transfer. No provider, account
+or key is stored outside `auth.kdbx`.
 
 |===
 | Data | Content

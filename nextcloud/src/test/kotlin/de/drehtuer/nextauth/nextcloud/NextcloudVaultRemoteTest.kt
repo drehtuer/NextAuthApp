@@ -184,7 +184,7 @@ class NextcloudVaultRemoteTest {
 
     @Test
     fun `a server that cannot be reached or trusted gets nothing`() = runTest {
-        val untrusted = NextcloudVaultRemote(account, RemotePath.DEFAULT)
+        val untrusted = NextcloudVaultRemote(nextcloudClient(), account, RemotePath.DEFAULT)
         assertEquals(DownloadResult.Failed(RemoteProblem.UNTRUSTED_CERTIFICATE), untrusted.download())
         assertEquals(0, server.requestCount)
         val plain = account.copy(serverUrl = server.url.replace("https", "http"))

@@ -81,7 +81,7 @@ class ScreenTest {
 
     private val opened = mapOf(
         FirstStart to listOf(CreateVault, OpenVault, firstConnect),
-        EntryList to listOf(Scan, ManualEntry, GoogleImport, details, RecycleBin(), Settings),
+        EntryList to listOf(Scan, ManualEntry, GoogleImport, details, RecycleBin(), Settings, laterConnect),
         Scan to listOf(ManualEntry, GoogleImport),
         Settings to listOf(laterSetup, laterConnect, ChangePassphrase, RecycleBin(isFromSettings = true), Licences),
     )

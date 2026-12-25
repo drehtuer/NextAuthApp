@@ -4,7 +4,10 @@ package de.drehtuer.nextauth.domain.nextcloud
 class FakeCredentialStore(var account: NextcloudAccount? = null) : CredentialStore {
     var fails = false
 
-    override fun load() = account
+    /** Whether the key for the app password still exists. */
+    var isReadable = true
+
+    override fun load() = account.takeIf { isReadable }
 
     override fun name() = account?.run { AccountName(serverUrl, loginName) }
 
