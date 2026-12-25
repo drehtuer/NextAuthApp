@@ -14,11 +14,15 @@ The app SHALL show no entry, code, folder or provider until it is unlocked.
 - **THEN** it is locked
 
 ### Requirement: Quick unlock choice
-After the vault was opened with the passphrase for the first time on a phone, the app SHALL offer fingerprint, PIN or no quick unlock. Exactly one of these is active, and the user can change it in the settings while the app is unlocked.
+After the vault was opened with the passphrase for the first time on a phone, the app SHALL offer fingerprint, PIN or no quick unlock. Exactly one of these is active, and the user can change it in the settings while the app is unlocked. For every change after the first choice, the app SHALL ask for the active method or the passphrase again, so that nobody who holds the unlocked phone can give themselves another way in.
 
 #### Scenario: PIN instead of fingerprint
 - **WHEN** the user switches from fingerprint to PIN
 - **THEN** the app opens with the PIN and no longer with the fingerprint
+
+#### Scenario: Someone else holds the unlocked phone
+- **WHEN** somebody opens the setting in the unlocked app and enters neither the active PIN, the fingerprint nor the passphrase
+- **THEN** the active method stays as it was, and wrong PINs count as for unlocking
 
 #### Scenario: No quick unlock
 - **WHEN** the user chooses no quick unlock

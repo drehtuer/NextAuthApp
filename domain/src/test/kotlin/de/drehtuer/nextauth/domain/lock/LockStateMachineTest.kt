@@ -42,7 +42,7 @@ class LockStateMachineTest {
         LockEvent.PinRejected(remainingAttempts = 1),
         LockEvent.PinRejected(remainingAttempts = 0),
         LockEvent.BiometricChanged,
-        LockEvent.PassphraseConfirmed,
+        LockEvent.UnlockedAgain,
         LockEvent.VaultOpened,
         LockEvent.OpeningFailed(DecodeProblem.WRONG_PASSPHRASE),
         LockEvent.QuickUnlockChosen(QuickUnlockMethod.FINGERPRINT),
@@ -85,10 +85,9 @@ class LockStateMachineTest {
         for (withPin in listOf(pin, usedPin).map(LockState::Unlocked)) {
             put(withPin to LockEvent.PinRejected(1), LockState.Unlocked(pin.copy(remainingAttempts = 1)))
             put(withPin to LockEvent.PinRejected(0), LockState.Unlocked(blockedPin))
-            put(withPin to LockEvent.QuickUnlockAccepted, LockState.Unlocked(pin))
-            put(withPin to LockEvent.PassphraseConfirmed, LockState.Unlocked(pin))
+            put(withPin to LockEvent.UnlockedAgain, LockState.Unlocked(pin))
         }
-        put(LockState.Unlocked(blockedPin) to LockEvent.PassphraseConfirmed, LockState.Unlocked(pin))
+        put(LockState.Unlocked(blockedPin) to LockEvent.UnlockedAgain, LockState.Unlocked(pin))
         put(LockState.Unlocked(fingerprint) to LockEvent.BiometricChanged, LockState.Unlocked(oldFingerprint))
     }
 

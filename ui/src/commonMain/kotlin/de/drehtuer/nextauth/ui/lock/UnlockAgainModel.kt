@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.lock.AccessResult
+import de.drehtuer.nextauth.domain.lock.AgainResult
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.lock.UnlockAgain
+import de.drehtuer.nextauth.domain.lock.UnlockProof
 import de.drehtuer.nextauth.ui.common.TypedProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -20,7 +22,7 @@ import kotlinx.coroutines.launch
 class UnlockAgainModel(
     private val check: UnlockAgain,
     private val scope: CoroutineScope,
-    private val onAccepted: () -> Unit,
+    private val onAccepted: (UnlockProof) -> Unit,
 ) {
     val pin = PinInput()
     val passphrase = TextFieldState()
@@ -51,9 +53,10 @@ class UnlockAgainModel(
     }
 
     fun confirmPassphrase() = check {
-        val isRight = check.check(passphrase.text.toString())
-        passphraseProblem.current = "Wrong passphrase".takeUnless { isRight }
-        AccessResult.PassphraseNeeded.takeUnless { isRight }
+        val result = check.check(passphrase.text.toString())
+        val isWrong = result == AgainResult.Rejected(AccessResult.PassphraseNeeded)
+        passphraseProblem.current = "Wrong passphrase".takeIf { isWrong }
+        result
     }
 
     fun usePassphrase() {
@@ -61,7 +64,7 @@ class UnlockAgainModel(
         rejection = null
     }
 
-    private fun check(input: suspend () -> AccessResult?) {
+    private fun check(input: suspend () -> AgainResult) {
         if (isChecking) return
         isChecking = true
         rejection = null
@@ -69,11 +72,12 @@ class UnlockAgainModel(
             val result = input()
             isChecking = false
             quickUnlock = check.quickUnlock
-            rejection = result
             when (result) {
-                null -> onAccepted()
-                AccessResult.NotAvailable -> prefersPassphrase = true
-                else -> Unit
+                is AgainResult.Accepted -> onAccepted(result.proof)
+                is AgainResult.Rejected -> {
+                    rejection = result.reason
+                    if (result.reason == AccessResult.NotAvailable) prefersPassphrase = true
+                }
             }
         }
     }

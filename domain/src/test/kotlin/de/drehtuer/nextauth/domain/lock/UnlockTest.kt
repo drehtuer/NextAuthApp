@@ -23,7 +23,8 @@ class UnlockTest {
     /** The app after the user has chosen [input] and the app was started again. */
     private suspend fun lockedWith(input: QuickUnlockInput?) {
         lock.unlock(PASSPHRASE)
-        assertNull(process.quickUnlock.choose(input))
+        val proof = process.unlockAgain.check(PASSPHRASE) as AgainResult.Accepted
+        assertNull(process.quickUnlock.choose(input, proof.proof))
         process = phone.Process()
     }
 
@@ -97,13 +98,13 @@ class UnlockTest {
 
     @Test
     fun `the choice is remembered, and a failed one changes nothing`() = runTest {
-        assertEquals(KeyFailure.NOT_AVAILABLE, process.quickUnlock.choose(Fingerprint))
+        assertEquals(KeyFailure.NOT_AVAILABLE, process.quickUnlock.choose(Fingerprint, proof = null))
         lock.unlock(PASSPHRASE)
         phone.keys.failure = KeyFailure.CANCELLED
-        assertEquals(KeyFailure.CANCELLED, process.quickUnlock.choose(Fingerprint))
+        assertEquals(KeyFailure.CANCELLED, process.quickUnlock.choose(Fingerprint, proof = null))
         assertFalse(process.quickUnlock.isChosen)
         assertEquals(LockState.Unlocked(QuickUnlock(QuickUnlockMethod.NONE)), state)
-        assertNull(process.quickUnlock.choose(null))
+        assertNull(process.quickUnlock.choose(null, proof = null))
         assertTrue(process.quickUnlock.isChosen)
         assertTrue(phone.Process().quickUnlock.isChosen)
     }

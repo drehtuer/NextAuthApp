@@ -450,6 +450,10 @@ For GoogleImport:
 - If nothing can be imported, IMPORT-5 has the button "Done". An entry without any name is called "Without a name".
 - IMPORT-6 with one entry says "It is saved in your vault."
 
+After the security review:
+
+- Changing the quick unlock method in the settings first asks to unlock again, with the dialog of showing a key: "Unlock to change this" / "Whoever changes how the app is unlocked can open all your codes."
+
 ## Open questions
 
 None. The design needs no change of the screens and transitions in `docs/architecture.adoc`.

@@ -15,8 +15,23 @@ class QuickUnlockSetup(
     /** Whether the user has ever chosen on this phone. Until then, the app asks after each unlocking. */
     val isChosen: Boolean get() = settings.current.value.isQuickUnlockChosen
 
-    /** Makes [input] the active method, or none if it is null. Returns why this failed, or null. */
-    suspend fun choose(input: QuickUnlockInput?): KeyFailure? {
+    /**
+     * Whether the user has to unlock again before choosing. Otherwise, whoever holds the unlocked phone could give
+     * themselves a way in. The first choice follows the passphrase, so it does not ask once more.
+     */
+    val needsUnlock: Boolean
+        get() {
+            val state = lock.state.value as? LockState.Unlocked ?: return false
+            return isChosen || state.quickUnlock.method != QuickUnlockMethod.NONE
+        }
+
+    /**
+     * Makes [input] the active method, or none if it is null. Returns why this failed, or null.
+     *
+     * @param proof that the user has unlocked again, if [needsUnlock]
+     */
+    suspend fun choose(input: QuickUnlockInput?, proof: UnlockProof?): KeyFailure? {
+        if (needsUnlock && proof?.isFor(lock.session.value) != true) return KeyFailure.REJECTED
         val failure = lock.choose(input)
         // If this is not saved, the user is only asked once more.
         if (failure == null) settings.update { it.copy(isQuickUnlockChosen = true) }

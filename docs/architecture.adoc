@@ -171,6 +171,9 @@ previous copy and then `auth.kdbx` are deleted last, so that an interrupted remo
 the passphrase.
 * Unlocking again for a single action, such as showing a key, uses the same methods and the same attempt counter. The
 app stays in `Unlocked`, which takes over the remaining attempts. `UnlockAgain` does this.
+* Changing the quick unlock method is such an action, except for the first choice, which follows the passphrase.
+`UnlockAgain` gives an `UnlockProof`, which counts until the app is locked, and `QuickUnlockSetup` changes nothing
+without it. Leaving the app drops it.
 
 == Access to the vault
 
