@@ -35,7 +35,7 @@ internal fun Question(
     onDismissRequest = onCancel,
     confirmButton = confirm,
     dismissButton = {
-        FlowRow {
+        FlowRow(horizontalArrangement = Arrangement.End) {
             other()
             PlainButton(cancel, Modifier, onClick = onCancel)
         }

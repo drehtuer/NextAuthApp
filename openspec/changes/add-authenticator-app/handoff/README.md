@@ -146,7 +146,7 @@ Every touch target is at least 48 dp. Heights are minimums; with a larger font e
 | Snackbar | `inverseSurface`, `small`, above "Add". Only for SCAN-6. |
 | QR code of a key | Black on white in both themes, with a white margin. |
 
-*Large fonts:* folder tiles are one below the other, "Copy" shows only its icon, the app icon on Unlock is left out, buttons in a row wrap, and all screens scroll. Icons and circles keep their size.
+*Large fonts:* folder tiles are one below the other, "Copy" shows only its icon, the app icon on Unlock is left out, buttons in a row wrap and end at the same edge, and all screens scroll. The small line of a code that is about to change begins with the seconds: "New code in 5 s, GitHub". The sheet to add an entry opens in full. Icons and circles keep their size.
 
 *Animation:* the circle empties evenly, `ic_sync` turns slowly while running. Without animations in Android's settings, `ic_sync` stands still. Everything else uses Material's defaults.
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.otp.groupedForReading
 import de.drehtuer.nextauth.domain.vault.EntryContent
@@ -115,15 +116,24 @@ private fun Names(content: EntryContent) = Column {
     if (second.isNotEmpty()) OneLine(second, color = quiet, style = MaterialTheme.typography.bodyMedium)
 }
 
-/** When the code is about to change, this is said in words, so that it is visible without colours. */
+/**
+ * When the code is about to change, this is said in words, so that it is visible without colours. A name that is too
+ * long for the line does not push the seconds out of it. With a large font, there is hardly room for more than them.
+ */
 @Composable
 private fun Code(content: EntryContent, code: CurrentCode, color: Color) = Column {
-    val small = if (code.validity.expiresSoon) {
-        "${content.title}, new code in ${code.validity.seconds} s"
-    } else {
-        content.name
+    val seconds = code.validity.seconds
+    val style = MaterialTheme.typography.labelMedium
+    when {
+        !code.validity.expiresSoon -> OneLine(content.name, color = color, style = style)
+        isFontLarge() -> OneLine("New code in $seconds s, ${content.title}", color = color, style = style)
+        else -> OneLine(
+            "${content.title}, new code in $seconds s",
+            color = color,
+            style = style,
+            overflow = TextOverflow.MiddleEllipsis,
+        )
     }
-    OneLine(small, color = color, style = MaterialTheme.typography.labelMedium)
     OneLine(groupedForReading(code.digits), color = color, style = CodeStyle)
 }
 

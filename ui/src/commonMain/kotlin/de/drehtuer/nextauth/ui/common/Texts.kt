@@ -28,8 +28,13 @@ internal fun isFontLarge(): Boolean = LocalDensity.current.fontScale >= LARGE_FO
 
 /** A text that is cut off instead of using a second line. */
 @Composable
-internal fun OneLine(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle) =
-    Text(text, modifier, color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun OneLine(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+) = Text(text, modifier, color, style = style, maxLines = 1, overflow = overflow)
 
 /** The title of a part of the screen. */
 @Composable

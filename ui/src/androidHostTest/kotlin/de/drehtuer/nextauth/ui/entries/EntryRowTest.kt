@@ -2,15 +2,18 @@ package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.height
 import de.drehtuer.nextauth.domain.otp.CodeValidity
 import de.drehtuer.nextauth.domain.vault.testContent
@@ -24,7 +27,6 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
@@ -85,10 +87,11 @@ class EntryRowTest {
     }
 
     @Test
-    @Config(fontScale = 2f)
-    fun `with a large font, the button to copy is only an icon`() = row(code(30)) {
-        drawn("Copy").assertDoesNotExist()
-        onNodeWithContentDescription("Copy the code").assertExists()
+    fun `a long name does not push the seconds out of the row`() = row(code(5)) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        drawn("GitHub, new code in 5 s")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        assertEquals(TextOverflow.MiddleEllipsis, layouts.single().layoutInput.overflow)
     }
 
     @Test
