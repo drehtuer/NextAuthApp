@@ -17,11 +17,11 @@ class AppTest {
         val phone = TestPhone()
         runComposeUiTest {
             setContent { App(phone.app, phone) }
-            onNodeWithText("Create a vault").assertIsDisplayed()
+            onNodeWithText("Create a new vault").assertIsDisplayed()
             phone.app.open(Screen.Connect(hasVault = false))
             waitForIdle()
             onNodeWithText("NextAuth: Connect").assertIsDisplayed()
-            onNodeWithText("Create a vault").assertDoesNotExist()
+            onNodeWithText("Create a new vault").assertDoesNotExist()
         }
     }
 }

@@ -43,10 +43,10 @@ class MainActivityTest {
 
     private fun createVault() {
         app.open(Screen.CreateVault)
-        compose.onNodeWithText("Passphrase, at least 12 characters").performTextInput(passphrase)
+        compose.onNodeWithText("Passphrase").performTextInput(passphrase)
         compose.onNodeWithText("Repeat the passphrase").performTextInput(passphrase)
-        compose.onNodeWithText("I have stored the passphrase outside this phone").performScrollTo().performClick()
-        compose.onNodeWithText("Create").performScrollTo().performClick()
+        compose.onNodeWithText("I have stored it outside this phone").performScrollTo().performClick()
+        compose.onNodeWithText("Create the vault").performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
     }
 
@@ -75,7 +75,7 @@ class MainActivityTest {
             KdbxVaultCodec().encode(vault, PassphraseHash.of(passphrase)).inputStream()
         }
 
-        compose.onNodeWithText("Open a vault from a file").performClick()
+        compose.onNodeWithText("Open a KeePass file").performClick()
         val request = shadowOf(compose.activity).nextStartedActivityForResult
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, request.intent.action)
         compose.runOnUiThread {
@@ -87,7 +87,7 @@ class MainActivityTest {
         }
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.OpenVault }
         compose.onNodeWithText("backup.kdbx").assertIsDisplayed()
-        compose.onNodeWithText("Passphrase").performTextInput(passphrase)
+        compose.onNodeWithText("Passphrase of this file").performTextInput(passphrase)
         compose.onNodeWithText("Open").performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.QuickUnlockSetup(isFirst = true) }
 

@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui.common
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -70,8 +72,23 @@ internal fun EdgeButton(
     text: String,
     modifier: Modifier = Modifier.fillMaxWidth(),
     icon: DrawableResource? = null,
+    color: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit,
-) = OutlinedButton(onClick, modifier.asHighAsAllButtons()) { Content(text, icon) }
+) = OutlinedButton(
+    onClick,
+    modifier.asHighAsAllButtons(),
+    colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+    border = BorderStroke(
+        1.dp,
+        if (color ==
+            MaterialTheme.colorScheme.primary
+        ) {
+            MaterialTheme.colorScheme.outline
+        } else {
+            color
+        },
+    ),
+) { Content(text, icon) }
 
 /** Something that is rarely needed. */
 @Composable

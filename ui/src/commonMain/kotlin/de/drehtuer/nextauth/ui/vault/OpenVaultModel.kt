@@ -5,8 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.lock.LockController
+import de.drehtuer.nextauth.domain.vault.DecodeProblem
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -18,6 +20,10 @@ class OpenVaultModel(
     val fileName: String get() = file.name
     val passphrase = TextFieldState()
 
+    /** Set if the file does not open with the passphrase. */
+    val passphraseProblem = TypedProblem<VaultProblem>(passphrase)
+
+    /** Any other reason why there is no vault. */
     var problem by mutableStateOf<VaultProblem?>(null)
         private set
     override var isBusy by mutableStateOf(false)
@@ -29,10 +35,13 @@ class OpenVaultModel(
         isBusy = true
         scope.launch {
             val content = file.read()
-            problem = when (content) {
+            val found = when (content) {
                 null -> VaultProblem.FileNotReadable
                 else -> lock.openFile(content, passphrase.text.toString()).toProblem()
             }
+            val isPassphraseWrong = found == VaultProblem.NotOpened(DecodeProblem.WRONG_PASSPHRASE)
+            passphraseProblem.current = found.takeIf { isPassphraseWrong }
+            problem = found.takeUnless { isPassphraseWrong }
             isBusy = false
         }
     }

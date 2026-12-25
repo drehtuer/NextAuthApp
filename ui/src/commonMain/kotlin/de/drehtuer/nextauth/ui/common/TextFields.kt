@@ -158,7 +158,7 @@ private fun decorator(
     lines: TextFieldLineLimits,
     trailing: (@Composable () -> Unit)? = null,
 ): TextFieldDecorator {
-    val colors = OutlinedTextFieldDefaults.colors()
+    val colors = OutlinedTextFieldDefaults.colors(errorTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant)
     val below: (@Composable () -> Unit)? = when {
         problem != null -> {
             { ProblemText(problem) }
