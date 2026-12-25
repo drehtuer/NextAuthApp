@@ -86,9 +86,10 @@ devcontainer exec --workspace-folder . adb shell am instrument -w \
 
 The test of the fingerprint key is skipped on a device without a fingerprint, such as the emulator in the devcontainer.
 
-`LockedPhoneByHandTest` checks that the key for the PIN does not work while the phone is locked. It locks the phone,
-which somebody has to unlock before and afterwards. It runs with the options `-e byHand true
--e class de.drehtuer.nextauth.keystore.LockedPhoneByHandTest` in place of the package.
+`LockedPhoneByHandTest` checks that the key for the PIN does not work while the phone is locked. The phone has to be
+unlocked when it starts, and somebody has to lock it within two minutes. The screen lock has to appear, so turning the
+screen off is not enough if the phone locks only later. The test runs with the options
+`-e byHand true -e class de.drehtuer.nextauth.keystore.LockedPhoneByHandTest` in place of the package.
 
 `FingerprintByHandTest` needs a phone with a fingerprint and a person. Its tests run one at a time, with the options
 `-e byHand true -e class de.drehtuer.nextauth.keystore.FingerprintByHandTest#<test>` in place of the package:
