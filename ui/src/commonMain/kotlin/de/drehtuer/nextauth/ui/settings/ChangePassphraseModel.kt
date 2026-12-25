@@ -28,6 +28,9 @@ class ChangePassphraseModel(private val session: VaultSession, private val scope
     override var isBusy by mutableStateOf(false)
         private set
 
+    /** The new passphrase stays, because the user may just be storing it elsewhere. */
+    override fun left() = current.clearText()
+
     fun change() {
         if (isBusy) return
         failure = null

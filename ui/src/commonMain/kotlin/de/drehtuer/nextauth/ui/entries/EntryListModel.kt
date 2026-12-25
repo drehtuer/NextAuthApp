@@ -115,10 +115,11 @@ class EntryListModel(
         time = now()
     }
 
-    /** Hides the code. */
+    /** Hides the code, and forgets a typed passphrase. */
     override fun left() {
         revealed = null
         copied = null
+        sync.left()
     }
 
     /** The code of [entry] if it is revealed at this place. */

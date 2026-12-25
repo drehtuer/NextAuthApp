@@ -27,7 +27,8 @@ class AutoLock(
         left = elapsed()
         timer = scope.launch {
             delay(settings.current.value.lockTime.duration)
-            check()
+            // A vault that is just being opened or created cannot be locked yet, but as soon as it is open.
+            lock.state.collect { check() }
         }
     }
 
