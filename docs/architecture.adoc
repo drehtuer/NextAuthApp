@@ -367,7 +367,8 @@ there, or appears meanwhile, leads to `ExistingVault`, which also tells whether 
 * Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another
 account is a new connection. `Polling` ends only after the new app password was stored.
 * The server tells its address together with the app password. If it is another one than the user has entered,
-`ChoosingPath` keeps both, so that the user sees where the vault goes before it is sent.
+`ChoosingPath` keeps both, so that the user sees where the vault goes before it is sent. `CheckingPath` and
+`ExistingVault` keep them for the way back.
 * The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app
 is in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and
 the next check follows when the app gets the focus again or the user asks for it.

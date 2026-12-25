@@ -44,7 +44,9 @@ sealed interface LoginState {
         val enteredServer: String? = null,
     ) : LoginState
 
-    data class CheckingPath(val account: NextcloudAccount, val path: RemotePath) : LoginState
+    /** [enteredServer] is kept for the way back to [ChoosingPath], as in [ExistingVault]. */
+    data class CheckingPath(val account: NextcloudAccount, val path: RemotePath, val enteredServer: String? = null) :
+        LoginState
 
     /** @property isBusy while the file is opened or merged */
     data class ExistingVault(
@@ -53,6 +55,7 @@ sealed interface LoginState {
         val found: FoundVault,
         val isBusy: Boolean = false,
         val problem: ConnectProblem? = null,
+        val enteredServer: String? = null,
     ) : LoginState
 
     /** Connected. The vault is open in [openedVault] if the phone had none before. */
@@ -179,7 +182,7 @@ class LoginStateMachine(private val previous: PreviousConnection? = null, privat
     }
 
     private fun polling(state: LoginState.Polling, event: LoginEvent): LoginTransition? {
-        if (state.renewed != null) return renewing(state.renewed, event)
+        if (state.renewed != null) return renewing(state, state.renewed, event)
         val waiting = LoginState.WaitingForBrowser(state.serverUrl, state.start, state.startedAt)
         return when (val result = (event as? LoginEvent.PollFinished)?.result) {
             is PollResult.Granted -> {
@@ -188,8 +191,7 @@ class LoginStateMachine(private val previous: PreviousConnection? = null, privat
                 if (isSame) {
                     LoginTransition(state.copy(renewed = account), LoginEffect.Renew(account))
                 } else {
-                    val entered = state.serverUrl.takeIf { it != account.serverUrl }
-                    LoginTransition(LoginState.ChoosingPath(account, enteredServer = entered))
+                    LoginTransition(LoginState.ChoosingPath(account, enteredServer = state.otherServer(account)))
                 }
             }
             PollResult.NotYet -> waiting.unlessExpired { LoginTransition(waiting.copy(notGranted = true)) }
@@ -198,12 +200,14 @@ class LoginStateMachine(private val previous: PreviousConnection? = null, privat
         }
     }
 
-    private fun renewing(account: NextcloudAccount, event: LoginEvent) =
+    private fun renewing(state: LoginState.Polling, account: NextcloudAccount, event: LoginEvent) =
         when (val result = (event as? LoginEvent.ConnectFinished)?.result) {
             is ConnectResult.Connected -> LoginTransition(LoginState.Done())
             is ConnectResult.Failed -> {
                 val path = previous?.path ?: RemotePath.DEFAULT
-                LoginTransition(LoginState.ChoosingPath(account, path.toString(), result.problem))
+                LoginTransition(
+                    LoginState.ChoosingPath(account, path.toString(), result.problem, state.otherServer(account)),
+                )
             }
             else -> null
         }
@@ -225,6 +229,9 @@ class LoginStateMachine(private val previous: PreviousConnection? = null, privat
     }
 }
 
+/** The address that the user has entered, if the server of [account] uses another one. */
+private fun LoginState.Polling.otherServer(account: NextcloudAccount) = serverUrl.takeIf { it != account.serverUrl }
+
 private fun enteringUrl(state: LoginState.EnteringUrl, event: LoginEvent) = when (event) {
     is LoginEvent.UrlChanged -> LoginTransition(LoginState.EnteringUrl(event.input))
     LoginEvent.UrlConfirmed -> when (val address = ServerAddress.parse(state.input)) {
@@ -240,7 +247,7 @@ private fun choosingPath(state: LoginState.ChoosingPath, event: LoginEvent) = wh
     LoginEvent.PathConfirmed -> when (val path = RemotePath.parse(state.input)) {
         null -> LoginTransition(state.copy(problem = ConnectProblem.InvalidPath))
         else -> LoginTransition(
-            LoginState.CheckingPath(state.account, path),
+            LoginState.CheckingPath(state.account, path, state.enteredServer),
             LoginEffect.CheckPath(state.account, path),
         )
     }
@@ -250,10 +257,12 @@ private fun choosingPath(state: LoginState.ChoosingPath, event: LoginEvent) = wh
 private fun checkingPath(state: LoginState.CheckingPath, event: LoginEvent) =
     when (val result = (event as? LoginEvent.ConnectFinished)?.result) {
         is ConnectResult.Connected -> LoginTransition(LoginState.Done(result.openedVault))
-        is ConnectResult.Found ->
-            LoginTransition(LoginState.ExistingVault(state.account, state.path, result.vault))
-        is ConnectResult.Failed ->
-            LoginTransition(LoginState.ChoosingPath(state.account, state.path.toString(), result.problem))
+        is ConnectResult.Found -> LoginTransition(
+            LoginState.ExistingVault(state.account, state.path, result.vault, enteredServer = state.enteredServer),
+        )
+        is ConnectResult.Failed -> LoginTransition(
+            LoginState.ChoosingPath(state.account, state.path.toString(), result.problem, state.enteredServer),
+        )
         null -> null
     }
 
@@ -269,6 +278,8 @@ private fun existingVault(state: LoginState.ExistingVault, event: LoginEvent) = 
         LoginEffect.UseExisting(state.account, state.path, event.hash),
     )
     event == LoginEvent.OtherPath ->
-        LoginTransition(LoginState.ChoosingPath(state.account, state.path.toString()))
+        LoginTransition(
+            LoginState.ChoosingPath(state.account, state.path.toString(), enteredServer = state.enteredServer),
+        )
     else -> null
 }

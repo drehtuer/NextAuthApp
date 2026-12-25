@@ -202,16 +202,36 @@ class LoginStateMachineTest {
         }
     }
 
+    private val entered = "https://nextcloud.example.org"
+
+    private fun LoginStateMachine.after(state: LoginState, vararg events: String) =
+        events.map(this@LoginStateMachineTest.events::getValue)
+            .fold(state) { current, event -> transition(current, event).state }
+
     @Test
-    fun `another address than the entered one is remembered until the path is confirmed`() {
-        val entered = "https://nextcloud.example.org"
-        val machine = LoginStateMachine { now }
-        val granted = LoginEvent.PollFinished(PollResult.Granted(TEST_ACCOUNT))
-        val state = machine.transition(Polling(entered, TEST_LOGIN, now), granted).state
+    fun `another address than the entered one is remembered until the vault is sent`() {
+        val state = machine.after(Polling(entered, TEST_LOGIN, now), "access")
         assertEquals(ChoosingPath(TEST_ACCOUNT, enteredServer = entered), state)
+        val other = machine.after(state, "path")
+        assertEquals(ChoosingPath(TEST_ACCOUNT, "other.kdbx", enteredServer = entered), other)
         assertEquals(
-            ChoosingPath(TEST_ACCOUNT, "other.kdbx", enteredServer = entered),
-            machine.transition(state, LoginEvent.PathChanged("other.kdbx")).state,
+            ChoosingPath(TEST_ACCOUNT, "other.kdbx", unreachable, entered),
+            machine.after(other, "confirm path", "connect failed"),
+        )
+        val back = ChoosingPath(TEST_ACCOUNT, "other.kdbx", enteredServer = entered)
+        assertEquals(back, machine.after(other, "confirm path", "found", "other path"))
+        assertEquals(
+            back,
+            machine.after(other, "confirm path", "found", "passphrase", "connect failed", "other path"),
+        )
+        assertEquals(back, machine.after(other, "confirm path", "found", "passphrase", "found", "other path"))
+    }
+
+    @Test
+    fun `another address than the entered one is remembered if the same account cannot be stored`() {
+        assertEquals(
+            ChoosingPath(renewedAccount, path.toString(), unreachable, entered),
+            machine.after(Polling(entered, TEST_LOGIN, now), "same account", "connect failed"),
         )
     }
 }
