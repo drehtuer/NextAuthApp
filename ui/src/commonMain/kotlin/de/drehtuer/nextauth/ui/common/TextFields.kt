@@ -62,6 +62,7 @@ internal fun InputField(
     modifier: Modifier = Modifier,
     onEnter: (() -> Unit)? = null,
 ) {
+    LocalFieldWindow.current()
     val interactions = remember { MutableInteractionSource() }
     val lines = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine()
     BasicTextField(
@@ -99,6 +100,7 @@ internal fun SecretField(
     isPassphrase: Boolean = true,
     onEnter: (() -> Unit)? = null,
 ) {
+    LocalFieldWindow.current()
     var isVisible by remember { mutableStateOf(false) }
     val isInFront = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(isInFront) { if (!isInFront) isVisible = false }

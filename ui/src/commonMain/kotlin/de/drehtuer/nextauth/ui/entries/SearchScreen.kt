@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.ui.common.IconAction
 import de.drehtuer.nextauth.ui.common.LargeCard
+import de.drehtuer.nextauth.ui.common.LocalFieldWindow
 import de.drehtuer.nextauth.ui.common.Notice
 import de.drehtuer.nextauth.ui.common.OneLine
 import de.drehtuer.nextauth.ui.icons.Res
@@ -84,6 +85,7 @@ private fun SearchBar(search: TextFieldState, onClose: () -> Unit) = Row(
             .padding(start = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        LocalFieldWindow.current()
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
         // Coming back from an entry, the results are more important than the keyboard.

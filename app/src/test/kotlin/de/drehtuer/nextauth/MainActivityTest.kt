@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inspector.WindowInspector
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -31,7 +32,6 @@ import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -192,10 +192,29 @@ class MainActivityTest {
     fun `no field takes part in autofill`() {
         app.open(Screen.CreateVault)
         compose.waitForIdle()
+        assertNoAutofill(windows = 1)
+    }
+
+    @Test
+    fun `no field in a dialog takes part in autofill`() {
+        createVault()
+        compose.onNodeWithText("Passphrase only").performScrollTo().performClick()
+        compose.onNodeWithText("Use only the passphrase").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
+        app.open(Screen.Settings)
+        app.open(Screen.QuickUnlockSetup(isFirst = false))
+        compose.waitForIdle()
+        compose.onNodeWithText("Use only the passphrase").performScrollTo().performClick()
+        compose.onNodeWithText("Unlock to change this").assertIsDisplayed()
+        // The dialog is a window of its own.
+        assertNoAutofill(windows = 2)
+    }
+
+    private fun assertNoAutofill(windows: Int) {
         fun View.all(): List<View> = listOf(this) + (this as? ViewGroup)?.children?.flatMap { it.all() }.orEmpty()
-        val views = compose.activity.window.decorView.all()
-        assertTrue(views.any { it is AbstractComposeView })
-        assertEquals(emptyList(), views.filter { it.isImportantForAutofill })
+        val shown = WindowInspector.getGlobalWindowViews().map { it.all() }
+        assertEquals(windows, shown.count { views -> views.any { it is AbstractComposeView } })
+        assertEquals(emptyList(), shown.flatten().filter { it.isImportantForAutofill })
     }
 
     private companion object {

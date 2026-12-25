@@ -555,4 +555,5 @@ Secrets are never logged. Types that hold one leave it out of their text form, a
 
 Other apps can read the screen through Android's accessibility interface if the user allows it. A field for a passphrase
 or PIN gives them only dots, unless the user has made the input visible. No field takes part in Android's autofill, so
-that no password manager offers to store the passphrase, which would put it next to the passwords it protects.
+that no password manager offers to store the passphrase, which would put it next to the passwords it protects. Dialogs
+and sheets are windows of their own, so each text field excludes the window it is in, through `LocalFieldWindow`.
