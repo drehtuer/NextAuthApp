@@ -79,7 +79,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 9.3 Tests, then the entry details with editing, link, and showing the key after unlocking again; verify the matching scenarios
 - [x] 9.4 Tests, then recycle bin, restoring and permanent deletion; verify the scenarios, and that KeePassXC shows the same recycle bin
 - [x] 9.5 Tests, then marking favourites and showing them on top, stored as a tag (D2); verify the scenarios, and that KeePassXC shows the tag
-- [ ] 9.6 Tests, then the settings with the licence list, passphrase change and exporting a copy; verify that the exported file opens in KeePassXC
+- [x] 9.6 Tests, then the settings with the licence list, passphrase change and exporting a copy; verify that the exported file opens in KeePassXC
 
 ## 10. Merging (`:domain`)
 
@@ -100,7 +100,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 12. Apply the design
 
-- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (done for the screens of groups 5 to 7 that exist; open: Google import, connecting, sync status, settings, passphrase, licences)
+- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (done for the screens of groups 5 to 7 that exist; open: Google import, connecting, sync status, Nextcloud in the settings)
 - [ ] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size (done at 200 % for the screens that exist, except the running camera; open: screen reader, contrast, and the screens of 12.1 that are still to come)
 
 ## 13. Integration checks

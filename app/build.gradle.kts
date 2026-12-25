@@ -1,3 +1,6 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -62,8 +65,34 @@ kotlin {
     }
 }
 
+/** The groups of all modules in the app, for the test of the licence list. */
+class ShippedGroups(@get:Input val groups: Provider<Set<String>>) : CommandLineArgumentProvider {
+    override fun asArguments() =
+        listOf("-Dde.drehtuer.nextauth.shippedGroups=${groups.get().sorted().joinToString(",")}")
+}
+
+fun groupsBelow(root: ResolvedComponentResult): Set<String> {
+    val seen = mutableSetOf<ResolvedComponentResult>()
+    val open = ArrayDeque(listOf(root))
+    while (open.isNotEmpty()) {
+        val component = open.removeFirst()
+        if (seen.add(component)) {
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>().mapTo(open) { it.selected }
+        }
+    }
+    return seen.mapNotNull { (it.id as? ModuleComponentIdentifier)?.group }.toSet()
+}
+
+val shippedGroups = ShippedGroups(
+    // The Android plugin adds the configuration later.
+    provider { configurations.getByName("releaseRuntimeClasspath") }
+        .flatMap { it.incoming.resolutionResult.rootComponent }
+        .map(::groupsBelow),
+)
+
 // Robolectric loads classes without a code source; JaCoCo skips those unless told otherwise.
 tasks.withType<Test>().configureEach {
+    jvmArgumentProviders += shippedGroups
     // Robolectric reads FileDescriptor internals through SharedSecrets, which Java 21 blocks by default.
     jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
     configure<JacocoTaskExtension> {

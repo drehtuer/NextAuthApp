@@ -18,4 +18,7 @@ internal fun recentDateText(time: Instant, now: Instant): String = when (time.to
     else -> dateText(time)
 }
 
+/** The day so that names of files are in the order of time. */
+internal fun fileDateText(time: Instant): String = time.toLocalDate().toString()
+
 private fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()

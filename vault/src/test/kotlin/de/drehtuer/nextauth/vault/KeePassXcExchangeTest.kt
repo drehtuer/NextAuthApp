@@ -6,9 +6,12 @@ import de.drehtuer.nextauth.domain.otp.OtpAccount
 import de.drehtuer.nextauth.domain.otp.OtpKey
 import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.DecodeResult
+import de.drehtuer.nextauth.domain.vault.FakeVaultFiles
 import de.drehtuer.nextauth.domain.vault.NewEntry
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
+import de.drehtuer.nextauth.domain.vault.StoreResult
 import de.drehtuer.nextauth.domain.vault.Vault
+import de.drehtuer.nextauth.domain.vault.VaultStore
 import de.drehtuer.nextauth.domain.vault.recycledEntries
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.domain.vault.withEntry
@@ -19,6 +22,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -114,6 +119,15 @@ class KeePassXcExchangeTest {
         assertEquals(content.note, keePassXc.field(path, "Notes"))
         assertEquals("Favorite", keePassXc.field(path, "Tags"))
         assertSameCode(path) { checkNotNull(content.parameters).codeAt(Instant.fromEpochSeconds(it)) }
+    }
+
+    /** `:app` writes these bytes to the place that the user has chosen. */
+    @Test
+    fun `KeePassXC opens an exported copy`() = runTest {
+        val store = VaultStore(KdbxVaultCodec(), FakeVaultFiles(), Dispatchers.IO)
+        assertEquals(StoreResult.STORED, store.save(testVault(), PassphraseHash.of(PASSPHRASE)))
+        file.writeBytes(checkNotNull(store.file()))
+        assertContains(keePassXc.paths(), "Work/Mail/Bücher & <Co>")
     }
 
     @Test

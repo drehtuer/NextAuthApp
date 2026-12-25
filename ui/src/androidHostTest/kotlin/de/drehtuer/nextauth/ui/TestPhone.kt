@@ -45,6 +45,7 @@ class TestPhone(vault: Vault? = null) : Platform {
                     process.unlockAgain,
                     qrCodes,
                     process.settings,
+                    process.store::file,
                 ) {
                     time
                 }
@@ -120,6 +121,12 @@ class TestPhone(vault: Vault? = null) : Platform {
 
     override fun openLink(link: String) {
         requests += link
+    }
+
+    override val version = "1.2.3"
+
+    override fun saveCopy(name: String) {
+        requests += "copy $name"
     }
 
     override fun pickImage() {

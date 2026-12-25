@@ -58,13 +58,14 @@ internal fun InfoRow(
     title: String,
     text: String? = null,
     modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
     trailing: @Composable () -> Unit = {},
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp, 8.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {
-    SilentIcon(icon, tint = MaterialTheme.colorScheme.primary)
+    SilentIcon(icon, tint = tint)
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         if (text != null) {

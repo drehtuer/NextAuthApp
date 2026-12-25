@@ -41,6 +41,14 @@ internal fun passphraseNotice(quickUnlock: QuickUnlock, isUnavailable: Boolean):
     }
 }
 
+/** How the method is called where the user chooses it. */
+internal val QuickUnlockMethod.title: String
+    get() = when (this) {
+        QuickUnlockMethod.FINGERPRINT -> "Fingerprint"
+        QuickUnlockMethod.PIN -> "PIN"
+        QuickUnlockMethod.NONE -> "Passphrase only"
+    }
+
 /** How a sentence names the method. */
 internal val QuickUnlockMethod.text: String
     get() = when (this) {

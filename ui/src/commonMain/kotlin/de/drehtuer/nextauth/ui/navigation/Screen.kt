@@ -28,7 +28,8 @@ sealed interface Screen {
     /** @property entry the ID of the entry */
     data class EntryDetails(val entry: String) : Screen
 
-    data object RecycleBin : Screen
+    /** @property isFromSettings whether the user came from the settings, and returns there */
+    data class RecycleBin(val isFromSettings: Boolean = false) : Screen
 
     data object Settings : Screen
 
@@ -83,10 +84,11 @@ fun Screen.after(event: NavigationEvent): Screen = when (event) {
 private fun Screen.targets(): Set<Screen> = when (this) {
     Screen.FirstStart -> setOf(Screen.CreateVault, Screen.OpenVault, Screen.Connect(hasVault = false))
     Screen.EntryList ->
-        setOf(Screen.Scan, Screen.ManualEntry, Screen.GoogleImport, Screen.RecycleBin, Screen.Settings)
+        setOf(Screen.Scan, Screen.ManualEntry, Screen.GoogleImport, Screen.RecycleBin(), Screen.Settings)
     Screen.Scan -> setOf(Screen.ManualEntry, Screen.GoogleImport)
     Screen.Settings -> setOf(
         Screen.ChangePassphrase,
+        Screen.RecycleBin(isFromSettings = true),
         Screen.Licences,
         Screen.QuickUnlockSetup(isFirst = false),
         Screen.Connect(hasVault = true),
@@ -102,8 +104,8 @@ private fun Screen.previous(): Screen? = when (this) {
     Screen.CreateVault, Screen.OpenVault -> Screen.FirstStart
     is Screen.Connect -> if (hasVault) Screen.Settings else Screen.FirstStart
     is Screen.QuickUnlockSetup -> Screen.Settings.takeUnless { isFirst }
-    Screen.Scan, Screen.ManualEntry, Screen.GoogleImport, is Screen.EntryDetails, Screen.RecycleBin, Screen.Settings ->
-        Screen.EntryList
+    Screen.Scan, Screen.ManualEntry, Screen.GoogleImport, is Screen.EntryDetails, Screen.Settings -> Screen.EntryList
+    is Screen.RecycleBin -> if (isFromSettings) Screen.Settings else Screen.EntryList
     Screen.ChangePassphrase, Screen.Licences -> Screen.Settings
 }
 

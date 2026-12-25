@@ -31,7 +31,7 @@ class RecycleBinScreenTest {
     private val phone = TestPhone(testVault()).unlocked()
 
     private fun bin(test: ComposeUiTest.() -> Unit) {
-        phone.app.open(Screen.RecycleBin)
+        phone.app.open(Screen.RecycleBin())
         showApp(phone, test)
     }
 
@@ -127,7 +127,7 @@ class RecycleBinScreenTest {
                 if (phone !== empty) onNodeWithContentDescription("More").performClick()
                 onNodeWithText("Recycle bin").performClick()
                 waitForIdle()
-                assertTrue(phone.screen == Screen.RecycleBin)
+                assertTrue(phone.screen == Screen.RecycleBin())
             }
         }
     }

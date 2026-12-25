@@ -27,6 +27,11 @@ import de.drehtuer.nextauth.ui.recyclebin.RecycleBinModel
 import de.drehtuer.nextauth.ui.recyclebin.RecycleBinScreen
 import de.drehtuer.nextauth.ui.scan.ScanModel
 import de.drehtuer.nextauth.ui.scan.ScanScreen
+import de.drehtuer.nextauth.ui.settings.ChangePassphraseModel
+import de.drehtuer.nextauth.ui.settings.ChangePassphraseScreen
+import de.drehtuer.nextauth.ui.settings.LicencesScreen
+import de.drehtuer.nextauth.ui.settings.SettingsModel
+import de.drehtuer.nextauth.ui.settings.SettingsScreen
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultScreen
@@ -52,13 +57,17 @@ fun App(app: AppModel, platform: Platform) {
                             onType = { app.open(Screen.ManualEntry) },
                         ),
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
-                        onRecycleBin = { app.open(Screen.RecycleBin) },
+                        onRecycleBin = { app.open(Screen.RecycleBin()) },
+                        onSettings = { app.open(Screen.Settings) },
                         app::lock,
                         platform::copySecret,
                     ),
                 )
                 is EntryDetailsModel ->
                     EntryDetailsScreen(model, app::back, platform::openLink, platform::copySecret)
+                is SettingsModel ->
+                    SettingsScreen(model, platform.version, app::back, app::open, platform::saveCopy)
+                is ChangePassphraseModel -> ChangePassphraseScreen(model, app::back)
                 is RecycleBinModel -> RecycleBinScreen(model, app::back)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
@@ -78,6 +87,7 @@ private fun ScreenWithoutModel(screen: Screen, app: AppModel, platform: Platform
         onNextcloud = { app.open(Screen.Connect(hasVault = false)) },
         onFile = platform::pickVaultFile,
     )
+    Screen.Licences -> LicencesScreen(app::back)
     else -> Placeholder(screen)
 }
 

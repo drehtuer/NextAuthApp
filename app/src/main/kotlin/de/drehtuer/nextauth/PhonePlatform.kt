@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -18,6 +19,7 @@ import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.qr.QrCamera
 import de.drehtuer.nextauth.qr.greyPicture
 import de.drehtuer.nextauth.storage.pickedFile
+import de.drehtuer.nextauth.storage.pickedTarget
 import de.drehtuer.nextauth.ui.Platform
 import de.drehtuer.nextauth.ui.scan.CameraAccess
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,12 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
     private val vaultFilePicker = activity.registerForActivityResult(OpenDocument()) { uri ->
         val resolver = activity.applicationContext.contentResolver
         if (uri != null) objects().run { scope.launch { app.vaultFileChosen(resolver.pickedFile(uri)) } }
+    }
+
+    // KeePass files have no type that the system knows, and with a known one it would add another ending to the name.
+    private val copyPicker = activity.registerForActivityResult(CreateDocument("application/octet-stream")) { uri ->
+        val resolver = activity.applicationContext.contentResolver
+        if (uri != null) objects().run { scope.launch { app.copyTargetChosen(resolver.pickedTarget(uri)) } }
     }
 
     // The system's picker gives the app only the chosen image.
@@ -84,6 +92,11 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
 
     // KeePass files have no type of their own that all apps know.
     override fun pickVaultFile() = vaultFilePicker.launch(arrayOf("*/*"))
+
+    override fun saveCopy(name: String) = copyPicker.launch(name)
+
+    override val version: String
+        get() = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
 
     override fun pickImage() = imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 

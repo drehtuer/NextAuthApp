@@ -19,8 +19,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_check
 import de.drehtuer.nextauth.ui.icons.ic_info
 import de.drehtuer.nextauth.ui.icons.ic_warning
+import de.drehtuer.nextauth.ui.theme.LocalSyncColors
 import org.jetbrains.compose.resources.DrawableResource
 
 /** Something that the app tells the user. The [text] is empty if the [title] says everything. */
@@ -51,11 +53,21 @@ internal fun InfoBanner(notice: Notice) = Banner(
     MaterialTheme.colorScheme.onPrimaryContainer,
 )
 
+/** Tells that something has worked. A screen reader reads it when it appears. */
+@Composable
+internal fun SuccessBanner(notice: Notice) = Banner(
+    notice,
+    Res.drawable.ic_check,
+    LocalSyncColors.current.okContainer,
+    LocalSyncColors.current.onOkContainer,
+    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+)
+
 /** Tells what is different here than usual. */
 @Composable
-internal fun QuietBanner(notice: Notice) = Banner(
+internal fun QuietBanner(notice: Notice, icon: DrawableResource = Res.drawable.ic_info) = Banner(
     notice,
-    Res.drawable.ic_info,
+    icon,
     MaterialTheme.colorScheme.surfaceContainer,
     MaterialTheme.colorScheme.onSurface,
 )
@@ -95,16 +107,37 @@ internal fun LargeCard(
     notice: Notice,
     modifier: Modifier = Modifier,
     actions: @Composable ColumnScope.() -> Unit = {},
-) = Surface(
-    modifier.fillMaxWidth(),
-    MaterialTheme.shapes.extraLarge,
-    MaterialTheme.colorScheme.surfaceContainer,
-) {
+) = Card(
+    icon,
+    notice,
+    MaterialTheme.colorScheme.run { CardColors(surfaceContainer, onSurface, onSurfaceVariant) },
+    modifier,
+    actions,
+)
+
+/** Tells that what the screen is for has worked. */
+@Composable
+internal fun SuccessCard(notice: Notice) = Card(
+    Res.drawable.ic_check,
+    notice,
+    LocalSyncColors.current.run { CardColors(okContainer, onOkContainer, onOkContainer) },
+    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+)
+
+private class CardColors(val background: Color, val foreground: Color, val quiet: Color)
+
+@Composable
+private fun Card(
+    icon: DrawableResource,
+    notice: Notice,
+    colors: CardColors,
+    modifier: Modifier,
+    actions: @Composable ColumnScope.() -> Unit = {},
+) = Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, colors.background, colors.foreground) {
     Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp)) {
-        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-        SilentIcon(icon, Modifier.size(40.dp), quiet)
+        SilentIcon(icon, Modifier.size(40.dp), colors.quiet)
         Text(notice.title, style = MaterialTheme.typography.titleLarge)
-        Text(notice.text, color = quiet, style = MaterialTheme.typography.bodyMedium)
+        Text(notice.text, color = colors.quiet, style = MaterialTheme.typography.bodyMedium)
         actions()
     }
 }

@@ -8,6 +8,7 @@ import de.drehtuer.nextauth.domain.vault.EntryContent
 import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.ui.common.Notice
 import de.drehtuer.nextauth.ui.common.ProblemBanner
+import de.drehtuer.nextauth.ui.common.SettingsChange
 import de.drehtuer.nextauth.ui.common.VaultChange
 import de.drehtuer.nextauth.ui.common.storageProblemText
 
@@ -28,6 +29,12 @@ internal val ChangeResult.failureNotice: Notice
 @Composable
 internal fun FailureBanner(change: VaultChange, onRepeat: () -> Unit = change::tryAgain) {
     change.failure?.let { ProblemBanner(it.failureNotice, "Try again", onRepeat) }
+}
+
+/** Tells if the last [change] of the settings was not saved. */
+@Composable
+internal fun FailureBanner(change: SettingsChange) {
+    if (change.hasFailed) ProblemBanner(ChangeResult.FAILED.failureNotice, "Try again", change::tryAgain)
 }
 
 internal val OtpAlgorithm.text: String
