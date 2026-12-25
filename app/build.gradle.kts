@@ -9,6 +9,10 @@ plugins {
     jacoco
 }
 
+// The key for the release comes from the environment, so that it never enters the repository. Without it, the release
+// build is unsigned. See "Release build" in README.adoc.
+val signingKeystore: Provider<String> = providers.environmentVariable("SIGNING_KEYSTORE_FILE")
+
 android {
     namespace = "de.drehtuer.nextauth"
     // Compose needs the 37.1 APIs or later; minSdk and targetSdk stay at 37.
@@ -35,9 +39,25 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        if (signingKeystore.isPresent) {
+            create("release") {
+                val password = providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").get()
+                storeFile = rootProject.file(signingKeystore.get())
+                storePassword = password
+                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").orElse("nextauth").get()
+                // A PKCS12 keystore has one password for the store and its keys.
+                keyPassword = password
+            }
+        }
+    }
+
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+        }
+        release {
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
