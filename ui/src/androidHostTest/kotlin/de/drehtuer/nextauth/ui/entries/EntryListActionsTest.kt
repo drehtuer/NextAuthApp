@@ -94,6 +94,7 @@ class EntryListActionsTest {
         for ((way, screen) in mapOf(
             "Scan a QR code" to Screen.Scan,
             "Type the key" to Screen.ManualEntry,
+            "Import from Google Authenticator" to Screen.GoogleImport,
             "Choose an image" to Screen.EntryList,
         )) {
             list {

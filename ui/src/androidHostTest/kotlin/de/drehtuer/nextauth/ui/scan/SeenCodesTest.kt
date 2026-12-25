@@ -9,13 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 
 class SeenCodesTest {
     private val phone = TestPhone(testVault()).unlocked()
-    private val time = TestTimeSource()
 
     private fun found(text: String) = FoundCode(text, listOf(PicturePoint(1f, 2f)))
 
@@ -27,8 +24,8 @@ class SeenCodesTest {
     @Test
     fun `seeing a code adds nothing before the user taps it`() {
         val model = scan()
-        model.seen(listOf(found("otpauth://totp/a?secret=JBSWY3DPEHPK3PXP"), found("https://example.org")))
-        assertEquals(2, model.codes.size)
+        model.camera.seen(listOf(found("otpauth://totp/a?secret=JBSWY3DPEHPK3PXP"), found("https://example.org")))
+        assertEquals(2, model.camera.codes.size)
         assertEquals(testVault().entries.size, phone.storedVault().entries.size)
         assertNull(model.problem)
         assertEquals(Screen.Scan, phone.screen)
@@ -37,17 +34,17 @@ class SeenCodesTest {
     @Test
     fun `a code stays for a moment if the camera does not recognise it`() {
         val time = TestTimeSource()
-        val model = ScanModel(scan().adding, CoroutineScope(Dispatchers.Unconfined), time)
+        val camera = CameraModel(time)
         val moved = found("a").moved { it.copy(x = it.x + 5) }
-        model.seen(listOf(found("a"), found("b")))
+        camera.seen(listOf(found("a"), found("b")))
         time += 500.milliseconds
-        model.seen(listOf(moved))
-        assertEquals(listOf(found("b"), moved), model.codes)
+        camera.seen(listOf(moved))
+        assertEquals(listOf(found("b"), moved), camera.codes)
         time += 500.milliseconds
-        model.seen(emptyList())
-        assertEquals(listOf(moved), model.codes)
+        camera.seen(emptyList())
+        assertEquals(listOf(moved), camera.codes)
         time += 500.milliseconds
-        model.seen(emptyList())
-        assertEquals(emptyList(), model.codes)
+        camera.seen(emptyList())
+        assertEquals(emptyList(), camera.codes)
     }
 }

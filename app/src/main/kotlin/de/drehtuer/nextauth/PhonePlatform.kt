@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
@@ -22,6 +23,8 @@ import de.drehtuer.nextauth.storage.pickedFile
 import de.drehtuer.nextauth.storage.pickedTarget
 import de.drehtuer.nextauth.ui.Platform
 import de.drehtuer.nextauth.ui.scan.CameraAccess
+import de.drehtuer.nextauth.ui.scan.PickedImage
+import de.drehtuer.nextauth.ui.scan.together
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,17 +50,23 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
         if (uri != null) objects().run { scope.launch { app.copyTargetChosen(resolver.pickedTarget(uri)) } }
     }
 
-    // The system's picker gives the app only the chosen image.
+    // The system's picker gives the app only the chosen images.
     private val imagePicker = activity.registerForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) imagesChosen(listOf(uri))
+    }
+    private val imagesPicker = activity.registerForActivityResult(PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) imagesChosen(uris)
+    }
+
+    private fun imagesChosen(uris: List<Uri>) = objects().run {
         val resolver = activity.applicationContext.contentResolver
-        if (uri != null) {
-            objects().run {
-                app.imageChosen {
-                    val picture = resolver.greyPicture(uri)
-                    withContext(Dispatchers.Default) { picture?.let(qrCodes::read)?.map { it.text } }
-                }
+        val images = uris.map<Uri, PickedImage> { uri ->
+            {
+                val picture = resolver.greyPicture(uri)
+                withContext(Dispatchers.Default) { picture?.let(qrCodes::read)?.map { it.text } }
             }
         }
+        app.imageChosen(images.together())
     }
 
     private val cameraRequest = activity.registerForActivityResult(RequestPermission()) { isAllowed ->
@@ -99,6 +108,8 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
         get() = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
 
     override fun pickImage() = imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+
+    override fun pickImages() = imagesPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 
     override fun copySecret(text: String) = copySensitive(activity, text)
 }

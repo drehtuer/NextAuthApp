@@ -41,8 +41,9 @@ internal fun CheckboxLine(text: String, isChecked: Boolean, problem: String? = n
         problem?.let { ProblemText(it) }
     }
 
+/** Only the box. What it belongs to handles the taps. */
 @Composable
-private fun Tick(isChecked: Boolean, isWrong: Boolean) = MaterialTheme.colorScheme.run {
+internal fun Tick(isChecked: Boolean, isWrong: Boolean = false) = MaterialTheme.colorScheme.run {
     val look = if (isChecked) {
         Modifier.background(primary, SHAPE)
     } else {

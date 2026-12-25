@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import de.drehtuer.nextauth.ui.scan.CameraAccess
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -90,6 +91,16 @@ class PhonePlatformTest {
         assertEquals(MediaStore.ACTION_PICK_IMAGES, request.intent.action)
         assertEquals("image/*", request.intent.type)
         // The user can also go back without choosing.
+        shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
+        assertNull(shadowOf(activity).lastRequestedPermission)
+    }
+
+    @Test
+    fun `several images come from the same picker`() {
+        platform.pickImages()
+        val request = shadowOf(activity).nextStartedActivityForResult
+        assertEquals(MediaStore.ACTION_PICK_IMAGES, request.intent.action)
+        assertTrue(request.intent.getIntExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 0) > 1)
         shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
         assertNull(shadowOf(activity).lastRequestedPermission)
     }

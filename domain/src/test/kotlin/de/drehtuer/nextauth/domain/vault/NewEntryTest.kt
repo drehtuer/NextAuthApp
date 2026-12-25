@@ -30,6 +30,16 @@ class NewEntryTest {
     }
 
     @Test
+    fun `adds several entries at once, each with an ID of its own`() {
+        val other = NewEntry(OtpAccount("Other", "bob", OtpParameters(key)))
+        val entries = vault.withEntries(listOf(new, other), work.id, TEST_TIME).entries
+        assertEquals(listOf("GitHub", "Other"), entries.map { it.content.provider })
+        assertEquals(setOf(work.id), entries.map { it.folder }.toSet())
+        assertEquals(2, entries.map { it.id }.toSet().size)
+        assertEquals(vault, vault.withEntries(emptyList(), work.id, TEST_TIME))
+    }
+
+    @Test
     fun `an entry whose folder is gone comes to the top level`() {
         assertEquals(top.id, vault.withEntry(new, id, UUID.randomUUID(), TEST_TIME).entries.single().folder)
     }

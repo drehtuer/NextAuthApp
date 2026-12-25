@@ -9,10 +9,6 @@ internal val ScanProblem.notice: Notice
         is ScanProblem.Unusable -> problem.notice.let {
             if (isWebAddress) it.copy(text = "It contains a web address. ${it.text}") else it
         }
-        ScanProblem.GoogleExport -> Notice(
-            "This is an export of Google Authenticator",
-            "NextAuth cannot import it yet. Scan the code of a single account.",
-        )
         ScanProblem.NothingInImage ->
             Notice("There is no QR code in this image", "Choose an image that shows the whole code.")
         ScanProblem.UnreadableImage -> Notice("This image cannot be read", "Choose another one.")

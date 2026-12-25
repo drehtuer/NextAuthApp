@@ -138,6 +138,10 @@ class TestPhone(vault: Vault? = null) : Platform {
         requests += "image"
     }
 
+    override fun pickImages() {
+        requests += "images"
+    }
+
     override fun copySecret(text: String) {
         copied = text
     }

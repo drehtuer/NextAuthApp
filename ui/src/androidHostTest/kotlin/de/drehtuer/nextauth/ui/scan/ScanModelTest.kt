@@ -32,7 +32,7 @@ class ScanModelTest {
 
     /** The camera sees a code, and the user taps it. */
     private fun ScanModel.tap(text: String) {
-        seen(listOf(found(text)))
+        camera.seen(listOf(found(text)))
         choose(found(text))
     }
 
@@ -50,8 +50,6 @@ class ScanModelTest {
         val model = scan()
         model.tap("https://example.org")
         assertEquals(ScanProblem.Unusable(OtpAuthProblem.NOT_OTPAUTH, isWebAddress = true), model.problem)
-        model.tap("otpauth-migration://offline?data=abc")
-        assertEquals(ScanProblem.GoogleExport, model.problem)
         assertEquals(before, phone.storedVault().entries.size)
         model.tap(code)
         assertEquals(Screen.EntryList, phone.screen)
@@ -80,7 +78,7 @@ class ScanModelTest {
         assertNotNull(model.adding.failure)
         assertEquals(Screen.Scan, phone.screen)
         phone.files.failure = null
-        model.seen(listOf(found("https://example.org")))
+        model.camera.seen(listOf(found("https://example.org")))
         assertNotNull(model.adding.failure)
         model.adding.save()
         assertEquals(Screen.EntryList, phone.screen)
@@ -112,6 +110,13 @@ class ScanModelTest {
         assertFalse(model.isBusy)
         phone.app.back()
         assertEquals(Screen.EntryList, phone.screen)
+    }
+
+    @Test
+    fun `an image that is read at once also leads to its screen`() {
+        phone.app.imageChosen { listOf(code) }
+        assertEquals(Screen.EntryList, phone.screen)
+        assertEquals(before + 1, phone.storedVault().entries.size)
     }
 
     @Test

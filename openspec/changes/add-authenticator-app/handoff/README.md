@@ -429,7 +429,7 @@ A shield with a countdown ring and a keyhole, white and orange on `primary`, in 
 
 ## Additions during the implementation
 
-These were needed for the Nextcloud screens and are not in the mock-ups.
+These are not in the mock-ups. For the Nextcloud screens:
 
 - While the app disconnects, a waiting screen says "Disconnecting…".
 - A certificate that is not trusted has one text with the possible reasons, because Android does not reliably tell which one it is.
@@ -437,6 +437,18 @@ These were needed for the Nextcloud screens and are not in the mock-ups.
 - If both vaults have the same passphrase, CONNECT-9 shows only the field, without the list and the tick.
 - Opening the first vault from Nextcloud leads straight to QuickUnlockSetup, without CONNECT-12.
 - The status row in the settings opens the sheet of the sync status. When signed out, the row "Sign in" takes the place of "Synchronise now".
+
+For GoogleImport:
+
+- A code of something else, or a damaged one, says "This code is not part of an export" / "Use the codes that Google Authenticator shows after “Export accounts”."
+- Before the first code, IMPORT-2 says "Point the camera at a code of the export."
+- If images were chosen and the camera is not allowed yet, IMPORT-2 has the button "Scan the codes" in place of the camera picture, so that nobody has to allow the camera for images.
+- Without a camera picture, IMPORT-2 says "Choose images of the other codes. The order does not matter."
+- If the camera does not work, the text is "Choose images of the codes."
+- IMPORT-3 says "Show one of the missing ones." if more than one is missing.
+- Going back from IMPORT-4 leads to the camera if codes are missing. Otherwise it asks IMPORT-7, with "Go on" in place of "Go on reading".
+- If nothing can be imported, IMPORT-5 has the button "Done". An entry without any name is called "Without a name".
+- IMPORT-6 with one entry says "It is saved in your vault."
 
 ## Open questions
 

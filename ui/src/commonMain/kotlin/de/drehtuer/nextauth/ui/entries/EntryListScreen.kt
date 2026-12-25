@@ -57,6 +57,7 @@ import de.drehtuer.nextauth.ui.icons.ic_folder
 import de.drehtuer.nextauth.ui.icons.ic_keyboard
 import de.drehtuer.nextauth.ui.icons.ic_lock
 import de.drehtuer.nextauth.ui.icons.ic_move
+import de.drehtuer.nextauth.ui.icons.ic_phone
 import de.drehtuer.nextauth.ui.icons.ic_scan
 import de.drehtuer.nextauth.ui.icons.ic_search
 import de.drehtuer.nextauth.ui.icons.ic_star
@@ -76,7 +77,12 @@ internal const val RECYCLE_BIN = "Recycle bin"
 private const val APP_NAME = "NextAuth"
 
 /** What starts each way to add an entry. */
-internal class AddActions(val onScan: () -> Unit, val onImage: () -> Unit, val onType: () -> Unit)
+internal class AddActions(
+    val onScan: () -> Unit,
+    val onImage: () -> Unit,
+    val onType: () -> Unit,
+    val onImport: () -> Unit,
+)
 
 /**
  * What the user can do in the list apart from its entries.
@@ -205,6 +211,7 @@ private fun EmptyVault(actions: EntryListActions) = Column(
         ),
     ) {
         MainButton("Scan a QR code", icon = Res.drawable.ic_scan, onClick = actions.add.onScan)
+        TonalButton(IMPORT_FROM_GOOGLE, Res.drawable.ic_phone, actions.add.onImport)
         PlainButton("Type the key", icon = Res.drawable.ic_keyboard, onClick = actions.add.onType)
     }
     PlainButton(RECYCLE_BIN) { actions.onOpen(Screen.RecycleBin()) }
