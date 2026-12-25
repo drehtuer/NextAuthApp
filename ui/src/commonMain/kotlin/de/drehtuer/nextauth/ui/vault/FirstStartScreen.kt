@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.drehtuer.nextauth.domain.sync.LeftAccess
 import de.drehtuer.nextauth.ui.common.AppLogo
 import de.drehtuer.nextauth.ui.common.EdgeButton
 import de.drehtuer.nextauth.ui.common.FrameWithoutBar
@@ -15,14 +16,16 @@ import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.Notice
 import de.drehtuer.nextauth.ui.common.TonalButton
 import de.drehtuer.nextauth.ui.common.WarningBanner
+import de.drehtuer.nextauth.ui.connect.ACCESS_LEFT
+import de.drehtuer.nextauth.ui.connect.loginLeftNotice
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_cloud
 import de.drehtuer.nextauth.ui.icons.ic_file
 
-/** @param isAccessLeft whether the vault was removed, but not the access to Nextcloud */
+/** @param leftAccess of a login that was cancelled, or of the vault that was removed */
 @Composable
 internal fun FirstStartScreen(
-    isAccessLeft: Boolean,
+    leftAccess: LeftAccess?,
     onCreate: () -> Unit,
     onNextcloud: () -> Unit,
     onFile: () -> Unit,
@@ -33,14 +36,10 @@ internal fun FirstStartScreen(
         EdgeButton("Open a KeePass file", icon = Res.drawable.ic_file, onClick = onFile)
     },
 ) {
-    if (isAccessLeft) {
-        WarningBanner(
-            Notice(
-                "The vault is removed",
-                "Your Nextcloud could not be reached, so NextAuth still has access there. Revoke it in Nextcloud " +
-                    "under Settings, Security, Devices & sessions.",
-            ),
-        )
+    when (leftAccess) {
+        LeftAccess.LOGIN -> WarningBanner(loginLeftNotice)
+        LeftAccess.CONNECTION -> WarningBanner(Notice("The vault is removed", ACCESS_LEFT))
+        null -> Unit
     }
     AppLogo(Modifier.size(72.dp))
     Text(

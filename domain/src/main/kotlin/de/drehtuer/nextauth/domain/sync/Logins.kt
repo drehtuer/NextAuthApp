@@ -49,6 +49,7 @@ class Logins(
             connector,
             scope,
             initial ?: LoginState.EnteringUrl(previous?.serverUrl.orEmpty()),
+            connection::loginLeft,
         )
         return Login(controller, previous).also {
             current = it

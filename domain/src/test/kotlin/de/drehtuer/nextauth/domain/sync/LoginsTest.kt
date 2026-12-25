@@ -116,6 +116,17 @@ class LoginsTest {
     }
 
     @Test
+    fun `if the access of a cancelled login cannot be revoked, the user can know it`() = runTest {
+        logIn()
+        logins.drop()
+        assertNull(process.connection.leftAccess.value)
+        logIn()
+        server.logins.canRevoke = false
+        logins.drop()
+        assertEquals(LeftAccess.LOGIN, process.connection.leftAccess.value)
+    }
+
+    @Test
     fun `a new login takes the place of the one before`() {
         val first = logins.begin()
         assertNotSame(first, logins.begin())

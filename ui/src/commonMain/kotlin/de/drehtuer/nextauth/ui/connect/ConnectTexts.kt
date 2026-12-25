@@ -25,6 +25,17 @@ internal val LoginProblem.text: String
         LoginProblem.SERVER_ERROR -> "Your Nextcloud reported an error. Try again later."
     }
 
+internal const val ACCESS_LEFT = "Your Nextcloud could not be reached, so NextAuth still has access there. Revoke it " +
+    "in Nextcloud under Settings, Security, Devices & sessions."
+
+internal val loginLeftNotice = Notice("The login is cancelled", ACCESS_LEFT)
+
+/** Tells that the login at the address [entered] has led to the [server]. */
+internal fun otherAddressNotice(entered: String, server: String) = Notice(
+    "Your Nextcloud uses another address",
+    "You entered ${serverText(entered)}. The file goes to ${serverText(server)}. Go on only if you know this address.",
+)
+
 /** Tells that the [server] does not accept the app password. */
 internal fun signInNotice(server: String) = Notice(
     "Sign in to Nextcloud again",

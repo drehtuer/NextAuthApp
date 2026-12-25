@@ -16,11 +16,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 /** The connection by the scenarios of the `nextcloud-sync` spec. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NextcloudConnectionTest {
     private val passphrase = "the passphrase"
     private val phone = FakePhone().apply {
@@ -108,7 +114,7 @@ class NextcloudConnectionTest {
         assertEquals(listOf("revoke app-password"), phone.nextcloud.logins.requests)
         assertNull(phone.credentials.account)
         assertNull(phone.syncStore.data)
-        assertFalse(process.connection.isAccessLeft.value)
+        assertNull(process.connection.leftAccess.value)
         assertEquals(SyncStatus(SyncState.NotConnected), process.connection.status.value)
         process.add("New")
         assertContentEquals(file, remote.file)
@@ -121,9 +127,20 @@ class NextcloudConnectionTest {
         phone.nextcloud.logins.canRevoke = false
         assertTrue(process.connection.disconnect())
         assertNull(phone.credentials.account)
-        assertTrue(process.connection.isAccessLeft.value)
+        assertEquals(LeftAccess.CONNECTION, process.connection.leftAccess.value)
         process.connection.connected()
-        assertFalse(process.connection.isAccessLeft.value)
+        assertNull(process.connection.leftAccess.value)
+    }
+
+    @Test
+    fun `a server that does not answer cannot keep the phone connected`() = runTest {
+        phone.dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val process = unlocked()
+        phone.nextcloud.logins.duringRequest = { awaitCancellation() }
+        assertTrue(process.connection.disconnect())
+        assertEquals(15.seconds, testScheduler.currentTime.milliseconds)
+        assertNull(phone.credentials.account)
+        assertEquals(LeftAccess.CONNECTION, process.connection.leftAccess.value)
     }
 
     @Test
@@ -132,7 +149,7 @@ class NextcloudConnectionTest {
         val process = unlocked()
         assertEquals(SyncState.SignedOut, process.connection.status.value.state)
         assertTrue(process.connection.disconnect())
-        assertTrue(process.connection.isAccessLeft.value)
+        assertEquals(LeftAccess.CONNECTION, process.connection.leftAccess.value)
         assertEquals(emptyList(), phone.nextcloud.logins.requests)
     }
 
