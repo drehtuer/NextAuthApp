@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -84,6 +85,7 @@ private fun SearchBar(search: TextFieldState, onClose: () -> Unit) = Row(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val focus = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
         // Coming back from an entry, the results are more important than the keyboard.
         LaunchedEffect(search) { if (search.text.isEmpty()) focus.requestFocus() }
         val style = MaterialTheme.typography.bodyLarge
@@ -103,7 +105,14 @@ private fun SearchBar(search: TextFieldState, onClose: () -> Unit) = Row(
                 }
             },
         )
-        if (search.text.isNotEmpty()) IconAction(Res.drawable.ic_close, "Clear") { search.clearText() }
+        if (search.text.isNotEmpty()) {
+            IconAction(Res.drawable.ic_close, "Clear") {
+                search.clearText()
+                focus.requestFocus()
+                // The field can still have the focus after the keyboard was closed.
+                keyboard?.show()
+            }
+        }
     }
 }
 

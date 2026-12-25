@@ -2,7 +2,11 @@ package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.countEntriesBelow
 import de.drehtuer.nextauth.ui.common.InputField
@@ -32,7 +36,11 @@ private fun NameDialog(model: FoldersModel, naming: FolderNaming) = Question(
     confirm = {
         MainButton(if (naming.folder == null) "Create" else "Rename", Modifier, onClick = model::saveName)
     },
-) { InputField("Name", naming.name, problem = naming.problem.current) }
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { focus.requestFocus() }
+    InputField("Name", naming.name, problem = naming.problem.current, modifier = Modifier.focusRequester(focus))
+}
 
 internal const val NEW_FOLDER = "New folder"
 

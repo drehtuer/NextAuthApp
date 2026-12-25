@@ -2,6 +2,8 @@ package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -28,6 +30,7 @@ class FolderChangesTest {
     @Test
     fun `a new folder needs a name`() = list {
         choose("New folder")
+        onNode(hasSetTextAction()).assertIsFocused()
         tapText("Create")
         onNodeWithText("Enter a name").assertExists()
         onNodeWithText("Name").performTextInput(" Money ")
