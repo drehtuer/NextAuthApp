@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,6 @@ import de.drehtuer.nextauth.ui.icons.ic_close
  * @param actions the icons at the right of the title
  * @param bottom the buttons at the lower end of the screen, below the content if this needs the whole height
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScreenFrame(
     title: String,
@@ -44,37 +44,48 @@ internal fun ScreenFrame(
     actions: @Composable RowScope.() -> Unit = {},
     bottom: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
-) = Scaffold(
-    topBar = {
-        TopAppBar(
-            title = {
-                Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            navigationIcon = {
-                if (onBack != null) {
-                    if (isClosed) {
-                        IconAction(Res.drawable.ic_close, "Close", onClick = onBack)
-                    } else {
-                        IconAction(Res.drawable.ic_back, "Back", onClick = onBack)
-                    }
-                }
-            },
-            actions = actions,
-        )
-    },
-) { padding ->
-    ScrollingContent(Modifier.padding(padding).consumeWindowInsets(padding).padding(16.dp, 8.dp), bottom, content)
+) = Scaffold(topBar = { TopBar(title, onBack, isClosed, actions) }) { padding ->
+    ScrollingContent(padding, PaddingValues(16.dp, 8.dp), bottom, content)
 }
+
+/** A screen without a title bar, for what comes before the user has a vault that is open. */
+@Composable
+internal fun FrameWithoutBar(
+    bottom: @Composable ColumnScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) = Scaffold { padding -> ScrollingContent(padding, PaddingValues(24.dp), bottom, content) }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TopBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    isClosed: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+) = TopAppBar(
+    title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    navigationIcon = {
+        if (onBack != null) {
+            if (isClosed) {
+                IconAction(Res.drawable.ic_close, "Close", onClick = onBack)
+            } else {
+                IconAction(Res.drawable.ic_back, "Back", onClick = onBack)
+            }
+        }
+    },
+    actions = actions,
+)
 
 /** The [content] at the upper and the [bottom] at the lower end. If there is no room for both, they scroll. */
 @Composable
-internal fun ScrollingContent(
-    modifier: Modifier,
-    bottom: @Composable ColumnScope.() -> Unit = {},
+private fun ScrollingContent(
+    bars: PaddingValues,
+    margin: PaddingValues,
+    bottom: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
-) = BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
+) = BoxWithConstraints(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).imePadding()) {
     Column(
-        Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+        Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(margin),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), content = content)

@@ -25,7 +25,7 @@ class FirstVaultModelTest {
             model<CreateVaultModel>().also {
                 it.passphrase.setTextAndPlaceCursorAtEnd(passphrase)
                 it.repetition.setTextAndPlaceCursorAtEnd(repetition)
-                it.isStoredElsewhere = confirmed
+                it.confirm(confirmed)
                 it.create()
             }
         }
@@ -47,9 +47,11 @@ class FirstVaultModelTest {
 
     @Test
     fun `creates no vault if the passphrase is not accepted`() {
-        assertEquals(VaultProblem.Passphrase(PassphraseProblem.TOO_SHORT), create("elevenchars").problem)
-        assertEquals(VaultProblem.Passphrase(PassphraseProblem.DIFFERENT), create(repetition = "other").problem)
-        assertEquals(VaultProblem.NotConfirmed, create(confirmed = false).problem)
+        assertEquals(PassphraseProblem.TOO_SHORT, create("elevenchars").passphraseProblem.current)
+        assertEquals(PassphraseProblem.DIFFERENT, create(repetition = "other").passphraseProblem.current)
+        val unconfirmed = create(confirmed = false)
+        assertNull(unconfirmed.passphraseProblem.current)
+        assertTrue(unconfirmed.isConfirmationMissing)
         assertNull(phone.files.vault)
         assertEquals(Screen.CreateVault, phone.screen)
     }
@@ -76,7 +78,8 @@ class FirstVaultModelTest {
     @Test
     fun `a file that cannot be opened is not used`() {
         val wrong = open(phone.vaultFile(testVault()), "another passphrase")
-        assertEquals(VaultProblem.NotOpened(DecodeProblem.WRONG_PASSPHRASE), wrong.problem)
+        assertEquals(VaultProblem.NotOpened(DecodeProblem.WRONG_PASSPHRASE), wrong.passphraseProblem.current)
+        assertNull(wrong.problem)
         assertEquals("another passphrase", wrong.passphrase.text.toString())
         assertEquals(VaultProblem.FileNotReadable, open(PickedFile("gone.kdbx") { null }).problem)
         assertNull(phone.files.vault)

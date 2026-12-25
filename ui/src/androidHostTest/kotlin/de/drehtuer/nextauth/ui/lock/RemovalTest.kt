@@ -43,7 +43,7 @@ class RemovalTest {
             waitForIdle()
             assertFalse(phone.files.exists())
             assertNull(phone.storage.accessStore.data)
-            onNodeWithText("Create a vault").assertIsDisplayed()
+            onNodeWithText("Create a new vault").assertIsDisplayed()
         }
     }
 

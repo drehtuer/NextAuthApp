@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -39,7 +40,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class FirstVaultScreensTest {
     private val phone = TestPhone()
-    private val first = "Passphrase, at least 12 characters"
+    private val first = "Passphrase"
+    private val ofFile = "Passphrase of this file"
     private val second = "Repeat the passphrase"
 
     /** The keys of `abcdefghijkl`. */
@@ -50,27 +52,27 @@ class FirstVaultScreensTest {
 
     @Test
     fun `the first start offers three ways`() = onPhone {
-        click("Open a vault from a file")
+        click("Open a KeePass file")
         assertEquals(1, phone.picks)
-        click("Create a vault")
+        click("Create a new vault")
         assertEquals(Screen.CreateVault, phone.screen)
         onNodeWithContentDescription("Back").performClick()
-        click("Open a vault from Nextcloud")
+        click("Open one from Nextcloud")
         assertEquals(Screen.Connect(hasVault = false), phone.screen)
     }
 
     @Test
     fun `creates a vault only after the reminder was confirmed`() = onPhone {
-        click("Create a vault")
-        onNodeWithText("Nobody can recover it", substring = true).assertIsDisplayed()
+        click("Create a new vault")
+        onNodeWithText("Nobody can reset this passphrase").assertIsDisplayed()
         onNodeWithText(first).performTextInput(PASSPHRASE)
         onNodeWithText(second).performTextInput(PASSPHRASE)
-        click("Create")
-        onNodeWithText("Confirm that the passphrase is stored elsewhere").performScrollTo().assertIsDisplayed()
+        click("Create the vault")
+        onNodeWithText("Confirm this to go on").performScrollTo().assertIsDisplayed()
         assertNull(phone.files.vault)
 
-        click("I have stored the passphrase outside this phone")
-        click("Create")
+        click("I have stored it outside this phone")
+        click("Create the vault")
         waitForIdle()
         assertEquals(Screen.QuickUnlockSetup(isFirst = true), phone.screen)
         phone.storedVault()
@@ -78,7 +80,7 @@ class FirstVaultScreensTest {
 
     @Test
     fun `the passphrase is hidden until the user wants to see it`() = onPhone {
-        click("Create a vault")
+        click("Create a new vault")
         onNodeWithText(first).performTextInput(PASSPHRASE)
         mainClock.advanceTimeBy(5_000)
         assertEquals("•".repeat(PASSPHRASE.length), shownIn(first))
@@ -96,7 +98,7 @@ class FirstVaultScreensTest {
         phone.app.vaultFileChosen(phone.vaultFile(vault, "abcdefghijkl2"))
         onPhone {
             onNodeWithText("backup.kdbx").assertIsDisplayed()
-            onNodeWithText("Passphrase").assertIsFocused().performKeyInput {
+            onNodeWithText(ofFile).assertIsFocused().performKeyInput {
                 for (key in letters) pressKey(key)
                 pressKey(Key.Two)
                 pressKey(Key.Enter)
@@ -109,8 +111,8 @@ class FirstVaultScreensTest {
 
     @Test
     fun `Enter leads from the passphrase to its repetition, and then creates the vault`() = onPhone {
-        click("Create a vault")
-        click("I have stored the passphrase outside this phone")
+        click("Create a new vault")
+        click("I have stored it outside this phone")
         onNodeWithText(first).performScrollTo().performTextInput(PASSPHRASE)
         onNodeWithText(first).performKeyInput { pressKey(Key.Enter) }
         onNodeWithText(second).assertIsFocused().performTextInput(PASSPHRASE)
@@ -123,9 +125,12 @@ class FirstVaultScreensTest {
     fun `a wrong passphrase is named, and another file can be chosen`() {
         phone.app.vaultFileChosen(phone.vaultFile(testVault()))
         onPhone {
-            onNodeWithText("Passphrase").performTextInput("another passphrase")
+            onNodeWithText(ofFile).performTextInput("another passphrase")
             click("Open")
-            onNodeWithText("Wrong passphrase, or the file also needs a key file or hardware key")
+            onNodeWithText(
+                "Wrong passphrase, or the file also needs a key file or hardware key",
+                useUnmergedTree = true,
+            )
                 .performScrollTo().assertIsDisplayed()
             click("Choose another file")
             assertEquals(1, phone.picks)
@@ -137,13 +142,18 @@ class FirstVaultScreensTest {
         val content = CompletableDeferred<ByteArray?>()
         phone.app.vaultFileChosen(PickedFile("a.kdbx") { content.await() })
         onPhone {
+            onNodeWithText("Open").assertIsNotEnabled()
+            onNodeWithText(ofFile).performTextInput(PASSPHRASE)
             click("Open")
-            onNodeWithContentDescription("Please wait", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("Opening the vault…").assertIsDisplayed()
             onNodeWithText("Open").assertDoesNotExist()
             onNodeWithText("Choose another file").assertDoesNotExist()
             content.complete(null)
             waitForIdle()
-            onNodeWithText("The file could not be read").performScrollTo().assertIsDisplayed()
+            onNodeWithText("The file could not be read").assertIsDisplayed()
+            onNodeWithText(ofFile).assertDoesNotExist()
+            click("Choose another file")
+            assertEquals(1, phone.picks)
         }
     }
 
@@ -154,7 +164,7 @@ class FirstVaultScreensTest {
             val clipboard = ApplicationProvider.getApplicationContext<Application>()
                 .getSystemService(ClipboardManager::class.java)
             clipboard.setPrimaryClip(ClipData.newPlainText("", PASSPHRASE))
-            onNodeWithText("Passphrase").performSemanticsAction(SemanticsActions.PasteText)
+            onNodeWithText(ofFile).performSemanticsAction(SemanticsActions.PasteText)
             waitForIdle()
             click("Open")
             waitForIdle()

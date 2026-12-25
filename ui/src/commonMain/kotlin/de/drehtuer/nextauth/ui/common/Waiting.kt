@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,24 +20,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Fills the screen while something is running that the user has to wait for. */
+/** The whole screen while something is running that the user has to wait for. */
 @Composable
-internal fun Waiting(text: String, detail: String? = null, modifier: Modifier = Modifier) = Column(
-    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).semantics(mergeDescendants = true) {
-        liveRegion = LiveRegionMode.Polite
-    },
-    Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    Alignment.CenterHorizontally,
-) {
-    val colors = MaterialTheme.colorScheme
-    CircularProgressIndicator(Modifier.size(48.dp), trackColor = colors.outlineVariant)
-    Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-    if (detail != null) {
-        Text(
-            detail,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+internal fun Waiting(text: String, detail: String? = null, title: String? = null) =
+    Scaffold(topBar = { if (title != null) TopBar(title) }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            Alignment.CenterHorizontally,
+        ) {
+            val colors = MaterialTheme.colorScheme
+            CircularProgressIndicator(Modifier.size(48.dp), trackColor = colors.outlineVariant)
+            Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            if (detail != null) {
+                Text(
+                    detail,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
-}
