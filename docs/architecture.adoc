@@ -414,7 +414,8 @@ height for a code from the start, so that the list does not move.
 * `EntryList` shows the top level or one folder. Opening a folder, searching and sorting change its content, not the
 screen. Back leads from a folder to the one above it, and ends a search. `ListPosition` remembers the folder and the
 search while another screen is shown, until the app is locked. New entries come into the open folder unless another one
-is chosen. While entries are selected, only those are shown, and back ends that.
+is chosen. While entries are selected, only those are shown, and back ends that. The order of the list
+is part of the settings of the phone, and a choice in the sort sheet is saved at once.
 * Back in `FirstStart`, `Unlock` and at the top level of `EntryList` leaves the app. It also does so in
 `QuickUnlockSetup` at the first start, because the user has to choose first.
 * Questions such as duplicates, confirmations, a missing file on the server, removing the vault or unlocking again for

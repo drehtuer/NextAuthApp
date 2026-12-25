@@ -56,7 +56,7 @@ internal class ScreenModels(
 
     /** The model of a [screen] that works with the open vault. Null if it does not exist yet. */
     private fun inVault(screen: Screen, session: VaultSession): ScreenModel? = when (screen) {
-        Screen.EntryList -> EntryListModel(session, services.now, scope, position, addedEntry)
+        Screen.EntryList -> EntryListModel(session, services, scope, position, addedEntry)
         Screen.Scan -> scan(session)
         Screen.ManualEntry ->
             ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)

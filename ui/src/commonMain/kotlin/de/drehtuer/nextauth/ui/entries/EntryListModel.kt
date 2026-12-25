@@ -6,16 +6,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.drehtuer.nextauth.domain.otp.CodeValidity
 import de.drehtuer.nextauth.domain.otp.validityAt
+import de.drehtuer.nextauth.domain.settings.Settings
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.VaultFolder
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.usedFolder
+import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.VaultChange
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
@@ -32,18 +33,20 @@ data class CurrentCode(val digits: String, val validity: CodeValidity) {
 data class EntryPlace(val entry: UUID, val isOnTop: Boolean = false)
 
 /**
- * @param now the phone's clock
  * @param position where the user was in the list before
  * @param added the entry that the user has just added, whose code is visible at once
  */
 class EntryListModel(
     private val session: VaultSession,
-    private val now: () -> Instant,
+    services: AppServices,
     scope: CoroutineScope,
     val position: ListPosition,
     added: UUID? = null,
 ) : ScreenModel {
     val vault: StateFlow<Vault?> get() = session.vault
+    private val now = services.now
+    val settings: StateFlow<Settings> = services.settings.current
+    val sorting = SortModel(services.settings)
     val change = VaultChange(session, scope)
     val folders = FoldersModel(change, now, position)
     val selection = SelectionModel(change, now)

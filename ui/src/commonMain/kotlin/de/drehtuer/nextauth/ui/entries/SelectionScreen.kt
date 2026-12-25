@@ -27,10 +27,16 @@ import java.util.UUID
 /** The entries of [folder] while the user selects some of them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SelectionScreen(model: EntryListModel, vault: Vault, folder: VaultFolder, selected: Set<UUID>) {
+internal fun SelectionScreen(
+    model: EntryListModel,
+    vault: Vault,
+    folder: VaultFolder,
+    order: SortOrder,
+    selected: Set<UUID>,
+) {
     val selection = model.selection
-    val items = remember(vault, folder, selection.target) {
-        vault.selectableItems(folder.id, selection.target, SortOrder())
+    val items = remember(vault, folder, order, selection.target) {
+        vault.selectableItems(folder.id, selection.target, order)
     }
     Scaffold(
         topBar = {
