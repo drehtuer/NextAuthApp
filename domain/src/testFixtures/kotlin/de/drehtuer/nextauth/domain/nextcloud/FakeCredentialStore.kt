@@ -6,6 +6,8 @@ class FakeCredentialStore(var account: NextcloudAccount? = null) : CredentialSto
 
     override fun load() = account
 
+    override fun name() = account?.run { AccountName(serverUrl, loginName) }
+
     override fun save(account: NextcloudAccount): Boolean {
         if (!fails) this.account = account
         return !fails

@@ -9,6 +9,9 @@ interface CredentialStore {
     /** The stored account, or null if there is none or it cannot be read. */
     fun load(): NextcloudAccount?
 
+    /** Whose account is stored. This is also known if its app password cannot be read any more. */
+    fun name(): AccountName?
+
     /** False if this failed. */
     fun save(account: NextcloudAccount): Boolean
 

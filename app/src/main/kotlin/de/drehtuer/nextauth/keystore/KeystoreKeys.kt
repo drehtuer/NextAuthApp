@@ -3,6 +3,8 @@ package de.drehtuer.nextauth.keystore
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import de.drehtuer.nextauth.domain.crypto.Ciphertext
+import de.drehtuer.nextauth.domain.crypto.SecretBytes
 import de.drehtuer.nextauth.domain.lock.KeyFailure
 import de.drehtuer.nextauth.domain.lock.KeyResult
 import java.security.GeneralSecurityException
@@ -17,6 +19,7 @@ import javax.crypto.spec.GCMParameterSpec
 private const val PROVIDER = "AndroidKeyStore"
 private const val KEY_BITS = 256
 private const val TAG_BITS = 128
+private const val NONCE_SIZE = 12
 private const val CIPHER = "AES/GCM/NoPadding"
 
 /** The key for the PIN in the Android Keystore. It never leaves the phone, so a PIN can be guessed only there. */
@@ -34,14 +37,6 @@ class KeystorePinKey(private val alias: String = "pin") : PinKey {
         KeyProperties.KEY_ALGORITHM_HMAC_SHA256,
         KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN).setKeySize(KEY_BITS).build(),
     )
-
-    private fun <T> orNull(action: () -> T): T? = try {
-        action()
-    } catch (_: GeneralSecurityException) {
-        null
-    } catch (_: ProviderException) {
-        null
-    }
 }
 
 /**
@@ -85,6 +80,44 @@ class KeystoreFingerprintKey(private val alias: String = "fingerprint") : Finger
     } catch (_: ProviderException) {
         KeyResult.Failure(KeyFailure.NOT_AVAILABLE)
     }
+}
+
+/** The key for the app password in the Android Keystore. It works without the user, so that the app can synchronise. */
+class KeystoreSecretCipher(private val alias: String = "credentials") : SecretCipher {
+    override fun encrypt(secret: SecretBytes): Ciphertext? = orNull {
+        val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.ENCRYPT_MODE, loadKey(alias) ?: create()) }
+        Ciphertext(cipher.iv + cipher.doFinal(secret.toByteArray()))
+    }
+
+    override fun decrypt(encrypted: Ciphertext): SecretBytes? = orNull {
+        val bytes = encrypted.toByteArray()
+        val key = loadKey(alias)
+        if (key == null || bytes.size < NONCE_SIZE) return@orNull null
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, bytes, 0, NONCE_SIZE))
+        SecretBytes(cipher.doFinal(bytes, NONCE_SIZE, bytes.size - NONCE_SIZE))
+    }
+
+    override fun delete() = deleteKey(alias)
+
+    private fun create(): SecretKey {
+        val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        val parameters = KeyGenParameterSpec.Builder(alias, purposes)
+            .setKeySize(KEY_BITS)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .build()
+        return generateKey(KeyProperties.KEY_ALGORITHM_AES, parameters)
+    }
+}
+
+/** Null if the Keystore cannot do [action] now. */
+private fun <T> orNull(action: () -> T): T? = try {
+    action()
+} catch (_: GeneralSecurityException) {
+    null
+} catch (_: ProviderException) {
+    null
 }
 
 private fun keyStore() = KeyStore.getInstance(PROVIDER).apply { load(null) }

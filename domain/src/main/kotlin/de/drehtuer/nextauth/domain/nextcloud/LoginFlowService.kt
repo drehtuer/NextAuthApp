@@ -5,6 +5,11 @@ data class NextcloudAccount(val serverUrl: String, val loginName: String, val ap
     override fun toString(): String = "NextcloudAccount(serverUrl=$serverUrl)"
 }
 
+/** Server and user of an account. The text form leaves out who the user is. */
+data class AccountName(val serverUrl: String, val loginName: String) {
+    override fun toString(): String = "AccountName(serverUrl=$serverUrl)"
+}
+
 /** A started login: the page to open in the browser, and where to ask for the result. Both contain a secret. */
 data class LoginStart(val loginUrl: String, val pollUrl: String, val pollToken: String) {
     override fun toString(): String = "LoginStart(hidden)"
