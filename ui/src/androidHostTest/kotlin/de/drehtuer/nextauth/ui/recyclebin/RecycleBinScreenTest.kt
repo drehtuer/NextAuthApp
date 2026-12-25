@@ -95,7 +95,7 @@ class RecycleBinScreenTest {
         waitForIdle()
         assertEquals(emptyList(), recycled())
         onNodeWithText("Empty the recycle bin").assertDoesNotExist()
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
     }

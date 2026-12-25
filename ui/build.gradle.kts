@@ -27,6 +27,8 @@ kotlin {
             // These only report that a newer version exists, which would fail a build that changed nothing.
             disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
         }
+        // For the icons in composeResources.
+        androidResources { enable = true }
         // The screens are tested here, on the JVM with Robolectric.
         withHostTest {
             isIncludeAndroidResources = true
@@ -43,6 +45,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":domain"))
+            implementation(libs.compose.components.resources)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
         }
@@ -56,6 +59,10 @@ kotlin {
             implementation(libs.compose.ui.test.junit4)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "de.drehtuer.nextauth.ui.icons"
 }
 
 // Robolectric loads classes without a code source; JaCoCo skips those unless told otherwise.

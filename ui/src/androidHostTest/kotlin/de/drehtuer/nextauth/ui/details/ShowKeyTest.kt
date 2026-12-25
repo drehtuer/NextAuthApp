@@ -82,7 +82,7 @@ class ShowKeyTest {
             onNodeWithText("Unlock").performClick()
             waitForIdle()
             onNodeWithText("Key").assertExists()
-            onNodeWithText("Back").performClick()
+            onNodeWithContentDescription("Back").performClick()
             onNodeWithText("Key").assertDoesNotExist()
 
             click("Show the key")

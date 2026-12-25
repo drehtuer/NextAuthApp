@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -127,10 +128,10 @@ class ManualEntryScreenTest {
     @Test
     fun `asks before discarding what was typed`() = onScreen {
         type("Provider", "GitHub")
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Discard the entry?").assertIsDisplayed()
         onNodeWithText("Cancel").performClick()
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Discard").performClick()
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)

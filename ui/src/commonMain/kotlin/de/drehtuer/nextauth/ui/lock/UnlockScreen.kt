@@ -7,32 +7,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.KeyboardType
 import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlock
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
-import de.drehtuer.nextauth.ui.common.CheckboxLine
 import de.drehtuer.nextauth.ui.common.MainButton
 import de.drehtuer.nextauth.ui.common.ProblemText
 import de.drehtuer.nextauth.ui.common.ScreenFrame
 import de.drehtuer.nextauth.ui.common.SecretField
-
-private const val OPENING = "Opening the vault"
+import de.drehtuer.nextauth.ui.common.Waiting
 
 @Composable
 internal fun UnlockScreen(model: UnlockModel) {
     val state by model.state.collectAsState()
-    ScreenFrame("NextAuth is locked") {
-        when (val current = state) {
-            is LockState.Locked -> Locked(model, current)
-            else -> MainButton("Unlock", isBusy = true, OPENING) {}
-        }
+    when (val current = state) {
+        is LockState.Locked -> ScreenFrame("NextAuth is locked") { Locked(model, current) }
+        else -> Waiting("Opening the vault")
     }
     model.removal?.let { RemovalDialog(model, it) }
 }
@@ -40,7 +33,7 @@ internal fun UnlockScreen(model: UnlockModel) {
 @Composable
 private fun Locked(model: UnlockModel, state: LockState.Locked) {
     when (model.method(state.quickUnlock)) {
-        QuickUnlockMethod.FINGERPRINT -> MainButton("Use the fingerprint", false, OPENING, model::askForFingerprint)
+        QuickUnlockMethod.FINGERPRINT -> MainButton("Use the fingerprint", onClick = model::askForFingerprint)
         QuickUnlockMethod.PIN -> PinInput(model)
         QuickUnlockMethod.NONE -> PassphraseInput(model, state)
     }
@@ -65,15 +58,14 @@ private fun PinInput(model: UnlockModel) {
         "PIN",
         model.pin,
         Modifier.focusRequester(focus),
-        keyboardType = KeyboardType.NumberPassword,
+        isPassphrase = false,
         onEnter = model::confirmPin,
     )
-    MainButton("Unlock", false, OPENING, model::confirmPin)
+    MainButton("Unlock", onClick = model::confirmPin)
 }
 
 @Composable
 private fun PassphraseInput(model: UnlockModel, state: LockState.Locked) {
-    var isVisible by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(model) { focus.requestFocus() }
     state.quickUnlock.passphraseReason?.let { Text(it.text) }
@@ -81,10 +73,8 @@ private fun PassphraseInput(model: UnlockModel, state: LockState.Locked) {
         "Passphrase",
         model.passphrase,
         Modifier.focusRequester(focus),
-        isVisible,
         onEnter = model::confirmPassphrase,
     )
-    CheckboxLine("Show the passphrase", isVisible) { isVisible = it }
     state.problemText?.let { ProblemText(it) }
-    MainButton("Unlock", false, OPENING, model::confirmPassphrase)
+    MainButton("Unlock", onClick = model::confirmPassphrase)
 }

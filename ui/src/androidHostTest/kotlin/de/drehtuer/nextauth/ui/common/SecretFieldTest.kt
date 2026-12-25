@@ -1,13 +1,12 @@
 package de.drehtuer.nextauth.ui.common
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.assertEquals
@@ -21,7 +20,12 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SecretFieldTest {
     private val state = TextFieldState()
-    private var isVisible by mutableStateOf(false)
+
+    @Test
+    fun `a PIN stays hidden`() = runComposeUiTest {
+        setContent { SecretField("PIN", state, isPassphrase = false) }
+        onNodeWithContentDescription("Show the passphrase").assertDoesNotExist()
+    }
 
     private fun ComposeUiTest.node() = onNode(hasSetTextAction())
 
@@ -31,7 +35,7 @@ class SecretFieldTest {
 
     @Test
     fun `the accessibility interface gets no secret, but its length`() = runComposeUiTest {
-        setContent { SecretField("PIN", state, isVisible = isVisible) }
+        setContent { SecretField("Passphrase", state) }
         assertEquals(listOf("", ""), spoken())
         node().performTextInput("s3cret")
         assertEquals(listOf("••••••", "••••••"), spoken())
@@ -41,9 +45,9 @@ class SecretFieldTest {
 
     @Test
     fun `a secret that the user makes visible can be read`() = runComposeUiTest {
-        setContent { SecretField("PIN", state, isVisible = isVisible) }
+        setContent { SecretField("Passphrase", state) }
         node().performTextInput("s3cret")
-        isVisible = true
+        onNodeWithContentDescription("Show the passphrase").performClick()
         waitForIdle()
         assertEquals(listOf("s3cret", "s3cret"), spoken())
     }

@@ -77,18 +77,29 @@ val DarkColors: ColorScheme = darkColorScheme(
 
 /** Cloudsync's colours for the state of the synchronisation, which Material 3 has no roles for. */
 @Immutable
-data class SyncColors(val ok: Color, val okContainer: Color, val offline: Color, val offlineContainer: Color)
+data class SyncColors(
+    val ok: Color,
+    val okContainer: Color,
+    val onOkContainer: Color,
+    val offline: Color,
+    val offlineContainer: Color,
+    val onOfflineContainer: Color,
+)
 
 val LightSyncColors = SyncColors(
     ok = Color(0xFF1E6E3C),
     okContainer = Color(0xFFC8EFD2),
+    onOkContainer = Color(0xFF0B3D1E),
     offline = Color(0xFF5E5E5E),
     offlineContainer = Color(0xFFE4E4E4),
+    onOfflineContainer = Color(0xFF1B1B1B),
 )
 
 val DarkSyncColors = SyncColors(
     ok = Color(0xFF7FD99A),
     okContainer = Color(0xFF0B3D1E),
+    onOkContainer = Color(0xFFC8EFD2),
     offline = Color(0xFFABABAB),
     offlineContainer = Color(0xFF303030),
+    onOfflineContainer = Color(0xFFE6E6E6),
 )

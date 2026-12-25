@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -41,7 +42,7 @@ class QuickUnlockSetupTest {
     @Test
     fun `the user can choose the fingerprint`() = atFirstStart {
         // Until the user has chosen, there is no way back.
-        onNodeWithText("Back").assertDoesNotExist()
+        onNodeWithContentDescription("Back").assertDoesNotExist()
         click("Fingerprint")
         waitForIdle()
         assertEquals(QuickUnlockMethod.FINGERPRINT, method)
@@ -77,7 +78,7 @@ class QuickUnlockSetupTest {
         onNodeWithText("The two PINs differ").performScrollTo().assertIsDisplayed()
 
         // Going back forgets what was entered.
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         click("PIN")
         onNodeWithText("PIN, at least 6 digits").performTextInput("123456")
         onNodeWithText("Repeat the PIN").performTextInput("123456")
@@ -95,7 +96,7 @@ class QuickUnlockSetupTest {
         phone.app.open(Screen.QuickUnlockSetup(isFirst = false))
         showApp(phone) {
             onNodeWithText("Fingerprint (active)").assertIsDisplayed()
-            onNodeWithText("Back").assertIsDisplayed()
+            onNodeWithContentDescription("Back").assertIsDisplayed()
             click("None")
             waitForIdle()
             assertEquals(null, method)

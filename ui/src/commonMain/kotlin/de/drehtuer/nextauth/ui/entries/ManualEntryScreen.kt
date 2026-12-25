@@ -38,7 +38,7 @@ internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
             TextButton({ isAdvanced = true }) { Text("Advanced settings") }
         }
         model.adding.failure?.let { ProblemText(it.failureText) }
-        MainButton("Add", model.isBusy, "Saving the entry", model::add)
+        MainButton("Add", isBusy = model.isBusy, onClick = model::add)
     }
     DuplicateQuestion(model.adding)
     if (model.isDiscarding) {

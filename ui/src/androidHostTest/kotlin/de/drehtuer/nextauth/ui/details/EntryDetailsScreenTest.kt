@@ -91,17 +91,17 @@ class EntryDetailsScreenTest {
     @Test
     fun `asks before discarding changes, and only then`() = details("Example") {
         click("Edit")
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Discard the changes?").assertDoesNotExist()
         click("Edit")
         onNodeWithText("Note (optional)").performScrollTo().performTextInput("new")
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Cancel").performClick()
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Discard").performClick()
         onNodeWithText("Edit").performScrollTo().assertIsDisplayed()
         assertEquals("", stored("Example").content.note)
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
     }

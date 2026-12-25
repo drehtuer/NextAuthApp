@@ -1,10 +1,14 @@
 package de.drehtuer.nextauth.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -12,36 +16,68 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_back
+import de.drehtuer.nextauth.ui.icons.ic_close
 
-/** A screen with a [title] whose content scrolls. Without [onBack], it has no button to go back. */
+/**
+ * A screen with a [title] whose content scrolls.
+ *
+ * @param onBack leads back, or is null if the screen has no way back
+ * @param isClosed whether the way back closes something, such as an input, instead of leading to the screen before
+ * @param actions the icons at the right of the title
+ * @param bottom the buttons at the lower end of the screen, below the content if this needs the whole height
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ScreenFrame(title: String, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, Modifier.semantics { heading() }) },
-                navigationIcon = { if (onBack != null) TextButton(onBack) { Text("Back") } },
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
+internal fun ScreenFrame(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    isClosed: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottom: @Composable ColumnScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) = Scaffold(
+    topBar = {
+        TopAppBar(
+            title = {
+                Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    if (isClosed) {
+                        IconAction(Res.drawable.ic_close, "Close", onClick = onBack)
+                    } else {
+                        IconAction(Res.drawable.ic_back, "Back", onClick = onBack)
+                    }
+                }
+            },
+            actions = actions,
         )
+    },
+) { padding ->
+    ScrollingContent(Modifier.padding(padding).consumeWindowInsets(padding).padding(16.dp, 8.dp), bottom, content)
+}
+
+/** The [content] at the upper and the [bottom] at the lower end. If there is no room for both, they scroll. */
+@Composable
+internal fun ScrollingContent(
+    modifier: Modifier,
+    bottom: @Composable ColumnScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) = BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp), content = bottom)
     }
 }

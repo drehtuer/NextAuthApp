@@ -52,5 +52,8 @@ ghcr.io/drehtuer/docs asciidoctor --failure-level WARN --safe-mode safe -o /dev/
 
 == Design
 
-* The visual design comes from Claude Design. Until its handoff, the screens use the plain Cloudsync theme. Tell the
-user when the designer has to step in.
+* The visual design is the handoff in
+link:../openspec/changes/add-authenticator-app/handoff/README.md[openspec/changes/add-authenticator-app/handoff/]:
+theme, sizes, wording, spoken labels and icons. Screens are built with the parts in `ui/.../ui/common`.
+* Copy an icon from the handoff to `ui/src/commonMain/composeResources/drawable` only when it is used.
+* Tell the user when something is needed that the design does not cover.

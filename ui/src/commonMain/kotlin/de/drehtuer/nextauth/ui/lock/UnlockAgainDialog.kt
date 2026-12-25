@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.ui.common.ProblemText
@@ -48,6 +47,6 @@ internal fun UnlockAgainDialog(model: UnlockAgainModel, reason: String, onCancel
 private fun Input(model: UnlockAgainModel) = when (model.method) {
     QuickUnlockMethod.FINGERPRINT -> Unit
     QuickUnlockMethod.PIN ->
-        SecretField("PIN", model.pin, keyboardType = KeyboardType.NumberPassword, onEnter = model::confirmPin)
+        SecretField("PIN", model.pin, isPassphrase = false, onEnter = model::confirmPin)
     QuickUnlockMethod.NONE -> SecretField("Passphrase", model.passphrase, onEnter = model::confirmPassphrase)
 }
