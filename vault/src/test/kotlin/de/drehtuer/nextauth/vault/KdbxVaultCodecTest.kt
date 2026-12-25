@@ -54,9 +54,16 @@ class KdbxVaultCodecTest : VaultCodecContract() {
     }
 
     @Test
-    fun `an opened vault keeps its key derivation`() {
-        val file = encode(emptyDatabase().withArgon2(memory = MEBIBYTE, iterations = 3U))
-        assertArgon2(save(openFile(file)), memory = MEBIBYTE, iterations = 3U)
+    fun `an opened vault keeps its key derivation unless it is weaker than that of a new one`() {
+        fun saved(memory: ULong, iterations: ULong) =
+            save(openFile(encode(emptyDatabase().withArgon2(memory * MEBIBYTE, iterations))))
+        assertArgon2(saved(memory = 64U, iterations = 3U), memory = 64UL * MEBIBYTE, iterations = 3U)
+        assertArgon2(saved(memory = 128U, iterations = 1U), memory = 128UL * MEBIBYTE, iterations = 1U)
+        assertArgon2(saved(memory = 1U, iterations = 3U), memory = 64UL * MEBIBYTE, iterations = 2U)
+        assertArgon2(saved(memory = 64U, iterations = 1U), memory = 64UL * MEBIBYTE, iterations = 2U)
+        // As much work as before.
+        assertArgon2(saved(memory = 8U, iterations = 30U), memory = 64UL * MEBIBYTE, iterations = 4U)
+        assertArgon2(save(openFile(encode(withAes(rounds = 100_000U)))), memory = 64UL * MEBIBYTE, iterations = 2U)
     }
 
     @Test

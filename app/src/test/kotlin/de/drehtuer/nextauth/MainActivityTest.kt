@@ -6,7 +6,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.provider.MediaStore
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
 import de.drehtuer.nextauth.domain.nextcloud.LoginState
 import de.drehtuer.nextauth.domain.nextcloud.toSavedValues
@@ -27,6 +31,7 @@ import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -180,6 +185,17 @@ class MainActivityTest {
     fun `screenshots are blocked`() {
         val flags = compose.activity.window.attributes.flags
         assertEquals(WindowManager.LayoutParams.FLAG_SECURE, flags and WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    /** Otherwise a password manager could offer to store the passphrase, also in the cloud. */
+    @Test
+    fun `no field takes part in autofill`() {
+        app.open(Screen.CreateVault)
+        compose.waitForIdle()
+        fun View.all(): List<View> = listOf(this) + (this as? ViewGroup)?.children?.flatMap { it.all() }.orEmpty()
+        val views = compose.activity.window.decorView.all()
+        assertTrue(views.any { it is AbstractComposeView })
+        assertEquals(emptyList(), views.filter { it.isImportantForAutofill })
     }
 
     private companion object {
