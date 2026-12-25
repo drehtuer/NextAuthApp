@@ -52,9 +52,8 @@ internal fun UnlockAgainDialog(model: UnlockAgainModel, title: String, reason: S
 
 @Composable
 private fun PassphraseInput(model: UnlockAgainModel) {
-    val quickUnlock = model.quickUnlock
-    val unavailable = unavailableNotice(quickUnlock.method).takeIf { model.rejection == AccessResult.NotAvailable }
-    (quickUnlock.passphraseReason?.notice ?: unavailable)?.let { InfoBanner(it) }
+    val isUnavailable = model.rejection == AccessResult.NotAvailable
+    passphraseNotice(model.quickUnlock, isUnavailable)?.let { InfoBanner(it) }
     SecretField(
         "Passphrase",
         model.passphrase,

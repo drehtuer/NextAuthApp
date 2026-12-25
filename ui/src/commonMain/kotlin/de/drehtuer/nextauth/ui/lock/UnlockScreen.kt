@@ -173,8 +173,7 @@ private fun PassphraseInput(model: UnlockModel, state: LockState.Locked) {
     LaunchedEffect(model) { focus.requestFocus() }
     val quickUnlock = state.quickUnlock
     val isUnavailable = model.rejection == AccessResult.NotAvailable
-    (quickUnlock.passphraseReason?.notice ?: unavailableNotice(quickUnlock.method).takeIf { isUnavailable })
-        ?.let { InfoBanner(it) }
+    passphraseNotice(quickUnlock, isUnavailable)?.let { InfoBanner(it) }
     val isWrong = state.problem == DecodeProblem.WRONG_PASSPHRASE && model.triedPassphrase.current != null
     SecretField(
         "Passphrase",

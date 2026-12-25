@@ -31,6 +31,16 @@ internal fun unavailableNotice(method: QuickUnlockMethod) = Notice(
     "The phone cannot check it at the moment. Your passphrase works.",
 )
 
+/** Why the user has to enter the passphrase instead of using quick unlock, or null if there is no reason to name. */
+internal fun passphraseNotice(quickUnlock: QuickUnlock, isUnavailable: Boolean): Notice? {
+    val reason = quickUnlock.passphraseReason
+    return when {
+        reason != null -> reason.notice
+        isUnavailable -> unavailableNotice(quickUnlock.method)
+        else -> null
+    }
+}
+
 /** How a sentence names the method. */
 internal val QuickUnlockMethod.text: String
     get() = when (this) {
