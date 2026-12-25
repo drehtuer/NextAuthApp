@@ -43,7 +43,14 @@ internal fun EntryDetailsScreen(model: EntryDetailsModel, onBack: () -> Unit, on
             }?.let { KeyWithQrCode(entry.content, it, model.qrCodes) }
         }
     }
-    model.asking?.let { UnlockAgainDialog(it, "Whoever sees the key can create the codes.", model::cancelAsking) }
+    model.asking?.let {
+        UnlockAgainDialog(
+            it,
+            "Unlock to see the key",
+            "Whoever sees the key can create your codes.",
+            model::cancelAsking,
+        )
+    }
     if (model.isDeleting && entry != null) DeleteQuestion(model, entry)
     if (model.isDiscarding) {
         Question("Discard the changes?", "They are not saved.", "Discard", model::discard, model::keep)

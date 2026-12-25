@@ -1,52 +1,64 @@
 package de.drehtuer.nextauth.ui.lock
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import de.drehtuer.nextauth.domain.lock.AccessResult
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
-import de.drehtuer.nextauth.ui.common.ProblemText
+import de.drehtuer.nextauth.ui.common.InfoBanner
+import de.drehtuer.nextauth.ui.common.MainButton
+import de.drehtuer.nextauth.ui.common.PlainButton
+import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.SecretField
 
-/** Asks the user to unlock again for what [reason] says. */
+/** Asks the user to unlock again for what the [title] and the [reason] say. */
 @Composable
-internal fun UnlockAgainDialog(model: UnlockAgainModel, reason: String, onCancel: () -> Unit) {
+internal fun UnlockAgainDialog(model: UnlockAgainModel, title: String, reason: String, onCancel: () -> Unit) {
     // The fingerprint has its own prompt of the system.
     LaunchedEffect(model) { model.askForFingerprint() }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text("Unlock again") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(reason)
-                if (!model.prefersPassphrase) model.quickUnlock.passphraseReason?.let { Text(it.text) }
-                Input(model)
-                model.problem?.let { ProblemText(it) }
-                if (model.method != QuickUnlockMethod.NONE) {
-                    TextButton(model::usePassphrase) { Text("Use the passphrase instead") }
-                }
+    Question(
+        title,
+        "Cancel",
+        onCancel,
+        confirm = {
+            when (model.method) {
+                QuickUnlockMethod.FINGERPRINT ->
+                    MainButton("Use the fingerprint", Modifier, onClick = model::askForFingerprint)
+                // The keys have their own button.
+                QuickUnlockMethod.PIN -> Unit
+                QuickUnlockMethod.NONE -> MainButton(
+                    "Unlock",
+                    Modifier,
+                    isEnabled = model.passphrase.text.isNotEmpty(),
+                    onClick = model::confirmPassphrase,
+                )
             }
         },
-        confirmButton = {
-            val confirm = when (model.method) {
-                QuickUnlockMethod.FINGERPRINT -> model::askForFingerprint
-                QuickUnlockMethod.PIN -> model::confirmPin
-                QuickUnlockMethod.NONE -> model::confirmPassphrase
+        other = {
+            if (model.method != QuickUnlockMethod.NONE) {
+                PlainButton("Use the passphrase", Modifier, onClick = model::usePassphrase)
             }
-            TextButton(confirm) { Text("Unlock") }
         },
-        dismissButton = { TextButton(onCancel) { Text("Cancel") } },
-    )
+    ) {
+        Text(reason)
+        when (model.method) {
+            QuickUnlockMethod.FINGERPRINT -> model.rejection?.text?.let { Text(it) }
+            QuickUnlockMethod.PIN -> PinPad(model.pin, model.rejection?.text, model::confirmPin)
+            QuickUnlockMethod.NONE -> PassphraseInput(model)
+        }
+    }
 }
 
 @Composable
-private fun Input(model: UnlockAgainModel) = when (model.method) {
-    QuickUnlockMethod.FINGERPRINT -> Unit
-    QuickUnlockMethod.PIN ->
-        SecretField("PIN", model.pin, isPassphrase = false, onEnter = model::confirmPin)
-    QuickUnlockMethod.NONE -> SecretField("Passphrase", model.passphrase, onEnter = model::confirmPassphrase)
+private fun PassphraseInput(model: UnlockAgainModel) {
+    val quickUnlock = model.quickUnlock
+    val unavailable = unavailableNotice(quickUnlock.method).takeIf { model.rejection == AccessResult.NotAvailable }
+    (quickUnlock.passphraseReason?.notice ?: unavailable)?.let { InfoBanner(it) }
+    SecretField(
+        "Passphrase",
+        model.passphrase,
+        problem = model.passphraseProblem.current,
+        onEnter = model::confirmPassphrase,
+    )
 }

@@ -12,16 +12,9 @@ import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.lock.checkNewPin
 import de.drehtuer.nextauth.ui.ScreenModel
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
-/** Why the choice was not made. */
-sealed interface SetupProblem {
-    data class Pin(val problem: PinProblem) : SetupProblem
-
-    /** The fingerprint was cancelled or not recognised, or the phone refused. */
-    data object NotSetUp : SetupProblem
-}
 
 /**
  * @param active the method that is used until now, or null at the first start
@@ -38,19 +31,32 @@ class QuickUnlockSetupModel(
 
     var fingerprint by mutableStateOf(setup.fingerprint())
         private set
+
+    /** What the user has marked, and will become the active method. */
+    var selected by mutableStateOf(active ?: QuickUnlockMethod.FINGERPRINT)
+        private set
+
+    /** What is wrong with the new PIN. */
+    val pinProblem = TypedProblem<PinProblem>(pin, repetition)
     var isEnteringPin by mutableStateOf(false)
         private set
-    var problem by mutableStateOf<SetupProblem?>(null)
+
+    /** The method that did not become the active one, because the user has cancelled or the phone refused. */
+    var failed by mutableStateOf<QuickUnlockMethod?>(null)
         private set
     override var isBusy by mutableStateOf(false)
         private set
+
+    init {
+        checkFingerprint()
+    }
 
     override val hasStepBack: Boolean get() = isEnteringPin
 
     /** From entering the PIN to the choice. */
     override fun stepBack() {
         isEnteringPin = false
-        problem = null
+        failed = null
         pin.clearText()
         repetition.clearText()
     }
@@ -58,33 +64,38 @@ class QuickUnlockSetupModel(
     /** The user may have added a fingerprint in the phone's settings meanwhile. */
     fun checkFingerprint() {
         fingerprint = setup.fingerprint()
+        val isPossible = selected != QuickUnlockMethod.FINGERPRINT || fingerprint == FingerprintSupport.AVAILABLE
+        if (!isPossible) selected = QuickUnlockMethod.PIN
     }
 
-    fun chooseFingerprint() {
-        if (fingerprint == FingerprintSupport.AVAILABLE) choose(QuickUnlockInput.Fingerprint)
+    fun select(method: QuickUnlockMethod) {
+        selected = method
     }
 
-    fun choosePin() {
-        problem = null
-        isEnteringPin = true
+    /** Goes on with what is selected. The PIN has to be entered first. */
+    fun confirm() = when (selected) {
+        QuickUnlockMethod.FINGERPRINT -> choose(QuickUnlockInput.Fingerprint)
+        QuickUnlockMethod.PIN -> {
+            failed = null
+            isEnteringPin = true
+        }
+        QuickUnlockMethod.NONE -> choose(null)
     }
-
-    fun chooseNone() = choose(null)
 
     fun confirmPin() {
         val digits = pin.text.toString()
-        problem = checkNewPin(digits, repetition.text.toString())?.let(SetupProblem::Pin)
-        if (problem == null) choose(QuickUnlockInput.Pin(digits))
+        pinProblem.current = checkNewPin(digits, repetition.text.toString())
+        if (pinProblem.current == null) choose(QuickUnlockInput.Pin(digits))
     }
 
     private fun choose(input: QuickUnlockInput?) {
         if (isBusy) return
-        problem = null
+        failed = null
         isBusy = true
         scope.launch {
             val failure = setup.choose(input)
             isBusy = false
-            if (failure == null) onChosen() else problem = SetupProblem.NotSetUp
+            if (failure == null) onChosen() else failed = selected
         }
     }
 }

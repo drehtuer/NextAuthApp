@@ -1,7 +1,6 @@
 package de.drehtuer.nextauth.ui.lock
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +8,7 @@ import de.drehtuer.nextauth.domain.lock.AccessResult
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.lock.UnlockAgain
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -22,15 +22,18 @@ class UnlockAgainModel(
     private val scope: CoroutineScope,
     private val onAccepted: () -> Unit,
 ) {
-    val pin = TextFieldState()
+    val pin = PinInput()
     val passphrase = TextFieldState()
     var quickUnlock by mutableStateOf(check.quickUnlock)
         private set
     var prefersPassphrase by mutableStateOf(false)
         private set
 
-    /** Why the last input was not accepted, or null. */
-    var problem by mutableStateOf<String?>(null)
+    /** Set if the passphrase was wrong. */
+    val passphraseProblem = TypedProblem<String>(passphrase)
+
+    /** The outcome of the last quick unlock, unless it was accepted. */
+    var rejection by mutableStateOf<AccessResult?>(null)
         private set
     private var isChecking = false
 
@@ -43,31 +46,35 @@ class UnlockAgainModel(
     }
 
     fun confirmPin() {
-        val input = QuickUnlockInput.Pin(pin.text.toString())
-        pin.clearText()
+        val input = QuickUnlockInput.Pin(pin.take())
         check { check.check(input) }
     }
 
     fun confirmPassphrase() = check {
         val isRight = check.check(passphrase.text.toString())
-        if (!isRight) problem = "Wrong passphrase"
+        passphraseProblem.current = "Wrong passphrase".takeUnless { isRight }
         AccessResult.PassphraseNeeded.takeUnless { isRight }
     }
 
     fun usePassphrase() {
         prefersPassphrase = true
-        problem = null
+        rejection = null
     }
 
     private fun check(input: suspend () -> AccessResult?) {
         if (isChecking) return
         isChecking = true
-        problem = null
+        rejection = null
         scope.launch {
-            val rejection = input()
+            val result = input()
             isChecking = false
             quickUnlock = check.quickUnlock
-            if (rejection == null) onAccepted() else problem = rejection.text ?: problem
+            rejection = result
+            when (result) {
+                null -> onAccepted()
+                AccessResult.NotAvailable -> prefersPassphrase = true
+                else -> Unit
+            }
         }
     }
 }

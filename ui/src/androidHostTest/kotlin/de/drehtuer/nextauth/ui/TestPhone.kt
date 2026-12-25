@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -141,6 +142,13 @@ class TestPhone(vault: Vault? = null) : Platform {
 fun showApp(phone: TestPhone, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
     setContent { App(phone.app, phone) }
     test()
+}
+
+/** Enters [pin] with the keys of the app and confirms it. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.enterPin(pin: String) {
+    for (digit in pin) click("$digit")
+    onNodeWithContentDescription("Unlock").performScrollTo().performClick()
 }
 
 /** Clicks on [text] in the content of the screen. */

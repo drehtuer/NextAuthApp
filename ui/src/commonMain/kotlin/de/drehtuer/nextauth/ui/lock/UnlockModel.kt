@@ -1,7 +1,6 @@
 package de.drehtuer.nextauth.ui.lock
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,33 +10,22 @@ import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlock
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
-import de.drehtuer.nextauth.domain.sync.ServerCopy
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.ui.ScreenModel
+import de.drehtuer.nextauth.ui.common.Notice
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** The steps of removing the vault from the phone. */
-sealed interface RemovalStep {
-    /** @property serverCopy what remains on Nextcloud */
-    data class Warning(val serverCopy: ServerCopy) : RemovalStep
-
-    data object Confirmation : RemovalStep
-
-    data object Running : RemovalStep
-
-    data object Failed : RemovalStep
-}
-
-class UnlockModel(
-    private val lock: LockController,
-    private val serverCopy: ServerCopyCheck,
-    private val scope: CoroutineScope,
-) : ScreenModel {
+class UnlockModel(private val lock: LockController, serverCopy: ServerCopyCheck, private val scope: CoroutineScope) :
+    ScreenModel {
     val state: StateFlow<LockState> = lock.state
     val passphrase = TextFieldState()
-    val pin = TextFieldState()
+    val pin = PinInput()
+
+    /** That the passphrase was tried. Whether it was wrong is in the [state]. */
+    val triedPassphrase = TypedProblem<Unit>(passphrase)
 
     /** Whether the user prefers the passphrase to quick unlock. */
     var prefersPassphrase by mutableStateOf(false)
@@ -46,8 +34,10 @@ class UnlockModel(
     /** The outcome of the last quick unlock, unless it was accepted. */
     var rejection by mutableStateOf<AccessResult?>(null)
         private set
-    var removal by mutableStateOf<RemovalStep?>(null)
-        private set
+    val removal = RemovalModel(lock, serverCopy, scope)
+
+    /** The state whose damaged vault the user wants to try once more. */
+    private var retried by mutableStateOf<LockState?>(null)
 
     /** Whether a fingerprint or PIN is being checked. */
     private var isChecking = false
@@ -56,23 +46,30 @@ class UnlockModel(
     fun method(quickUnlock: QuickUnlock): QuickUnlockMethod =
         if (quickUnlock.isUsable && !prefersPassphrase) quickUnlock.method else QuickUnlockMethod.NONE
 
+    /** Why the vault itself does not open, unless the user wants to try again. */
+    internal fun vaultNotice(state: LockState.Locked): Notice? = state.problem?.vaultNotice.takeIf { state !== retried }
+
+    fun tryAgain() {
+        retried = state.value
+    }
+
     /** Shows the system's prompt if the fingerprint is the way to unlock. */
     fun askForFingerprint() {
         val quickUnlock = (state.value as? LockState.Locked)?.quickUnlock ?: return
         if (method(quickUnlock) == QuickUnlockMethod.FINGERPRINT &&
-            removal == null
+            removal.step == null
         ) {
             unlock(QuickUnlockInput.Fingerprint)
         }
     }
 
     fun confirmPin() {
-        unlock(QuickUnlockInput.Pin(pin.text.toString()))
-        pin.clearText()
+        unlock(QuickUnlockInput.Pin(pin.take()))
     }
 
     fun confirmPassphrase() {
         rejection = null
+        triedPassphrase.current = Unit
         scope.launch { lock.unlock(passphrase.text.toString()) }
     }
 
@@ -83,30 +80,14 @@ class UnlockModel(
         if (!prefers) askForFingerprint()
     }
 
-    fun askToRemove() {
-        scope.launch { removal = RemovalStep.Warning(serverCopy.check()) }
-    }
-
-    fun confirmWarning() {
-        removal = RemovalStep.Confirmation
-    }
-
-    fun cancelRemoval() {
-        removal = null
-    }
-
-    fun remove() {
-        if (removal == RemovalStep.Running) return
-        removal = RemovalStep.Running
-        scope.launch { removal = if (lock.remove()) null else RemovalStep.Failed }
-    }
-
     private fun unlock(input: QuickUnlockInput) {
         if (isChecking) return
         isChecking = true
         rejection = null
         scope.launch {
             rejection = lock.unlock(input)
+            // The user can choose to try again.
+            if (rejection == AccessResult.NotAvailable) prefersPassphrase = true
             isChecking = false
         }
     }

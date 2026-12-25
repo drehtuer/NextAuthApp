@@ -19,10 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_info
 import de.drehtuer.nextauth.ui.icons.ic_warning
 import org.jetbrains.compose.resources.DrawableResource
 
-/** Something that the app tells the user. */
+/** Something that the app tells the user. The [text] is empty if the [title] says everything. */
 internal data class Notice(val title: String, val text: String)
 
 /** Tells about a failure. A screen reader reads it when it appears. The [action] is what the user can do about it. */
@@ -40,6 +41,15 @@ internal fun ProblemBanner(notice: Notice, action: String? = null, onAction: () 
         EdgeButton(action, Modifier, color = MaterialTheme.colorScheme.onErrorContainer, onClick = onAction)
     }
 }
+
+/** Tells what the user should know, without anything being wrong. */
+@Composable
+internal fun InfoBanner(notice: Notice) = Banner(
+    notice,
+    Res.drawable.ic_info,
+    MaterialTheme.colorScheme.primaryContainer,
+    MaterialTheme.colorScheme.onPrimaryContainer,
+)
 
 /** Tells what can be lost. */
 @Composable
@@ -63,7 +73,7 @@ private fun Banner(
         SilentIcon(icon)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(notice.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
-            Text(notice.text, style = MaterialTheme.typography.bodyMedium)
+            if (notice.text.isNotEmpty()) Text(notice.text, style = MaterialTheme.typography.bodyMedium)
             content()
         }
     }

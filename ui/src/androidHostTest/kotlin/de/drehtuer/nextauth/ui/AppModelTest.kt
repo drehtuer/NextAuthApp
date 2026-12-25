@@ -75,7 +75,10 @@ class AppModelTest {
         val phone = TestPhone(testVault())
         phone.lock.unlock(PASSPHRASE)
         assertEquals(Screen.QuickUnlockSetup(isFirst = true), phone.screen)
-        phone.model<QuickUnlockSetupModel>().chooseNone()
+        phone.model<QuickUnlockSetupModel>().run {
+            select(QuickUnlockMethod.NONE)
+            confirm()
+        }
         assertEquals(Screen.EntryList, phone.screen)
         phone.lock.lock()
         assertEquals(Screen.Unlock(), phone.screen)
@@ -97,7 +100,10 @@ class AppModelTest {
         phone.app.open(Screen.QuickUnlockSetup(isFirst = false))
         val model = phone.model<QuickUnlockSetupModel>()
         assertEquals(QuickUnlockMethod.NONE, model.active)
-        model.choosePin()
+        model.run {
+            select(QuickUnlockMethod.PIN)
+            confirm()
+        }
         assertTrue(phone.app.canGoBack)
         phone.app.back()
         assertFalse(model.isEnteringPin)

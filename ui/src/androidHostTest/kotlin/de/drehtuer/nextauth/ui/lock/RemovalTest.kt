@@ -2,6 +2,7 @@ package de.drehtuer.nextauth.ui.lock
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -27,18 +28,21 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class RemovalTest {
     private val phone = TestPhone(testVault())
-    private val remove = "Remove the vault from this phone"
+    private val understood = "I understand that my codes on this phone are lost"
+    private val remove = "Forgot your passphrase?"
 
     @Test
     fun `warns, asks again and leaves the app as after its first start`() {
         phone.lockWith(QuickUnlockInput.Pin("123456"))
         showApp(phone) {
             click(remove)
-            onNodeWithText("This cannot be undone.", substring = true).assertIsDisplayed()
             onNodeWithText("still need their passphrase", substring = true).assertIsDisplayed()
-            onNodeWithText("not connected with Nextcloud", substring = true).assertIsDisplayed()
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("No Nextcloud is connected").assertIsDisplayed()
+            onNodeWithText("Go on").performClick()
+            onNodeWithText("This cannot be undone.", substring = true).assertIsDisplayed()
             assertTrue(phone.files.exists())
+            onNodeWithText("Remove the vault").assertIsNotEnabled()
+            onNodeWithText(understood).performClick()
             onNodeWithText("Remove the vault").performClick()
             waitForIdle()
             assertFalse(phone.files.exists())
@@ -52,18 +56,18 @@ class RemovalTest {
         phone.storage.syncStore.data = SyncData(RemotePath.DEFAULT)
         showApp(phone) {
             click(remove)
-            onNodeWithText("changes that are not on Nextcloud", substring = true).assertIsDisplayed()
+            onNodeWithText("This phone has changes that are not on Nextcloud").assertIsDisplayed()
         }
     }
 
     @Test
     fun `cancelling in either step removes nothing`() = showApp(phone) {
         click(remove)
-        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Keep the vault").performClick()
         click(remove)
-        onNodeWithText("Continue").performClick()
-        onNodeWithText("Cancel").performClick()
-        onNodeWithText("Cancel").assertDoesNotExist()
+        onNodeWithText("Go on").performClick()
+        onNodeWithText("Keep the vault").performClick()
+        onNodeWithText("Keep the vault").assertDoesNotExist()
         assertTrue(phone.files.exists())
         assertEquals(Screen.Unlock(), phone.screen)
     }
@@ -74,11 +78,12 @@ class RemovalTest {
         phone.storage.syncStore.fails = true
         showApp(phone) {
             click(remove)
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Go on").performClick()
+            onNodeWithText(understood).performClick()
             onNodeWithText("Remove the vault").performClick()
-            onNodeWithText("Not removed").assertIsDisplayed()
+            onNodeWithText("The vault was not removed").assertIsDisplayed()
             phone.storage.syncStore.fails = false
-            onNodeWithText("Try again").performClick()
+            click("Try again")
             waitForIdle()
             assertEquals(Screen.FirstStart, phone.screen)
         }
@@ -90,8 +95,15 @@ class RemovalTest {
         showApp(phone) {
             onNodeWithText("Passphrase").performTextInput(PASSPHRASE)
             click("Unlock")
-            onNodeWithText("The vault is damaged", substring = true).assertExists()
-            onNodeWithText(remove).assertExists()
+            onNodeWithText("The vault is damaged").assertExists()
+            onNodeWithText("Passphrase").assertDoesNotExist()
+            // The user may want to be sure.
+            click("Try again")
+            click("Unlock")
+            onNodeWithText("It cannot be opened").assertExists()
+            click("Remove it from this phone")
+            onNodeWithText("You can only remove the vault", substring = true).assertIsDisplayed()
+            onNodeWithText("Go on").assertIsDisplayed()
         }
     }
 }
