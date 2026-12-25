@@ -48,8 +48,8 @@ sealed interface LockEvent {
     /** The fingerprint or PIN was right. */
     data object QuickUnlockAccepted : LockEvent
 
-    /** The user has entered the passphrase again while the app was unlocked. */
-    data object PassphraseConfirmed : LockEvent
+    /** The user has unlocked once more while the app was unlocked. */
+    data object UnlockedAgain : LockEvent
 
     data class PinRejected(val remainingAttempts: Int) : LockEvent
 
@@ -103,14 +103,7 @@ private fun LockState.Unlocked.afterInUnlocked(event: LockEvent): LockState = wh
     LockEvent.LockRequested, LockEvent.BackgroundTimeExceeded -> LockState.Locked(quickUnlock)
     is LockEvent.QuickUnlockChosen -> LockState.Unlocked(QuickUnlock(event.method))
     // From unlocking again for a single action.
-    LockEvent.PassphraseConfirmed -> LockState.Unlocked(quickUnlock.afterOpening())
-    LockEvent.QuickUnlockAccepted -> if (quickUnlock.isUsable) {
-        LockState.Unlocked(
-            quickUnlock.afterOpening(),
-        )
-    } else {
-        this
-    }
+    LockEvent.UnlockedAgain -> LockState.Unlocked(quickUnlock.afterOpening())
     is LockEvent.PinRejected, LockEvent.BiometricChanged -> LockState.Unlocked(quickUnlock.afterFailure(event))
     else -> this
 }

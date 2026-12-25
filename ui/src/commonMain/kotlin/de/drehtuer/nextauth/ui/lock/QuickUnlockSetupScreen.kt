@@ -43,7 +43,20 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /** @param onBack leads back from the choice, or is null at the first start */
 @Composable
-internal fun QuickUnlockSetupScreen(model: QuickUnlockSetupModel, onBack: (() -> Unit)?) = when {
+internal fun QuickUnlockSetupScreen(model: QuickUnlockSetupModel, onBack: (() -> Unit)?) {
+    Steps(model, onBack)
+    model.asking?.let {
+        UnlockAgainDialog(
+            it,
+            "Unlock to change this",
+            "Whoever changes how the app is unlocked can open all your codes.",
+            model::cancelAsking,
+        )
+    }
+}
+
+@Composable
+private fun Steps(model: QuickUnlockSetupModel, onBack: (() -> Unit)?) = when {
     model.isEnteringPin -> PinStep(model)
     onBack == null -> FrameWithoutBar(bottom = { Confirm(model) }) {
         Text(

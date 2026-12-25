@@ -27,7 +27,7 @@ class UnlockAgainTest {
         for (input in listOf(pin, QuickUnlockInput.Fingerprint)) {
             unlockWith(input)
             val session = lock.session.value
-            assertNull(again.check(input))
+            assertAccepted(again.check(input))
             assertIs<LockState.Unlocked>(lock.state.value)
             assertEquals(session, lock.session.value)
         }
@@ -36,7 +36,7 @@ class UnlockAgainTest {
     @Test
     fun `wrong PINs count as for unlocking, also after locking`() = runTest {
         unlockWith(pin)
-        assertEquals(AccessResult.PinRejected(4), again.check(wrongPin))
+        assertRejected(AccessResult.PinRejected(4), again.check(wrongPin))
         assertEquals(4, again.quickUnlock.remainingAttempts)
         lock.lock()
         assertEquals(LockState.Locked(QuickUnlock(QuickUnlockMethod.PIN, 4)), lock.state.value)
@@ -50,27 +50,42 @@ class UnlockAgainTest {
         unlockWith(pin)
         repeat(5) { again.check(wrongPin) }
         assertFalse(again.quickUnlock.isUsable)
-        assertEquals(AccessResult.PassphraseNeeded, again.check(pin))
-        assertFalse(again.check("another passphrase"))
+        assertRejected(AccessResult.PassphraseNeeded, again.check(pin))
+        assertRejected(AccessResult.PassphraseNeeded, again.check("another passphrase"))
         assertFalse(again.quickUnlock.isUsable)
-        assertTrue(again.check(PASSPHRASE))
+        assertAccepted(again.check(PASSPHRASE))
         assertTrue(again.quickUnlock.isUsable)
-        assertNull(again.check(pin))
+        assertAccepted(again.check(pin))
     }
 
     @Test
     fun `a new fingerprint on the phone needs the passphrase`() = runTest {
         unlockWith(QuickUnlockInput.Fingerprint)
         phone.keys.failure = KeyFailure.BIOMETRIC_CHANGED
-        assertEquals(AccessResult.BiometricChanged, again.check(QuickUnlockInput.Fingerprint))
+        assertRejected(AccessResult.BiometricChanged, again.check(QuickUnlockInput.Fingerprint))
         assertEquals(PassphraseReason.NEW_BIOMETRIC, again.quickUnlock.passphraseReason)
     }
 
     @Test
     fun `while the app is locked, nothing is accepted as the passphrase`() = runTest {
-        assertFalse(again.check(PASSPHRASE))
+        assertRejected(AccessResult.PassphraseNeeded, again.check(PASSPHRASE))
         assertEquals(QuickUnlock(QuickUnlockMethod.NONE), again.quickUnlock)
     }
+
+    @Test
+    fun `an input that is accepted after locking opens nothing`() = runTest {
+        unlockWith(pin)
+        phone.keys.beforeUnwrap = { lock.lock() }
+        assertRejected(AccessResult.Cancelled, again.check(pin))
+        assertIs<LockState.Locked>(lock.state.value)
+    }
+
+    private fun assertAccepted(result: AgainResult) {
+        assertIs<AgainResult.Accepted>(result)
+    }
+
+    private fun assertRejected(reason: AccessResult, result: AgainResult) =
+        assertEquals(AgainResult.Rejected(reason), result)
 
     private companion object {
         const val PASSPHRASE = "correct horse battery"

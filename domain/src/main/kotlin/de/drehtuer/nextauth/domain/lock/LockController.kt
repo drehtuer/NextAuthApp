@@ -88,9 +88,9 @@ class LockController(
 
     /**
      * Makes [input] the active method for quick unlock, or none if it is null. Returns why this failed, or null. Then
-     * the method before stays active.
+     * the method before stays active. [QuickUnlockSetup] decides whether the user may do this now.
      */
-    suspend fun choose(input: QuickUnlockInput?): KeyFailure? {
+    internal suspend fun choose(input: QuickUnlockInput?): KeyFailure? {
         val hash = session.value?.currentHash ?: return KeyFailure.NOT_AVAILABLE
         val failure = access.choose(input, hash)
         if (failure == null) dispatch(LockEvent.QuickUnlockChosen(input?.method ?: QuickUnlockMethod.NONE))
@@ -142,9 +142,8 @@ internal fun LockController.takeOver(session: VaultSession) {
     dispatch(LockEvent.VaultStored)
 }
 
-/** Tells the state machine what an attempt has changed. */
+/** Tells the state machine what a failed attempt has changed. */
 internal fun LockController.report(result: AccessResult) = when (result) {
-    is AccessResult.Accepted -> dispatch(LockEvent.QuickUnlockAccepted)
     is AccessResult.PinRejected -> dispatch(LockEvent.PinRejected(result.remainingAttempts))
     AccessResult.BiometricChanged -> dispatch(LockEvent.BiometricChanged)
     else -> Unit

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import de.drehtuer.nextauth.domain.lock.AgainResult
 import de.drehtuer.nextauth.domain.lock.FakePhone
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.qr.FoundCode
@@ -82,7 +83,8 @@ class TestPhone(vault: Vault? = null) : Platform {
     /** Opens the vault, chooses the method of [input] for quick unlock, or none, and starts the app again. */
     fun lockWith(input: QuickUnlockInput?) = runBlocking {
         lock.unlock(PASSPHRASE)
-        assertNull(quickUnlock.choose(input))
+        val again = running.first.unlockAgain.check(PASSPHRASE) as AgainResult.Accepted
+        assertNull(quickUnlock.choose(input, again.proof))
         restart()
     }
 

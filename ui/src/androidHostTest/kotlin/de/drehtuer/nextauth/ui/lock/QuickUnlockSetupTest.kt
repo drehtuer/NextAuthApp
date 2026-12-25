@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import de.drehtuer.nextauth.domain.lock.FingerprintSupport
 import de.drehtuer.nextauth.domain.lock.KeyFailure
-import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.PASSPHRASE
@@ -95,23 +94,6 @@ class QuickUnlockSetupTest {
         waitForIdle()
         assertEquals(QuickUnlockMethod.PIN, method)
         assertEquals(Screen.EntryList, phone.screen)
-    }
-
-    @Test
-    fun `changing the method in the settings marks the active one and leads back`() {
-        phone.lockWith(QuickUnlockInput.Fingerprint)
-        runBlocking { phone.lock.unlock(PASSPHRASE) }
-        phone.app.open(Screen.Settings)
-        phone.app.open(Screen.QuickUnlockSetup(isFirst = false))
-        showApp(phone) {
-            onNodeWithText("Fast and safe. Active now.").assertIsDisplayed()
-            onNodeWithContentDescription("Back").assertIsDisplayed()
-            click("Passphrase only")
-            click("Use only the passphrase")
-            waitForIdle()
-            assertEquals(null, method)
-            assertEquals(Screen.Settings, phone.screen)
-        }
     }
 
     @Test

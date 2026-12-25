@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import de.drehtuer.nextauth.domain.lock.QuickUnlockInput
 import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.vault.testVault
@@ -103,6 +104,10 @@ class AppModelTest {
         model.run {
             select(QuickUnlockMethod.PIN)
             confirm()
+            checkNotNull(asking).run {
+                passphrase.setTextAndPlaceCursorAtEnd(PASSPHRASE)
+                confirmPassphrase()
+            }
         }
         assertTrue(phone.app.canGoBack)
         phone.app.back()

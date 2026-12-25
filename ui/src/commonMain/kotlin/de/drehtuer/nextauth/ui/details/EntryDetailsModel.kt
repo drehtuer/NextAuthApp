@@ -145,6 +145,7 @@ class EntryDetailsModel(
     }
 
     override fun left() {
+        asking = null
         isKeyVisible = false
     }
 }

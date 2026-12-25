@@ -120,6 +120,11 @@ internal class ScreenModels(
     private val activeMethod: QuickUnlockMethod?
         get() = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method
 
-    private fun quickUnlockSetup(isFirst: Boolean) =
-        QuickUnlockSetupModel(services.quickUnlock, activeMethod.takeUnless { isFirst }, scope, onFinished)
+    private fun quickUnlockSetup(isFirst: Boolean) = QuickUnlockSetupModel(
+        services.quickUnlock,
+        services.unlockAgain,
+        activeMethod.takeUnless { isFirst },
+        scope,
+        onFinished,
+    )
 }
