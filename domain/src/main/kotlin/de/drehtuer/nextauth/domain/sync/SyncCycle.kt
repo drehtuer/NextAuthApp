@@ -161,6 +161,7 @@ internal fun DecodeProblem.toOutcome(): SyncOutcome = when (this) {
     DecodeProblem.UNKNOWN_FORMAT -> SyncOutcome.Failed(SyncProblem.NOT_A_VAULT)
     DecodeProblem.DAMAGED -> SyncOutcome.Failed(SyncProblem.DAMAGED_FILE)
     DecodeProblem.TOO_MUCH_MEMORY -> SyncOutcome.Failed(SyncProblem.TOO_MUCH_MEMORY)
+    DecodeProblem.TOO_SLOW -> SyncOutcome.Failed(SyncProblem.TOO_SLOW)
 }
 
 private fun ChangeResult.toOutcome(): SyncOutcome? = when (this) {

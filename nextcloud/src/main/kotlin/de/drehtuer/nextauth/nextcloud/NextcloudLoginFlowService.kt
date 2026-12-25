@@ -12,6 +12,7 @@ import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import kotlinx.serialization.Serializable
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
@@ -22,7 +23,9 @@ import okhttp3.RequestBody
  */
 internal class NextcloudLoginFlowService(private val client: OkHttpClient) : LoginFlowService {
     override suspend fun start(serverUrl: String): StartResult {
-        val request = Request.Builder().url("$serverUrl/index.php/login/v2").post(RequestBody.EMPTY).build()
+        val url = "$serverUrl/index.php/login/v2".toHttpUrlOrNull()
+            ?: return StartResult.Failed(LoginProblem.MALFORMED_ADDRESS)
+        val request = Request.Builder().url(url).post(RequestBody.EMPTY).build()
         return when (val answer = client.send(request)) {
             is Answer.Failed -> StartResult.Failed(answer.problem.toLoginProblem())
             is Answer.Received -> {
@@ -30,16 +33,16 @@ internal class NextcloudLoginFlowService(private val client: OkHttpClient) : Log
                 when {
                     answer.code >= HTTP_INTERNAL_ERROR -> StartResult.Failed(LoginProblem.SERVER_ERROR)
                     login == null -> StartResult.Failed(LoginProblem.NOT_NEXTCLOUD)
-                    !isHttps(login.login) || !isHttps(login.poll.endpoint) -> StartResult.Failed(LoginProblem.NOT_HTTPS)
-                    else -> StartResult.Started(LoginStart(login.login, login.poll.endpoint, login.poll.token))
+                    else -> login.toResult()
                 }
             }
         }
     }
 
     override suspend fun poll(start: LoginStart): PollResult {
+        val url = start.pollUrl.toHttpUrlOrNull() ?: return PollResult.Failed(LoginProblem.SERVER_ERROR)
         val form = FormBody.Builder().add("token", start.pollToken).build()
-        return when (val answer = client.send(Request.Builder().url(start.pollUrl).post(form).build())) {
+        return when (val answer = client.send(Request.Builder().url(url).post(form).build())) {
             is Answer.Failed -> PollResult.Failed(answer.problem.toLoginProblem())
             is Answer.Received -> when (answer.code) {
                 HTTP_NOT_FOUND -> PollResult.NotYet
@@ -49,8 +52,9 @@ internal class NextcloudLoginFlowService(private val client: OkHttpClient) : Log
     }
 
     override suspend fun revoke(account: NextcloudAccount): Boolean {
+        val url = "${account.serverUrl}/ocs/v2.php/core/apppassword".toHttpUrlOrNull() ?: return false
         val request = Request.Builder()
-            .url("${account.serverUrl}/ocs/v2.php/core/apppassword")
+            .url(url)
             .header("OCS-APIRequest", "true")
             .authorize(account)
             .delete()
@@ -59,17 +63,34 @@ internal class NextcloudLoginFlowService(private val client: OkHttpClient) : Log
         return answer is Answer.Received && (answer.isSuccess || answer.code == HTTP_UNAUTHORIZED)
     }
 
-    private fun isHttps(url: String) = url.startsWith("https://", ignoreCase = true)
+    private fun StartedLogin.toResult(): StartResult {
+        val page = login.toHttpUrlOrNull()
+        val endpoint = poll.endpoint.toHttpUrlOrNull()
+        return when {
+            page == null || endpoint == null -> StartResult.Failed(LoginProblem.NOT_NEXTCLOUD)
+            !page.isHttps || !endpoint.isHttps -> StartResult.Failed(LoginProblem.NOT_HTTPS)
+            else -> StartResult.Started(LoginStart(page.toString(), endpoint.toString(), poll.token))
+        }
+    }
 
-    private fun GrantedAccess.toResult() = when (val address = ServerAddress.parse(server)) {
-        is ServerAddress.Valid -> PollResult.Granted(NextcloudAccount(address.url, loginName, appPassword))
-        is ServerAddress.Invalid -> PollResult.Failed(address.problem)
+    private fun GrantedAccess.toResult(): PollResult {
+        val address = ServerAddress.parse(server)
+        return when {
+            address is ServerAddress.Invalid -> PollResult.Failed(address.problem)
+            appPassword.length > MAX_PASSWORD_LENGTH -> PollResult.Failed(LoginProblem.SERVER_ERROR)
+            else -> PollResult.Granted(NextcloudAccount((address as ServerAddress.Valid).url, loginName, appPassword))
+        }
     }
 
     private fun ConnectionProblem.toLoginProblem() = when (this) {
         ConnectionProblem.NOT_HTTPS -> LoginProblem.NOT_HTTPS
         ConnectionProblem.UNREACHABLE -> LoginProblem.UNREACHABLE
         ConnectionProblem.UNTRUSTED_CERTIFICATE -> LoginProblem.UNTRUSTED_CERTIFICATE
+    }
+
+    private companion object {
+        /** Nextcloud's have 72 characters. A longer one than this could not be stored. */
+        const val MAX_PASSWORD_LENGTH = 512
     }
 }
 

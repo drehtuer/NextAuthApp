@@ -1,8 +1,5 @@
 package de.drehtuer.nextauth.vault
 
-import java.nio.BufferUnderflowException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.security.MessageDigest
 
 internal const val KDBX_3 = 3
@@ -24,6 +21,24 @@ internal class KdbxHeader(private val file: ByteArray) {
         return !MessageDigest.getInstance("SHA-256").digest(file.copyOf(size)).contentEquals(checksum)
     }
 
+    /**
+     * Whether deriving the key would take about half a minute or longer on the phone. Everyone who can replace the file
+     * can ask for this, because no passphrase is needed to write a header with a checksum. Deriving cannot be stopped.
+     */
+    fun isTooSlow(): Boolean = buffer().position(VERSION_END).readFields(hasShortSizes = version == KDBX_3).any {
+        when (version) {
+            KDBX_3 -> it.number == ROUNDS_FIELD && it.content.toNumber() > MAX_AES_ROUNDS
+            else -> it.number == DERIVATION_FIELD && isTooSlow(it.namedNumbers())
+        }
+    }
+
+    /** If a value is there several times, the largest counts, so that it does not matter which one is used later. */
+    private fun isTooSlow(derivation: List<Pair<String, ULong>>): Boolean {
+        fun largest(name: String) = derivation.filter { it.first == name }.maxOfOrNull { it.second } ?: 0UL
+        val mebibytes = (largest("M") / MEBIBYTE).coerceIn(1UL, MAX_ARGON2_WORK)
+        return largest("R") > MAX_AES_ROUNDS || largest("I") > MAX_ARGON2_WORK / mebibytes
+    }
+
     private fun readVersion(): Int? {
         val buffer = buffer()
         val isKeePass = buffer.getInt() == SIGNATURE && buffer.getInt() == KDBX_SIGNATURE
@@ -32,25 +47,25 @@ internal class KdbxHeader(private val file: ByteArray) {
     }
 
     /** The position behind the last header field, or null if the file ends before. */
-    private fun findEnd(): Int? = try {
+    private fun findEnd(): Int? {
         val buffer = buffer().position(VERSION_END)
-        do {
-            val field = buffer.get()
-            val length = buffer.getInt()
-            buffer.get(ByteArray(length.coerceIn(0, buffer.remaining() + 1)))
-        } while (field != LAST_FIELD)
-        buffer.position().takeIf { buffer.remaining() >= CHECKSUM_SIZE }
-    } catch (_: BufferUnderflowException) {
-        null
+        val isComplete = buffer.readFields(hasShortSizes = false).any { it.number == LAST_FIELD }
+        return buffer.position().takeIf { isComplete && buffer.remaining() >= CHECKSUM_SIZE }
     }
 
-    private fun buffer(): ByteBuffer = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)
+    private fun buffer() = file.littleEndian()
 
     private companion object {
         const val SIGNATURE = 0x9AA2D903.toInt()
         const val KDBX_SIGNATURE = 0xB54BFB67.toInt()
         const val VERSION_END = 12
-        const val LAST_FIELD: Byte = 0
         const val CHECKSUM_SIZE = 32
+        const val ROUNDS_FIELD: Byte = 6
+        const val DERIVATION_FIELD: Byte = 11
+        const val MEBIBYTE = 1UL shl 20
+
+        /** In MiB times iterations. A new vault has 128, which takes one second on the Pixel 10a. */
+        const val MAX_ARGON2_WORK = 4096UL
+        const val MAX_AES_ROUNDS = 200_000_000UL
     }
 }

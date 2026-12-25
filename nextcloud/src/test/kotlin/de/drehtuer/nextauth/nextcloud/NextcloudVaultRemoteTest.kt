@@ -78,6 +78,24 @@ class NextcloudVaultRemoteTest {
     }
 
     @Test
+    fun `an ETag that cannot be sent back is none`() = runTest {
+        answerUser()
+        for (unusable in listOf("\"é\"", "\"a b\"", "\"${"x".repeat(256)}\"", "")) {
+            server.answer(200, file, "ETag" to unusable)
+            assertEquals(DownloadResult.Failed(RemoteProblem.NOT_A_VAULT), remote.download(), unusable)
+            // One that was stored before is not sent, so there is nothing the file could be unchanged since.
+            server.answer(code = 304)
+            assertEquals(DownloadResult.Failed(RemoteProblem.SERVER_ERROR), remote.download(unusable), unusable)
+        }
+    }
+
+    @Test
+    fun `an account whose address is none leads to an error`() = runTest {
+        val broken = NextcloudVaultRemote(server.client, account.copy(serverUrl = "https://"), RemotePath.DEFAULT)
+        assertEquals(DownloadResult.Failed(RemoteProblem.SERVER_ERROR), broken.download())
+    }
+
+    @Test
     fun `an ETag that a proxy has marked as weak is the same`() = runTest {
         answerUser()
         server.answer(200, file, "ETag" to "W/$etag")

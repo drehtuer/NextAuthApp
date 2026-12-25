@@ -11,6 +11,9 @@ sealed interface ServerAddress {
     data class Invalid(val problem: LoginProblem) : ServerAddress
 
     companion object {
+        private const val NO_PORT = -1
+        private val PORTS = 1..65535
+
         /** Checks [input]. An address without a scheme gets `https://`, and every other scheme is refused. */
         fun parse(input: String): ServerAddress {
             val address = input.trim()
@@ -30,10 +33,12 @@ sealed interface ServerAddress {
             null
         }
 
-        private fun URI.isOnlyPlace() = host != null && listOf(rawUserInfo, rawQuery, rawFragment).all { it == null }
+        private fun URI.isOnlyPlace() = host != null &&
+            (port == NO_PORT || port in PORTS) &&
+            listOf(rawUserInfo, rawQuery, rawFragment).all { it == null }
 
         private fun normalised(uri: URI): String {
-            val port = if (uri.port == -1) "" else ":${uri.port}"
+            val port = if (uri.port == NO_PORT) "" else ":${uri.port}"
             return "https://${uri.host.lowercase()}$port${uri.rawPath.trimEnd('/')}"
         }
     }

@@ -16,7 +16,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,21 +32,22 @@ internal class NextcloudVaultRemote(
     private var home: HttpUrl? = null
 
     override suspend fun download(knownEtag: String?): DownloadResult {
+        val known = knownEtag?.takeIf(::isUsableEtag)
         val answer = sendFor(path.folders + path.file) {
             // Compression by a proxy would change the ETag.
             header("Accept-Encoding", "identity")
-            if (knownEtag != null) header("If-None-Match", knownEtag)
+            if (known != null) header("If-None-Match", known)
         }
         return when (answer) {
             is Reply.Problem -> DownloadResult.Failed(answer.problem)
-            is Reply.Usable -> answer.answer.toDownload()
+            is Reply.Usable -> answer.answer.toDownload(isConditional = known != null)
         }
     }
 
-    private fun Answer.Received.toDownload(): DownloadResult {
+    private fun Answer.Received.toDownload(isConditional: Boolean): DownloadResult {
         val etag = etag()
         return when {
-            code == HTTP_NOT_MODIFIED -> DownloadResult.Unchanged
+            code == HTTP_NOT_MODIFIED && isConditional -> DownloadResult.Unchanged
             code == HTTP_NOT_FOUND -> DownloadResult.Missing
             !isSuccess -> DownloadResult.Failed(problem())
             // For a folder, Nextcloud answers with a page that has no ETag.
@@ -89,26 +90,39 @@ internal class NextcloudVaultRemote(
 
     /** Sends a request about the file or folder with the given [names], one below the other. */
     private suspend fun sendFor(names: List<String>, configure: Request.Builder.() -> Unit): Reply {
-        val home = home ?: when (val user = findUser()) {
-            is Reply.Problem -> return user
-            is Reply.Usable -> user.answer.read<UserAnswer>()?.let { homeOf(it.ocs.data.id) }
-                ?: return Reply.Problem(user.answer.problem())
+        val home = home ?: when (val found = findHome()) {
+            is Home.Problem -> return Reply.Problem(found.problem)
+            is Home.Found -> found.url.also { this.home = it }
         }
-        this.home = home
         val url = home.newBuilder().apply { names.forEach(::addPathSegment) }.build()
         return send(Request.Builder().url(url).apply(configure))
     }
 
+    private sealed interface Home {
+        class Found(val url: HttpUrl) : Home
+
+        class Problem(val problem: RemoteProblem) : Home
+    }
+
+    private suspend fun findHome(): Home {
+        val server = account.serverUrl.toHttpUrlOrNull() ?: return Home.Problem(RemoteProblem.SERVER_ERROR)
+        return when (val user = findUser(server)) {
+            is Reply.Problem -> Home.Problem(user.problem)
+            is Reply.Usable -> user.answer.read<UserAnswer>()?.let { Home.Found(server.homeOf(it.ocs.data.id)) }
+                ?: Home.Problem(user.answer.problem())
+        }
+    }
+
     /** The path contains the user ID, which can be another one than the login name, for example a mail address. */
-    private suspend fun findUser(): Reply {
-        val url = account.serverUrl.toHttpUrl().newBuilder()
+    private suspend fun findUser(server: HttpUrl): Reply {
+        val url = server.newBuilder()
             .addPathSegments("ocs/v2.php/cloud/user")
             .addQueryParameter("format", "json")
             .build()
         return send(Request.Builder().url(url).header("OCS-APIRequest", "true"))
     }
 
-    private fun homeOf(user: String) = account.serverUrl.toHttpUrl().newBuilder()
+    private fun HttpUrl.homeOf(user: String) = newBuilder()
         .addPathSegments("remote.php/dav/files")
         .addPathSegment(user)
         .build()
@@ -133,9 +147,6 @@ internal class NextcloudVaultRemote(
         else -> RemoteProblem.SERVER_ERROR
     }
 
-    /** Some proxies mark the ETag as weak, but the server compares it with its own one, which is not. */
-    private fun Answer.Received.etag(): String? = headers["ETag"]?.removePrefix("W/")
-
     private fun Answer.Received.age(): Duration? {
         val now = headers.getDate("Date")
         val modified = headers.getDate("Last-Modified")
@@ -157,3 +168,11 @@ private class UserAnswer(val ocs: Ocs) {
     @Serializable
     class User(val id: String)
 }
+
+private const val MAX_ETAG_LENGTH = 256
+
+/** Some proxies mark the ETag as weak, but the server compares it with its own one, which is not. */
+private fun Answer.Received.etag(): String? = headers["ETag"]?.removePrefix("W/")?.takeIf(::isUsableEtag)
+
+/** OkHttp reads others too, but refuses to send them. */
+private fun isUsableEtag(etag: String) = etag.length in 1..MAX_ETAG_LENGTH && etag.all { it in '!'..'~' }
