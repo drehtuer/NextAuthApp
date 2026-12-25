@@ -46,12 +46,28 @@ class PrivateVaultFilesTest {
     }
 
     @Test
-    fun `the previous copy can be deleted alone`() {
-        files.replace(first)
-        files.replace(second)
-        assertTrue(files.deletePrevious())
+    fun `a version for a new passphrase leaves none before it, also when the app ends at any step`() {
+        filledFiles(directory)
+        assertEquals(StoreResult.STORED, files.replaceAll(third))
         assertNull(files.readPrevious())
+        assertContentEquals(third, files.read())
+        interruptEveryStep { directory, operations -> PrivateVaultFiles(directory, operations).replaceAll(third) }
+            .forEach { files ->
+                if (files.read().contentEquals(third)) {
+                    assertNull(files.readPrevious())
+                } else {
+                    assertContentEquals(second, files.read())
+                }
+            }
+    }
+
+    @Test
+    fun `without a new version, a failed deletion of the one before it changes nothing`() {
+        filledFiles(directory)
+        val failing = PrivateVaultFiles(directory, FailingOperations(1) { IOException() })
+        assertEquals(StoreResult.FAILED, failing.replaceAll(third))
         assertContentEquals(second, files.read())
+        assertContentEquals(first, files.readPrevious())
     }
 
     @Test
@@ -137,8 +153,8 @@ class PrivateVaultFilesTest {
     fun `a failed deletion is reported`() {
         filledFiles(directory)
         val files = PrivateVaultFiles(directory, FailingOperations(1) { IOException() })
-        assertFalse(files.deletePrevious())
-        assertTrue(files.deletePrevious())
+        assertFalse(files.delete())
+        assertTrue(files.delete())
     }
 
     @Test

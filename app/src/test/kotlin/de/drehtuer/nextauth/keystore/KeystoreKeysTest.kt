@@ -43,6 +43,7 @@ class KeystoreKeysTest {
         val signature = assertNotNull(pin.createAndSign(content))
         assertContentEquals(signature, pin.sign(content))
         assertContentEquals(signature, pin.createAndSign(content))
+        assertTrue(keystore.parameters.getValue("pin").isUnlockedDeviceRequired)
         pin.delete()
         assertNull(pin.sign(content))
     }

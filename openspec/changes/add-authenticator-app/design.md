@@ -92,6 +92,8 @@ This check is only possible for KDBX 4. A KDBX 3 file has no checksum of its hea
 
 The checksum needs no passphrase. Someone who can write to the server could therefore ask for an endless derivation on purpose, which cannot be stopped and would block saving and unlocking (security review, task 13.3). The app refuses every file that needs more than about half a minute on the phone: more than 4096 MiB times iterations for Argon2 (a new vault has 128), or more than 200 million rounds for AES. This also rejects intact files with such settings, and the app says so. The usual settings of other KeePass apps, about a second on a computer, are far below.
 
+A vault from another app keeps its settings unless they are weaker than those of a new vault (security review, task 13.3). When the app saves it, Argon2 then gets at least 64 MiB and at least as much work as before and as a new vault has, and AES is replaced by Argon2id. Until its first change, the file stays as it is.
+
 A KDBX file does not say that it needs a key file or hardware key: it looks the same as one with a wrong passphrase. For a file that was not opened on this phone before, the message is therefore "Wrong passphrase, or the file also needs a key file or hardware key". A vault that was already opened here is known to need only the passphrase, so unlocking it says only that the passphrase is wrong.
 
 ### D4: The passphrase encrypts the file, the Keystore only stores access to it
@@ -113,7 +115,7 @@ A Keystore key cannot leave the phone. The passphrase is therefore the only way 
 The user picks fingerprint, PIN, or none. The passphrase always works.
 
 - **Fingerprint:** a Keystore key that requires strong biometric authentication for each use and becomes invalid when a new biometric is enrolled. The hardware enforces this.
-- **PIN:** at least 6 digits. The key that encrypts the access key (D14) is derived from the PIN and from a Keystore HMAC key, so guesses can only be made on this phone. The app counts failures persistently, and after 5 it deletes the stored hash and asks for the passphrase.
+- **PIN:** at least 6 digits. The key that encrypts the access key (D14) is derived from the PIN and from a Keystore HMAC key, so guesses can only be made on this phone, and only while it is unlocked. The app counts failures persistently, and after 5 it deletes the stored hash and asks for the passphrase.
 
 The PIN is weaker, because the app and not the hardware enforces its limit. It exists for phones without a biometric sensor and for users who do not want biometrics.
 

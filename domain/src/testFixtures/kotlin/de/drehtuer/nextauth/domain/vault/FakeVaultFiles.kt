@@ -17,9 +17,9 @@ class FakeVaultFiles(var vault: ByteArray? = null, var previous: ByteArray? = nu
 
     override fun restorePrevious() = store { vault = previous }
 
-    override fun deletePrevious(): Boolean {
+    override fun replaceAll(file: ByteArray) = store {
         previous = null
-        return true
+        vault = file
     }
 
     override fun delete(): Boolean {

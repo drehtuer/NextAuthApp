@@ -41,7 +41,12 @@ class PrivateVaultFiles(private val directory: File, private val operations: Fil
         if (failure.message.orEmpty().contains(NO_SPACE)) StoreResult.STORAGE_FULL else StoreResult.FAILED
     }
 
-    override fun deletePrevious(): Boolean = delete(previous)
+    /** The previous copy goes first, so that none with the old passphrase remains beside the new version. */
+    override fun replaceAll(file: ByteArray): StoreResult = store {
+        operations.delete(previous)
+        operations.flush(directory)
+        operations.replace(vault, temporary, file)
+    }
 
     override fun delete(): Boolean = delete(temporary, previous, vault)
 
