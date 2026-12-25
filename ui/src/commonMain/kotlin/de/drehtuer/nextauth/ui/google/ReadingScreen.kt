@@ -80,7 +80,7 @@ private fun Progress(model: ImportModel, export: CollectedExport?, hasPicture: B
             Text("${export.read} of ${export.count} codes read", style = MaterialTheme.typography.titleMedium)
             Bars(export.read, export.count)
         }
-        if (model.reading.problem == null && model.imageProblem == null && (hasPicture || export != null)) {
+        if (!model.hasProblem && (hasPicture || export != null)) {
             Text(
                 when {
                     !hasPicture -> "Choose images of the other codes. The order does not matter."

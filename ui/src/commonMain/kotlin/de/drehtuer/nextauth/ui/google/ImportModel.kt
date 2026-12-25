@@ -56,6 +56,9 @@ class ImportModel(
     var imageProblem by mutableStateOf<ScanProblem?>(null)
         private set
 
+    /** Whether the last code or image added nothing. */
+    val hasProblem: Boolean get() = reading.problem != null || imageProblem != null
+
     /** Whether the user wants to use the camera. */
     var isScanning by mutableStateOf(false)
         private set
