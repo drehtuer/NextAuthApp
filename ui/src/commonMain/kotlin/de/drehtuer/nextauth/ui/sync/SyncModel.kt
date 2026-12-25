@@ -38,6 +38,9 @@ class SyncModel(services: AppServices) {
         passphrase.clearText()
     }
 
+    /** The user has left the app. */
+    fun left() = passphrase.clearText()
+
     fun synchronise() = sync.synchronise()
 
     fun uploadAgain() = sync.uploadAgain()

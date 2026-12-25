@@ -41,6 +41,8 @@ class SettingsModel(
     /** The outcome of the last export. */
     var copy by mutableStateOf(copy)
 
+    override fun left() = sync.left()
+
     fun setLockTime(time: LockTime) = saving.save { it.copy(lockTime = time) }
 
     /** Begins to export, and returns a name for the copy. */

@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui.lock
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -70,7 +71,14 @@ class UnlockModel(private val lock: LockController, serverCopy: ServerCopyCheck,
     fun confirmPassphrase() {
         rejection = null
         triedPassphrase.current = Unit
-        scope.launch { lock.unlock(passphrase.text.toString()) }
+        val entered = passphrase.text.toString()
+        scope.launch { lock.unlock(entered) }
+    }
+
+    /** Whoever opens the app next must not find what was typed. */
+    override fun left() {
+        passphrase.clearText()
+        pin.take()
     }
 
     /** Changes between quick unlock and the passphrase. */

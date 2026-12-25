@@ -95,6 +95,14 @@ The app SHALL lock itself when it was in the background for the chosen time: imm
 - **WHEN** the user returns after 2 minutes with the default setting
 - **THEN** the app is locked
 
+#### Scenario: Left while the vault opens
+- **WHEN** the user leaves the app while the vault is being opened, and the chosen time passes before that has finished
+- **THEN** the app is locked, and the vault does not stay open in the background
+
+#### Scenario: Passphrase typed but not used
+- **WHEN** the user types the passphrase on the unlock screen, leaves the app and somebody opens it again
+- **THEN** the field is empty
+
 ### Requirement: Lock now
 The app SHALL let the user lock it at any time.
 
