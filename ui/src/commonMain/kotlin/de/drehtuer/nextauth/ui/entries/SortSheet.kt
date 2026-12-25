@@ -16,12 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import de.drehtuer.nextauth.domain.vault.ChangeResult
 import de.drehtuer.nextauth.domain.vault.EntryOrder
 import de.drehtuer.nextauth.domain.vault.FolderOrder
 import de.drehtuer.nextauth.domain.vault.SortOrder
 import de.drehtuer.nextauth.ui.common.Choices
-import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.SectionTitle
 
 /** Lets the user choose the [order] of the list. */
@@ -41,7 +39,7 @@ internal fun SortSheet(model: SortModel, order: SortOrder) = ModalBottomSheet(
             Modifier.padding(8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
-        if (model.unsaved != null) ProblemBanner(ChangeResult.FAILED.failureNotice, "Try again", model::tryAgain)
+        FailureBanner(model.saving)
         SectionTitle("Entries by")
         Choices("Entries by", EntryOrder.entries, order.entries, { it.text }) { model.change(order.by(it)) }
         Direction("Direction of the entries", order.entries == EntryOrder.ADDED, order.areEntriesDescending) {

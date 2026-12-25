@@ -72,6 +72,7 @@ class AppObjects(
             UnlockAgain(lock, access),
             qrCodes,
             settings,
+            store::file,
             now = Clock.System::now,
         ),
         scope,

@@ -42,7 +42,8 @@ class ScreenTest {
         ManualEntry,
         GoogleImport,
         details,
-        RecycleBin,
+        RecycleBin(),
+        RecycleBin(isFromSettings = true),
         Settings,
         ChangePassphrase,
         Licences,
@@ -71,7 +72,8 @@ class ScreenTest {
         ManualEntry to EntryList,
         GoogleImport to EntryList,
         details to EntryList,
-        RecycleBin to EntryList,
+        RecycleBin() to EntryList,
+        RecycleBin(isFromSettings = true) to Settings,
         Settings to EntryList,
         ChangePassphrase to Settings,
         Licences to Settings,
@@ -79,9 +81,9 @@ class ScreenTest {
 
     private val opened = mapOf(
         FirstStart to listOf(CreateVault, OpenVault, firstConnect),
-        EntryList to listOf(Scan, ManualEntry, GoogleImport, details, RecycleBin, Settings),
+        EntryList to listOf(Scan, ManualEntry, GoogleImport, details, RecycleBin(), Settings),
         Scan to listOf(ManualEntry, GoogleImport),
-        Settings to listOf(laterSetup, laterConnect, ChangePassphrase, Licences),
+        Settings to listOf(laterSetup, laterConnect, ChangePassphrase, RecycleBin(isFromSettings = true), Licences),
     )
 
     private val handled: Map<Pair<Screen, NavigationEvent>, Screen> = buildMap {

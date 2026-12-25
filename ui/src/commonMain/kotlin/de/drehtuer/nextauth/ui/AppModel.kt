@@ -8,6 +8,7 @@ import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.settings.AppSettings
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.common.PickedTarget
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
 import de.drehtuer.nextauth.ui.navigation.NavigationEvent
@@ -16,6 +17,8 @@ import de.drehtuer.nextauth.ui.navigation.after
 import de.drehtuer.nextauth.ui.navigation.canGoBack
 import de.drehtuer.nextauth.ui.scan.PickedImage
 import de.drehtuer.nextauth.ui.scan.ScanModel
+import de.drehtuer.nextauth.ui.settings.CopyOutcome
+import de.drehtuer.nextauth.ui.settings.SettingsModel
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +36,8 @@ class AppServices(
     val unlockAgain: UnlockAgain,
     val qrCodes: QrCodes,
     val settings: AppSettings,
+    /** The encrypted vault as it is stored, or null if it cannot be read. */
+    val vaultFile: suspend () -> ByteArray?,
     val now: () -> Instant,
 )
 
@@ -88,6 +93,21 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         }
     }
 
+    /** The user has chosen the [target] of a copy. The app may be locked by now, so this needs no open vault. */
+    fun copyTargetChosen(target: PickedTarget) {
+        scope.launch {
+            val file = services.vaultFile()
+            val outcome = CopyOutcome(target.name, isSaved = file != null && target.write(file))
+            val settings = current.value.model as? SettingsModel
+            if (settings == null) {
+                models.copy = outcome
+                dispatch(NavigationEvent.Open(Screen.Settings))
+            } else {
+                settings.copy = outcome
+            }
+        }
+    }
+
     /** The user has left the app, which may still be unlocked on return. */
     fun left() {
         current.value.model?.left()
@@ -103,7 +123,8 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
             // Only one of them fits the screen.
             dispatch(NavigationEvent.VaultStored)
             dispatch(NavigationEvent.Unlocked(services.quickUnlock.isChosen))
-            if (models.image != null) dispatch(NavigationEvent.Open(Screen.Scan)) else Unit
+            if (models.image != null) dispatch(NavigationEvent.Open(Screen.Scan))
+            if (models.copy != null) dispatch(NavigationEvent.Open(Screen.Settings)) else Unit
         }
     }
 

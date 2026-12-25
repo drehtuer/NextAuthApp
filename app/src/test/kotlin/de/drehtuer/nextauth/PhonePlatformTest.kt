@@ -93,4 +93,14 @@ class PhonePlatformTest {
         shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
         assertNull(shadowOf(activity).lastRequestedPermission)
     }
+
+    @Test
+    fun `a copy goes to a place that the user chooses`() {
+        platform.saveCopy("auth-2026-12-25.kdbx")
+        val request = shadowOf(activity).nextStartedActivityForResult
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.intent.action)
+        assertEquals("auth-2026-12-25.kdbx", request.intent.getStringExtra(Intent.EXTRA_TITLE))
+        shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
+        assertEquals("0.1.0", platform.version)
+    }
 }

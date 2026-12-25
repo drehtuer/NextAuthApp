@@ -79,6 +79,7 @@ internal class EntryListActions(
     val add: AddActions,
     val onDetails: (VaultEntry) -> Unit,
     val onRecycleBin: () -> Unit,
+    val onSettings: () -> Unit,
     val onLock: () -> Unit,
     val onCopy: (String) -> Unit,
 )

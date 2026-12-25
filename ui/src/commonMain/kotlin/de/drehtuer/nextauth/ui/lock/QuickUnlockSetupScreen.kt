@@ -87,7 +87,6 @@ private fun Methods(model: QuickUnlockSetupModel) {
             model,
             QuickUnlockMethod.FINGERPRINT,
             Res.drawable.ic_fingerprint,
-            "Fingerprint",
             model.fingerprint.problemText ?: "Fast and safe.",
             isPossible = model.fingerprint == FingerprintSupport.AVAILABLE,
         )
@@ -95,14 +94,12 @@ private fun Methods(model: QuickUnlockSetupModel) {
             model,
             QuickUnlockMethod.PIN,
             Res.drawable.ic_pin,
-            "PIN",
             "At least $MIN_PIN_LENGTH digits. Weaker than the fingerprint: someone could watch you type it.",
         )
         Method(
             model,
             QuickUnlockMethod.NONE,
             Res.drawable.ic_key,
-            "Passphrase only",
             "Type the whole passphrase each time.",
         )
     }
@@ -113,7 +110,6 @@ private fun Method(
     model: QuickUnlockSetupModel,
     method: QuickUnlockMethod,
     icon: DrawableResource,
-    title: String,
     text: String,
     isPossible: Boolean = true,
 ) {
@@ -133,7 +129,7 @@ private fun Method(
             SilentIcon(icon)
             Column(Modifier.weight(1f)) {
                 Text(
-                    title,
+                    method.title,
                     color = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 )

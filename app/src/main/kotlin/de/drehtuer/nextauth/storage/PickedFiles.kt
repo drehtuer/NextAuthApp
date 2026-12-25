@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.common.PickedTarget
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,23 @@ suspend fun ContentResolver.pickedFile(uri: Uri, dispatcher: CoroutineDispatcher
     val name = withContext(dispatcher) { nameOf(uri) }
     return PickedFile(name) { withContext(dispatcher) { read(uri) } }
 }
+
+/** The new file that the user has created in the system's picker. */
+suspend fun ContentResolver.pickedTarget(uri: Uri, dispatcher: CoroutineDispatcher = Dispatchers.IO): PickedTarget {
+    val name = withContext(dispatcher) { nameOf(uri) }
+    return PickedTarget(name) { content -> withContext(dispatcher) { write(uri, content) } }
+}
+
+/**
+ * Some places only report a failure when the file is closed. The file stays after a failure, because the user may have
+ * chosen one that existed before.
+ */
+private fun ContentResolver.write(uri: Uri, content: ByteArray): Boolean = orNull {
+    openOutputStream(uri, "wt")?.use {
+        it.write(content)
+        true
+    }
+} == true
 
 private fun ContentResolver.nameOf(uri: Uri): String = orNull {
     query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {

@@ -23,9 +23,9 @@ class FirstVaultModelTest {
         phone.run {
             app.open(Screen.CreateVault)
             model<CreateVaultModel>().also {
-                it.passphrase.setTextAndPlaceCursorAtEnd(passphrase)
-                it.repetition.setTextAndPlaceCursorAtEnd(repetition)
-                it.confirm(confirmed)
+                it.new.passphrase.setTextAndPlaceCursorAtEnd(passphrase)
+                it.new.repetition.setTextAndPlaceCursorAtEnd(repetition)
+                it.new.confirm(confirmed)
                 it.create()
             }
         }
@@ -47,11 +47,11 @@ class FirstVaultModelTest {
 
     @Test
     fun `creates no vault if the passphrase is not accepted`() {
-        assertEquals(PassphraseProblem.TOO_SHORT, create("elevenchars").passphraseProblem.current)
-        assertEquals(PassphraseProblem.DIFFERENT, create(repetition = "other").passphraseProblem.current)
+        assertEquals(PassphraseProblem.TOO_SHORT, create("elevenchars").new.problem.current)
+        assertEquals(PassphraseProblem.DIFFERENT, create(repetition = "other").new.problem.current)
         val unconfirmed = create(confirmed = false)
-        assertNull(unconfirmed.passphraseProblem.current)
-        assertTrue(unconfirmed.isConfirmationMissing)
+        assertNull(unconfirmed.new.problem.current)
+        assertTrue(unconfirmed.new.isConfirmationMissing)
         assertNull(phone.files.vault)
         assertEquals(Screen.CreateVault, phone.screen)
     }

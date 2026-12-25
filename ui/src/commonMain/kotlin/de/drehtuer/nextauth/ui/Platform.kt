@@ -30,6 +30,12 @@ interface Platform {
     /** Opens the web address [link] in the browser. */
     fun openLink(link: String)
 
+    /** Lets the user choose a place for a copy called [name]. The answer goes to [AppModel.copyTargetChosen]. */
+    fun saveCopy(name: String)
+
+    /** The version of the app. */
+    val version: String
+
     /** Lets the user choose an image. The answer goes to [AppModel.imageChosen]. */
     fun pickImage()
 

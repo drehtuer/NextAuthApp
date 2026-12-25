@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui
 
 import de.drehtuer.nextauth.domain.lock.LockState
+import de.drehtuer.nextauth.domain.lock.QuickUnlockMethod
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
@@ -16,6 +17,9 @@ import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.recyclebin.RecycleBinModel
 import de.drehtuer.nextauth.ui.scan.PickedImage
 import de.drehtuer.nextauth.ui.scan.ScanModel
+import de.drehtuer.nextauth.ui.settings.ChangePassphraseModel
+import de.drehtuer.nextauth.ui.settings.CopyOutcome
+import de.drehtuer.nextauth.ui.settings.SettingsModel
 import de.drehtuer.nextauth.ui.vault.CreateVaultModel
 import de.drehtuer.nextauth.ui.vault.OpenVaultModel
 import java.util.UUID
@@ -36,6 +40,9 @@ internal class ScreenModels(
 
     /** The image that the user has chosen, until it is read. */
     var image: PickedImage? = null
+
+    /** The outcome of an export, until the settings show it. */
+    var copy: CopyOutcome? = null
 
     private var addedEntry: UUID? = null
     private var position = ListPosition()
@@ -62,7 +69,9 @@ internal class ScreenModels(
             ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
         is Screen.EntryDetails ->
             EntryDetailsModel(session, UUID.fromString(screen.entry), services, scope, onDeleted = onFinished)
-        Screen.RecycleBin -> RecycleBinModel(session, services.now, scope)
+        is Screen.RecycleBin -> RecycleBinModel(session, services.now, scope)
+        Screen.Settings -> settings(session)
+        Screen.ChangePassphrase -> ChangePassphraseModel(session, scope)
         else -> null
     }
 
@@ -84,8 +93,12 @@ internal class ScreenModels(
         addedEntry = null
     }
 
-    private fun quickUnlockSetup(isFirst: Boolean): QuickUnlockSetupModel {
-        val active = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method
-        return QuickUnlockSetupModel(services.quickUnlock, active.takeUnless { isFirst }, scope, onFinished)
-    }
+    private fun settings(session: VaultSession) =
+        SettingsModel(services, session.vault, activeMethod ?: QuickUnlockMethod.NONE, copy).also { copy = null }
+
+    private val activeMethod: QuickUnlockMethod?
+        get() = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method
+
+    private fun quickUnlockSetup(isFirst: Boolean) =
+        QuickUnlockSetupModel(services.quickUnlock, activeMethod.takeUnless { isFirst }, scope, onFinished)
 }

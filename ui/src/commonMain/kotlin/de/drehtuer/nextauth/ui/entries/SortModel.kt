@@ -7,29 +7,20 @@ import de.drehtuer.nextauth.domain.settings.AppSettings
 import de.drehtuer.nextauth.domain.vault.EntryOrder
 import de.drehtuer.nextauth.domain.vault.FolderOrder
 import de.drehtuer.nextauth.domain.vault.SortOrder
+import de.drehtuer.nextauth.ui.common.SettingsChange
 
 /** The order of the list. A choice is saved at once. */
-class SortModel(private val settings: AppSettings) {
-    val current: SortOrder get() = settings.current.value.sortOrder
+class SortModel(settings: AppSettings) {
+    val saving = SettingsChange(settings)
 
     /** Whether the user is choosing the order. */
     var isOpen by mutableStateOf(false)
 
-    /** What was chosen but could not be saved. */
-    var unsaved by mutableStateOf<SortOrder?>(null)
-        private set
-
-    fun change(order: SortOrder) {
-        unsaved = order.takeUnless { settings.update { it.copy(sortOrder = order) } }
-    }
-
-    fun tryAgain() {
-        unsaved?.let(::change)
-    }
+    fun change(order: SortOrder) = saving.save { it.copy(sortOrder = order) }
 
     fun close() {
         isOpen = false
-        unsaved = null
+        saving.giveUp()
     }
 }
 
