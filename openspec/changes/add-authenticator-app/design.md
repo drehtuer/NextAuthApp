@@ -191,6 +191,8 @@ CameraX delivers the frames and ZXing decodes them. The app highlights the codes
 
 The design is delivered as a handoff based on [Cloudsync](https://claude.ai/artifact/X3aFsDXLL1qTFopup2nsA4), as for the other Next apps. Until then the screens use the plain Cloudsync theme (Material 3, neutral greys, blue accent, light and dark, no wallpaper colours), so building does not wait for it.
 
+The handoff is in [handoff/](handoff/README.md). It has the decisions, sizes, wording and spoken labels, the icons and the app icon. Task 12.1 applies it to the screens.
+
 ### D11: Screen brief for Claude Design
 
 Only the phone is designed now. A desktop version may follow, so the design should not rule out wide windows.

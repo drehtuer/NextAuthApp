@@ -51,7 +51,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 6. Design brief
 
-- [ ] 6.1 Hand the brief of D11 and the specs to Claude Design; verify that it covers every surface and state of D11
+- [x] 6.1 Hand the brief of D11 and the specs to Claude Design; verify that it covers every surface and state of D11
 - [x] 6.2 Add the Cloudsync theme to `:ui` as the interim look (D10); verify that light and dark theme have the Cloudsync colour values
 
 ## 7. First usable app: setup, unlock, code list
