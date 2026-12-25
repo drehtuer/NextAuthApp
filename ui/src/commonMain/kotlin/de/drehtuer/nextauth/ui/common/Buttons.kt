@@ -1,0 +1,101 @@
+package de.drehtuer.nextauth.ui.common
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+
+private fun Modifier.asHighAsAllButtons() = heightIn(min = 48.dp)
+
+/** What the screen is for. There is one such button on a screen. While [isBusy], it says so and cannot be pressed. */
+@Composable
+internal fun MainButton(
+    text: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    icon: DrawableResource? = null,
+    isEnabled: Boolean = true,
+    isBusy: Boolean = false,
+    onClick: () -> Unit,
+) = Button(
+    onClick,
+    modifier.asHighAsAllButtons(),
+    enabled = isEnabled && !isBusy,
+    colors = MaterialTheme.colorScheme.run {
+        ButtonDefaults.buttonColors(
+            disabledContainerColor = surfaceContainerHigh,
+            disabledContentColor = onSurfaceVariant,
+        )
+    },
+) {
+    if (isBusy) Running() else Content(text, icon)
+}
+
+@Composable
+private fun Running() = CircularProgressIndicator(
+    Modifier.size(24.dp).semantics {
+        contentDescription = "Please wait"
+        liveRegion = LiveRegionMode.Polite
+    },
+    strokeWidth = 3.dp,
+)
+
+/** Another way to do what the main button does. */
+@Composable
+internal fun TonalButton(text: String, icon: DrawableResource? = null, onClick: () -> Unit) = Button(
+    onClick,
+    Modifier.fillMaxWidth().asHighAsAllButtons(),
+    colors = MaterialTheme.colorScheme.run { ButtonDefaults.buttonColors(primaryContainer, onPrimaryContainer) },
+) { Content(text, icon) }
+
+/** Something less important, or something that needs a thought before. */
+@Composable
+internal fun EdgeButton(
+    text: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    icon: DrawableResource? = null,
+    onClick: () -> Unit,
+) = OutlinedButton(onClick, modifier.asHighAsAllButtons()) { Content(text, icon) }
+
+/** Something that is rarely needed. */
+@Composable
+internal fun PlainButton(
+    text: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    icon: DrawableResource? = null,
+    onClick: () -> Unit,
+) = TextButton(onClick, modifier.asHighAsAllButtons()) { Content(text, icon) }
+
+/** Deletes or discards something for good. */
+@Composable
+internal fun DangerButton(text: String, isEnabled: Boolean = true, onClick: () -> Unit) = Button(
+    onClick,
+    Modifier.asHighAsAllButtons(),
+    isEnabled,
+    colors = MaterialTheme.colorScheme.run { ButtonDefaults.buttonColors(error, onError) },
+) { Content(text, icon = null) }
+
+@Composable
+private fun Content(text: String, icon: DrawableResource?) {
+    if (icon != null) {
+        SilentIcon(icon, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+    }
+    Text(text, textAlign = TextAlign.Center)
+}

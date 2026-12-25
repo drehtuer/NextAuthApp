@@ -19,14 +19,16 @@ val LocalSyncColors = staticCompositionLocalOf { LightSyncColors }
 private fun TextStyle.sized(size: Int, lineHeight: Int, weight: FontWeight) =
     copy(fontSize = size.sp, lineHeight = lineHeight.sp, fontWeight = weight)
 
-/** The six text styles of Cloudsync in the system font. The others keep the values of Material 3. */
+/** The text styles of the design in the system font. The others keep the values of Material 3. */
 internal val CloudsyncTypography = Typography().run {
     copy(
-        displaySmall = displaySmall.sized(36, 44, FontWeight.Normal),
-        headlineSmall = headlineSmall.sized(24, 32, FontWeight.Normal),
-        titleLarge = titleLarge.sized(18, 24, FontWeight.Medium),
+        headlineLarge = headlineLarge.sized(32, 40, FontWeight.Normal),
+        headlineMedium = headlineMedium.sized(28, 36, FontWeight.Normal),
+        titleLarge = titleLarge.sized(22, 28, FontWeight.Normal),
+        titleMedium = titleMedium.sized(18, 24, FontWeight.Medium),
         bodyLarge = bodyLarge.sized(16, 24, FontWeight.Normal),
         bodyMedium = bodyMedium.sized(14, 20, FontWeight.Normal),
+        labelLarge = labelLarge.sized(14, 20, FontWeight.Medium),
         labelMedium = labelMedium.sized(12, 16, FontWeight.Medium),
     )
 }
@@ -34,11 +36,11 @@ internal val CloudsyncTypography = Typography().run {
 internal val CloudsyncShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(28.dp),
+    large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** The interim look until the design is there (design.md, D10): plain Cloudsync, light or dark like the system. */
+/** Cloudsync as in the design handoff (design.md, D10), light or dark like the system. */
 @Composable
 fun NextAuthTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalSyncColors provides if (darkTheme) DarkSyncColors else LightSyncColors) {

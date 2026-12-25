@@ -1,0 +1,28 @@
+package de.drehtuer.nextauth.ui.common
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/** An [icon] beside a text that says the same, so a screen reader leaves it out. */
+@Composable
+internal fun SilentIcon(
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) = Icon(painterResource(icon), contentDescription = null, modifier, tint)
+
+/** A button that is only an [icon]. The [label] is what a screen reader says. */
+@Composable
+internal fun IconAction(
+    icon: DrawableResource,
+    label: String,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+    onClick: () -> Unit,
+) = IconButton(onClick, modifier) { Icon(painterResource(icon), label, tint = tint) }

@@ -39,7 +39,7 @@ internal fun ScanScreen(model: ScanModel, platform: Platform, onBack: () -> Unit
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             (model.adding.failure?.failureText ?: model.problem?.text)?.let { ProblemText(it) }
         }
-        if (model.adding.failure != null) MainButton("Save again", model.isBusy, "Saving the entry", model.adding::save)
+        if (model.adding.failure != null) MainButton("Save again", isBusy = model.isBusy, onClick = model.adding::save)
         OutlinedButton(platform::pickImage, Modifier.fillMaxWidth()) { Text("Choose an image with a QR code") }
         OutlinedButton(onType, Modifier.fillMaxWidth()) { Text("Type the key") }
     }

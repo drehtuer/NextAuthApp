@@ -37,7 +37,8 @@ Depends on no other module and on no Android, KeePass or HTTP type.
 parameters, which `:vault` does not offer.
 `:nextcloud`:: Talks to the server. The only module that knows OkHttp and the only one that opens connections.
 `:ui`:: Shows domain state and passes on what the user does. Builds for Android and the JVM, so it contains no Android
-code. What only the platform can do (camera view, pickers, browser, clipboard) it receives from `:app`.
+code. What only the platform can do (camera view, pickers, browser, clipboard) it receives from `:app`. Its icons are
+resources of Compose Multiplatform, in `composeResources`.
 `:app`:: Implements the remaining ports with Android APIs and creates all objects by constructor, without a DI
 framework. The only module that knows Android, CameraX and ZXing.
 

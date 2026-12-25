@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder, a padlock, until the icon of the Claude Design handoff (task 12.1). -->
+<!-- App icon: a shield with a countdown ring and a keyhole. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#1F2328"
-        android:pathData="M38,50h32v24h-32z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M53.34,28.11A2,2 0 0 1 54.66,28.11L74.66,35.11A2,2 0 0 1 76,37V54C76,67 66.8,75.7 54.8,80.83A2,2 0 0 1 53.2,80.83C41.2,75.7 32,67 32,54V37A2,2 0 0 1 33.34,35.11Z" />
     <path
-        android:pathData="M44,50v-6a10,10 0,0 1,20 0v6"
-        android:strokeWidth="4"
-        android:strokeColor="#1F2328" />
+        android:fillColor="#FFB870"
+        android:pathData="M54,39A14.5,14.5 0 1 1 39.5,53.5A2.5,2.5 0 0 1 44.5,53.5A9.5,9.5 0 1 0 54,44A2.5,2.5 0 0 1 54,39Z" />
+    <path
+        android:fillColor="#00639B"
+        android:pathData="M51.9,57.14A4.2,4.2 0 1 1 56.1,57.14V61A2.1,2.1 0 0 1 51.9,61Z" />
 </vector>

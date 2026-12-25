@@ -9,6 +9,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -51,7 +54,7 @@ class FirstVaultScreensTest {
         assertEquals(1, phone.picks)
         click("Create a vault")
         assertEquals(Screen.CreateVault, phone.screen)
-        onNodeWithText("Back").performClick()
+        onNodeWithContentDescription("Back").performClick()
         click("Open a vault from Nextcloud")
         assertEquals(Screen.Connect(hasVault = false), phone.screen)
     }
@@ -79,9 +82,12 @@ class FirstVaultScreensTest {
         onNodeWithText(first).performTextInput(PASSPHRASE)
         mainClock.advanceTimeBy(5_000)
         assertEquals("•".repeat(PASSPHRASE.length), shownIn(first))
-        click("Show the passphrase")
+        onAllNodesWithContentDescription("Show the passphrase").onFirst().performClick()
         waitForIdle()
         assertEquals(PASSPHRASE, shownIn(first))
+        onNodeWithContentDescription("Hide the passphrase").performClick()
+        waitForIdle()
+        assertEquals("•".repeat(PASSPHRASE.length), shownIn(first))
     }
 
     @Test
@@ -132,7 +138,7 @@ class FirstVaultScreensTest {
         phone.app.vaultFileChosen(PickedFile("a.kdbx") { content.await() })
         onPhone {
             click("Open")
-            onNodeWithText("Opening the vault").assertIsDisplayed()
+            onNodeWithContentDescription("Please wait", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithText("Open").assertDoesNotExist()
             onNodeWithText("Choose another file").assertDoesNotExist()
             content.complete(null)

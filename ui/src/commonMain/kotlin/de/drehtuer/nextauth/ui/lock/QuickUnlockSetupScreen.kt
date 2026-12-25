@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.lock.FingerprintSupport
 import de.drehtuer.nextauth.domain.lock.MIN_PIN_LENGTH
@@ -82,14 +81,14 @@ private fun PinStep(model: QuickUnlockSetupModel) = ScreenFrame("Choose a PIN", 
         "PIN, at least $MIN_PIN_LENGTH digits",
         model.pin,
         Modifier.focusRequester(focus),
-        keyboardType = KeyboardType.NumberPassword,
+        isPassphrase = false,
     )
     SecretField(
         "Repeat the PIN",
         model.repetition,
-        keyboardType = KeyboardType.NumberPassword,
+        isPassphrase = false,
         onEnter = model::confirmPin,
     )
     model.problem?.let { ProblemText(it.text) }
-    MainButton("Use this PIN", model.isBusy, "Storing the PIN", model::confirmPin)
+    MainButton("Use this PIN", isBusy = model.isBusy, onClick = model::confirmPin)
 }

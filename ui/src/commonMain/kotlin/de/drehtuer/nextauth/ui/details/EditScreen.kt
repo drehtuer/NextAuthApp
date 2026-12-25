@@ -23,6 +23,6 @@ internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack:
         FolderChoices(editing.folders, editing.folder) { editing.folder = it }
         Text("The key and the settings of the code stay as they are.")
         model.failure?.let { ProblemText(it.failureText) }
-        MainButton("Save", model.isBusy, "Saving the changes", model::save)
+        MainButton("Save", isBusy = model.isBusy, onClick = model::save)
     }
 }

@@ -51,8 +51,10 @@ class ThemeTest {
     private val syncTokens = listOf<Token<SyncColors>>(
         Token("sync-ok", 0x1E6E3C, 0x7FD99A) { it.ok },
         Token("sync-ok-container", 0xC8EFD2, 0x0B3D1E) { it.okContainer },
+        Token("on-sync-ok-container", 0x0B3D1E, 0xC8EFD2) { it.onOkContainer },
         Token("sync-offline", 0x5E5E5E, 0xABABAB) { it.offline },
         Token("sync-offline-container", 0xE4E4E4, 0x303030) { it.offlineContainer },
+        Token("on-sync-offline-container", 0x1B1B1B, 0xE6E6E6) { it.onOfflineContainer },
     )
 
     @Test
@@ -96,6 +98,36 @@ class ThemeTest {
             )
             for ((text, background) in pairs) assertTrue(contrast(text, background) >= 4.5, "$text on $background")
         }
+    }
+
+    @Test
+    fun `text can be read on the colours of the synchronisation`() {
+        for (colors in listOf(LightSyncColors, DarkSyncColors)) {
+            assertTrue(contrast(colors.onOkContainer, colors.okContainer) >= 4.5)
+            assertTrue(contrast(colors.onOfflineContainer, colors.offlineContainer) >= 4.5)
+        }
+    }
+
+    @Test
+    fun `the text styles have the sizes of the design`() {
+        val sizes = CloudsyncTypography.run {
+            listOf(
+                headlineLarge,
+                headlineMedium,
+                titleLarge,
+                titleMedium,
+                bodyLarge,
+                bodyMedium,
+                labelLarge,
+                labelMedium,
+            )
+        }.map { it.fontSize.value to it.lineHeight.value }
+        assertEquals(
+            listOf(32 to 40, 28 to 36, 22 to 28, 18 to 24, 16 to 24, 14 to 20, 14 to 20, 12 to 16),
+            sizes.map {
+                it.first.toInt() to it.second.toInt()
+            },
+        )
     }
 
     private fun assertColors(darkTheme: Boolean) {
