@@ -52,7 +52,8 @@ class ManualEntryScreenTest {
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
         assertTrue(spoken("GitHub").startsWith("GitHub, bob, "))
-        onNodeWithText("Copy").assertIsDisplayed()
+        onNodeWithContentDescription("Copy the code").assertIsDisplayed()
+        onNodeWithText("GitHub added. Enter this code on the website.").assertIsDisplayed()
     }
 
     @Test

@@ -33,6 +33,10 @@ internal val CloudsyncTypography = Typography().run {
     )
 }
 
+/** The digits of a code. They have the same width, so that the code does not move when it changes. */
+internal val CodeStyle =
+    TextStyle(fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+
 internal val CloudsyncShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),

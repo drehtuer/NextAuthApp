@@ -9,6 +9,7 @@ import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.ui.ScreenModel
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
@@ -31,8 +32,12 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
     /** The time that the visible code belongs to. It only goes on with [tick]. */
     private var time by mutableStateOf(now())
 
-    /** The code that was copied last, as long as its entry is revealed. */
+    /** The code that was copied last, as long as its entry is revealed, and when. */
     private var copied by mutableStateOf<String?>(null)
+    private var copiedAt = time
+
+    /** The entry whose adding was not confirmed yet. */
+    private var news = added
 
     /** Shows the code of [entry] and hides the one before, or hides it if it is already visible. */
     fun toggle(entry: VaultEntry) {
@@ -59,8 +64,22 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
         ?.let { CurrentCode(it.codeAt(time), it.validityAt(time)) }
 
     /** Remembers that the code was copied, and returns the digits. */
-    fun copy(code: CurrentCode): String = code.digits.also { copied = it }
+    fun copy(code: CurrentCode): String = code.digits.also {
+        copied = it
+        copiedAt = now()
+    }
 
-    /** Whether exactly this code was copied. The next one was not. */
-    fun isCopied(code: CurrentCode): Boolean = code.digits == copied
+    /** Whether exactly this code was copied a moment ago. */
+    fun isCopied(code: CurrentCode): Boolean = code.digits == copied && time - copiedAt < CONFIRMATION_TIME
+
+    /** The entry that the user has just added, only the first time. */
+    fun takeNews(): VaultEntry? {
+        val id = news
+        news = null
+        return vault.value?.entries?.find { it.id == id }
+    }
+
+    private companion object {
+        val CONFIRMATION_TIME = 2.seconds
+    }
 }

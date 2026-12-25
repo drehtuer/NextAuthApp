@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -155,7 +156,7 @@ class MainActivityTest {
                 .receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(image)))
         }
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
-        compose.onNodeWithText("Copy").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy the code").assertIsDisplayed()
     }
 
     @Test

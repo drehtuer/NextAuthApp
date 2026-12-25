@@ -1,18 +1,19 @@
 package de.drehtuer.nextauth.ui.entries
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,17 +23,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.drehtuer.nextauth.domain.otp.CodeValidity
 import de.drehtuer.nextauth.domain.otp.groupedForReading
 import de.drehtuer.nextauth.domain.vault.EntryContent
+import de.drehtuer.nextauth.ui.common.IconAction
+import de.drehtuer.nextauth.ui.common.LetterCircle
+import de.drehtuer.nextauth.ui.common.OneLine
+import de.drehtuer.nextauth.ui.common.SilentIcon
+import de.drehtuer.nextauth.ui.common.isFontLarge
+import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_check
+import de.drehtuer.nextauth.ui.icons.ic_copy
+import de.drehtuer.nextauth.ui.icons.ic_more
+import de.drehtuer.nextauth.ui.icons.ic_star_filled
+import de.drehtuer.nextauth.ui.theme.CodeStyle
 
-/** High enough for a code with its action, so that the list does not move when one appears. */
-private val ROW_HEIGHT = 96.dp
+/** High enough for a code, so that the list does not move when one appears. */
+private val ROW_HEIGHT = 72.dp
 
-/** An entry of the list, with its [code] if this is revealed. */
+/** An entry of the list, with its [code] if this is revealed. An entry that has none leads to its details. */
 @Composable
 internal fun EntryRow(
     content: EntryContent,
@@ -42,88 +51,109 @@ internal fun EntryRow(
     onCopy: () -> Unit,
     onDetails: () -> Unit,
 ) {
-    val hasCode = content.parameters != null
-    val action = if (code == null) "Show the code" else "Hide the code"
-    Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+    val colors = MaterialTheme.colorScheme
+    val (background, foreground) = when {
+        code == null -> Color.Transparent to colors.onSurface
+        code.validity.expiresSoon -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.primaryContainer to colors.onPrimaryContainer
+    }
+    Row(
+        Modifier.fillMaxWidth().background(background).heightIn(min = ROW_HEIGHT),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
             Modifier
                 .weight(1f)
                 .heightIn(min = ROW_HEIGHT)
-                .clickable(hasCode, onClickLabel = action, onClick = onToggle)
+                .clickable(onClick = if (content.parameters == null) onDetails else onToggle)
                 .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                 // Read as one, and without being announced while the time goes on.
                 .clearAndSetSemantics { contentDescription = spokenText(content, code) },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Arrangement.spacedBy(16.dp),
+            Alignment.CenterVertically,
         ) {
-            Names(content, Modifier.weight(1f))
-            if (code != null) CodeWithCountdown(code)
-            if (!hasCode) Text("No code", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (code != null) {
-            TextButton(onCopy) {
-                Text(
-                    if (isCopied) "Copied" else "Copy",
-                    if (isCopied) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
-                )
+            if (code == null) {
+                LetterCircle(content.name)
+                Names(content)
+            } else {
+                Countdown(code.validity, foreground)
+                Code(content, code, foreground)
             }
         }
-        TextButton(
-            onDetails,
-            Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Details of ${content.name}" },
-        ) { Text("⋮", Modifier.clearAndSetSemantics {}) }
-    }
-}
-
-@Composable
-private fun Names(content: EntryContent, modifier: Modifier) {
-    Column(modifier) {
-        val names = listOf(content.provider, content.account).filter { it.isNotEmpty() }
-        names.forEachIndexed { index, name ->
-            Text(
-                name,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.run { if (index == 0) titleLarge else bodyMedium },
+        if (code == null) {
+            IconAction(
+                Res.drawable.ic_more,
+                "Details of ${content.name}",
+                Modifier.padding(horizontal = 4.dp),
+                colors.onSurfaceVariant,
+                onDetails,
             )
+        } else {
+            CopyButton(isCopied, foreground, background, onCopy)
         }
     }
 }
 
-/** When the code is about to change, the remaining seconds appear, so that this is visible without colours. */
 @Composable
-private fun CodeWithCountdown(code: CurrentCode) {
-    val color = MaterialTheme.colorScheme.run { if (code.validity.expiresSoon) error else primary }
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            groupedForReading(code.digits),
-            maxLines = 1,
-            // Digits of equal width, so that the code does not move when it changes.
-            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+private fun Names(content: EntryContent) = Column {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OneLine(
+            content.provider.ifEmpty { content.account },
+            Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.bodyLarge,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (code.validity.expiresSoon) {
-                Text("${code.validity.seconds} s left", color = color, fontWeight = FontWeight.Bold)
-            }
-            CountdownCircle(code.validity, color)
+        if (content.favourite) {
+            SilentIcon(Res.drawable.ic_star_filled, Modifier.size(16.dp), MaterialTheme.colorScheme.secondary)
         }
     }
+    val second = when {
+        content.parameters == null -> "No code in this entry"
+        content.provider.isEmpty() -> ""
+        else -> content.account
+    }
+    if (second.isNotEmpty()) OneLine(second, color = quiet, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** When the code is about to change, this is said in words, so that it is visible without colours. */
+@Composable
+private fun Code(content: EntryContent, code: CurrentCode, color: Color) = Column {
+    val small = if (code.validity.expiresSoon) {
+        "${content.provider.ifEmpty { content.account }}, new code in ${code.validity.seconds} s"
+    } else {
+        content.name
+    }
+    OneLine(small, color = color, style = MaterialTheme.typography.labelMedium)
+    OneLine(groupedForReading(code.digits), color = color, style = CodeStyle)
 }
 
 @Composable
-private fun CountdownCircle(validity: CodeValidity, color: Color) {
-    val background = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(Modifier.size(20.dp)) {
-        drawCircle(background)
-        drawArc(color, startAngle = -90f, sweepAngle = 360f * validity.fraction, useCenter = true)
+private fun CopyButton(isCopied: Boolean, background: Color, foreground: Color, onCopy: () -> Unit) {
+    val text = if (isCopied) "Copied" else "Copy"
+    Button(
+        onCopy,
+        Modifier.padding(start = 8.dp, end = 12.dp).heightIn(min = 48.dp).semantics {
+            contentDescription = if (isCopied) text else "Copy the code"
+            if (isCopied) liveRegion = LiveRegionMode.Polite
+        },
+        colors = ButtonDefaults.buttonColors(background, foreground),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) {
+        SilentIcon(if (isCopied) Res.drawable.ic_check else Res.drawable.ic_copy, Modifier.size(20.dp))
+        if (!isFontLarge()) Text(text, Modifier.padding(start = 8.dp).clearAndSetSemantics {})
     }
 }
 
-/** What a screen reader says for the entry. It spells the digits of the code. */
-internal fun spokenText(content: EntryContent, code: CurrentCode?): String = listOfNotNull(
-    content.provider.ifEmpty { null },
-    content.account.ifEmpty { null },
-    "no code".takeIf { content.parameters == null },
-    code?.digits?.toList()?.joinToString(" "),
-    code?.validity?.seconds?.let { if (it == 1) "1 second left" else "$it seconds left" },
-).joinToString(", ")
+/** What a screen reader says for the entry, and what a tap on it does. It spells the digits of the code. */
+internal fun spokenText(content: EntryContent, code: CurrentCode?): String {
+    val name = if (content.favourite) "${content.name}, favourite" else content.name
+    return when {
+        content.parameters == null -> "Open the details of $name"
+        code == null -> "Show the code of $name"
+        else -> {
+            val digits = code.digits.toList().joinToString(" ")
+            val seconds = code.validity.seconds.let { if (it == 1) "1 second" else "$it seconds" }
+            "$name, $digits, $seconds left. Hide the code"
+        }
+    }
+}

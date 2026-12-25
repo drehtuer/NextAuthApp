@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.drehtuer.nextauth.domain.otp.OtpAuthProblem
@@ -52,7 +53,8 @@ class ScanScreenTest {
         onNodeWithText("This is not an authenticator code").assertExists()
         see(code)
         assertEquals(Screen.EntryList, phone.screen)
-        onNodeWithText("Copy").assertIsDisplayed()
+        onNodeWithContentDescription("Copy the code").assertIsDisplayed()
+        onNodeWithText("GitHub added. Enter this code on the website.").assertIsDisplayed()
     }
 
     @Test
