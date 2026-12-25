@@ -1,46 +1,61 @@
 package de.drehtuer.nextauth.ui.details
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.domain.vault.isWebAddress
-import de.drehtuer.nextauth.ui.common.ProblemText
+import de.drehtuer.nextauth.ui.common.DetailRow
+import de.drehtuer.nextauth.ui.common.IconAction
+import de.drehtuer.nextauth.ui.common.InfoRow
+import de.drehtuer.nextauth.ui.common.LargeCard
+import de.drehtuer.nextauth.ui.common.MainButton
+import de.drehtuer.nextauth.ui.common.Notice
+import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.Question
+import de.drehtuer.nextauth.ui.common.QuietBanner
+import de.drehtuer.nextauth.ui.common.RowGroup
 import de.drehtuer.nextauth.ui.common.ScreenFrame
-import de.drehtuer.nextauth.ui.entries.failureText
-import de.drehtuer.nextauth.ui.entries.name
+import de.drehtuer.nextauth.ui.common.SilentIcon
+import de.drehtuer.nextauth.ui.common.WarningBanner
+import de.drehtuer.nextauth.ui.common.dateText
+import de.drehtuer.nextauth.ui.entries.failureNotice
+import de.drehtuer.nextauth.ui.entries.title
+import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_chevron_right
+import de.drehtuer.nextauth.ui.icons.ic_delete
+import de.drehtuer.nextauth.ui.icons.ic_edit
+import de.drehtuer.nextauth.ui.icons.ic_info
+import de.drehtuer.nextauth.ui.icons.ic_key
+import de.drehtuer.nextauth.ui.icons.ic_open_link
 import de.drehtuer.nextauth.ui.lock.UnlockAgainDialog
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import kotlin.time.toJavaInstant
 
 @Composable
-internal fun EntryDetailsScreen(model: EntryDetailsModel, onBack: () -> Unit, onOpenLink: (String) -> Unit) {
+internal fun EntryDetailsScreen(
+    model: EntryDetailsModel,
+    onBack: () -> Unit,
+    onOpenLink: (String) -> Unit,
+    onCopy: (String) -> Unit,
+) {
     val vault by model.vault.collectAsState()
     val entry = vault?.entries?.find { it.id == model.id }
     val editing = model.editing
+    val parameters = entry?.content?.parameters
     when {
         // Another device can have deleted it.
-        entry == null -> ScreenFrame("Entry", onBack) { Text("This entry no longer exists.") }
+        entry == null -> Gone(onBack)
         editing != null -> EditScreen(model, editing, onBack)
-        else -> ScreenFrame(entry.content.run { provider.ifEmpty { account } }, onBack) {
+        model.isKeyVisible && parameters != null ->
+            KeyScreen(entry.content, parameters, model.qrCodes, onCopy, onBack)
+        else -> {
             val folder = vault?.folderChoices()?.find { it.id == entry.folder }?.path?.joinToString(" / ")
-            Texts(entry, folder)
-            Actions(model, entry, onOpenLink)
-            entry.content.parameters?.takeIf {
-                model.isKeyVisible
-            }?.let { KeyWithQrCode(entry.content, it, model.qrCodes) }
+            Details(model, entry, folder, onBack, onOpenLink)
         }
     }
     model.asking?.let {
@@ -51,57 +66,87 @@ internal fun EntryDetailsScreen(model: EntryDetailsModel, onBack: () -> Unit, on
             model::cancelAsking,
         )
     }
-    if (model.isDeleting && entry != null) DeleteQuestion(model, entry)
+    if (model.isDeleting && entry != null) DeleteQuestion(model, entry.content.title)
     if (model.isDiscarding) {
-        Question("Discard the changes?", "They are not saved.", "Discard", model::discard, model::keep)
+        Question(
+            "Discard your changes?",
+            "The entry stays as it was.",
+            "Discard",
+            model::discard,
+            model::keep,
+            cancel = "Keep editing",
+        )
     }
 }
 
 @Composable
-private fun Texts(entry: VaultEntry, folder: String?) {
-    val content = entry.content
-    Detail("Provider", content.provider)
-    Detail("Account", content.account)
-    Detail("Link", content.link)
-    Detail("Note", content.note)
-    Detail("Folder", folder.orEmpty())
-    Detail("Added", dateText(entry))
-}
-
-/** Nothing if there is no [text]. */
-@Composable
-private fun Detail(label: String, text: String) {
-    if (text.isEmpty()) return
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Text(text)
+private fun Gone(onBack: () -> Unit) = ScreenFrame("Entry", onBack) {
+    LargeCard(Res.drawable.ic_info, Notice("This entry is gone", "It was deleted in the meantime.")) {
+        MainButton("Back", Modifier, onClick = onBack)
     }
 }
 
 @Composable
-private fun Actions(model: EntryDetailsModel, entry: VaultEntry, onOpenLink: (String) -> Unit) {
-    val link = entry.content.link
-    if (isWebAddress(link)) {
-        OutlinedButton({ onOpenLink(link) }, Modifier.fillMaxWidth()) { Text("Open the link") }
+private fun Details(
+    model: EntryDetailsModel,
+    entry: VaultEntry,
+    folder: String?,
+    onBack: () -> Unit,
+    onOpenLink: (String) -> Unit,
+) = ScreenFrame(
+    entry.content.title,
+    onBack,
+    actions = {
+        IconAction(Res.drawable.ic_edit, "Edit", onClick = model::edit)
+        IconAction(Res.drawable.ic_delete, "Delete") { model.isDeleting = true }
+    },
+) {
+    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::delete) }
+    RowGroup {
+        DetailRow("Account", entry.content.account)
+        Website(entry.content.link, onOpenLink)
+        DetailRow("Note", entry.content.note)
+        DetailRow("Folder", folder.orEmpty())
+        DetailRow("Added", dateText(entry.created))
     }
-    Button(model::edit, Modifier.fillMaxWidth()) { Text("Edit") }
-    if (entry.content.parameters != null && !model.isKeyVisible) {
-        OutlinedButton(model::askForKey, Modifier.fillMaxWidth()) { Text("Show the key") }
+    if (entry.content.parameters == null) {
+        QuietBanner(
+            Notice(
+                "This entry has no code that NextAuth supports",
+                "It comes from another KeePass app and stays unchanged in your vault.",
+            ),
+        )
+    } else {
+        RowGroup {
+            InfoRow(
+                Res.drawable.ic_key,
+                "Show the key and QR code",
+                "To add this entry to another device",
+                Modifier.clickable(role = Role.Button, onClick = model::askForKey),
+            ) { SilentIcon(Res.drawable.ic_chevron_right, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
-    OutlinedButton({ model.isDeleting = true }, Modifier.fillMaxWidth()) { Text("Delete") }
-    model.failure?.let { ProblemText(it.failureText) }
+}
+
+/** Another app can have stored something else as the link, which is only shown. */
+@Composable
+private fun Website(link: String, onOpenLink: (String) -> Unit) = if (isWebAddress(link)) {
+    val color = MaterialTheme.colorScheme.primary
+    DetailRow("Website", link, color = color) {
+        IconAction(Res.drawable.ic_open_link, "Open the website", tint = color) { onOpenLink(link) }
+    }
+} else {
+    DetailRow("Website", link)
 }
 
 @Composable
-private fun DeleteQuestion(model: EntryDetailsModel, entry: VaultEntry) = Question(
-    "Delete ${entry.content.name}?",
-    "The entry goes to the recycle bin. This does not turn off two-factor login at the provider: " +
-        "without the code, you may no longer be able to log in there.",
-    "Delete",
-    model::delete,
-    onCancel = { model.isDeleting = false },
-)
-
-private fun dateText(entry: VaultEntry): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withZone(ZoneId.systemDefault())
-        .format(entry.created.toJavaInstant())
+private fun DeleteQuestion(model: EntryDetailsModel, title: String) =
+    Question("Delete $title?", "Delete", model::delete, { model.isDeleting = false }, cancel = "Keep it") {
+        Text("It goes to the recycle bin, and you can restore it from there.")
+        WarningBanner(
+            Notice(
+                "Two-factor login stays on",
+                "$title will still ask for a code. Turn it off there first, or you may no longer be able to log in.",
+            ),
+        )
+    }

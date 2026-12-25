@@ -51,6 +51,15 @@ internal fun InfoBanner(notice: Notice) = Banner(
     MaterialTheme.colorScheme.onPrimaryContainer,
 )
 
+/** Tells what is different here than usual. */
+@Composable
+internal fun QuietBanner(notice: Notice) = Banner(
+    notice,
+    Res.drawable.ic_info,
+    MaterialTheme.colorScheme.surfaceContainer,
+    MaterialTheme.colorScheme.onSurface,
+)
+
 /** Tells what can be lost. */
 @Composable
 internal fun WarningBanner(notice: Notice, icon: DrawableResource = Res.drawable.ic_warning) = Banner(

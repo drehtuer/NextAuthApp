@@ -100,7 +100,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 12. Apply the design
 
-- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass
+- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (done for the screens of groups 5 to 7 that exist; open: favourites, search, folders and sorting, Google import, connecting, sync status, settings, passphrase, licences)
 - [ ] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size
 
 ## 13. Integration checks

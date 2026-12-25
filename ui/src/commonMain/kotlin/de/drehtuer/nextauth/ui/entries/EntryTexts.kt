@@ -17,13 +17,6 @@ internal val EntryProblem.text: String
             OtpParameters.SUPPORTED_PERIODS.run { "Enter $first to $last seconds" }
     }
 
-/** Why a change of the vault was not saved. */
-internal val ChangeResult.failureText: String
-    get() = when (this) {
-        ChangeResult.STORAGE_FULL -> "Not saved, because the storage is full. Nothing has changed"
-        else -> "Not saved. Nothing has changed"
-    }
-
 /** Tells that a change of the vault was not saved, and why. */
 internal val ChangeResult.failureNotice: Notice
     get() = Notice("Not saved. Nothing has changed.", storageProblemText(this == ChangeResult.STORAGE_FULL))
@@ -38,3 +31,6 @@ internal val OtpAlgorithm.text: String
 /** The provider and the account in one line. */
 internal val EntryContent.name: String
     get() = listOf(provider, account).filter { it.isNotEmpty() }.joinToString(", ")
+
+/** What the entry is called where there is room for only one name. */
+internal val EntryContent.title: String get() = provider.ifEmpty { account }

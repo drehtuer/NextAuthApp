@@ -73,7 +73,7 @@ internal fun EntryRow(
             Alignment.CenterVertically,
         ) {
             if (code == null) {
-                LetterCircle(content.name)
+                LetterCircle(content.title)
                 Names(content)
             } else {
                 Countdown(code.validity, foreground)
@@ -99,7 +99,7 @@ private fun Names(content: EntryContent) = Column {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OneLine(
-            content.provider.ifEmpty { content.account },
+            content.title,
             Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -119,7 +119,7 @@ private fun Names(content: EntryContent) = Column {
 @Composable
 private fun Code(content: EntryContent, code: CurrentCode, color: Color) = Column {
     val small = if (code.validity.expiresSoon) {
-        "${content.provider.ifEmpty { content.account }}, new code in ${code.validity.seconds} s"
+        "${content.title}, new code in ${code.validity.seconds} s"
     } else {
         content.name
     }

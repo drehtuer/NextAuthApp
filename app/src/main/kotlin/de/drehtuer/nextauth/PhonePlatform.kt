@@ -87,5 +87,5 @@ class PhonePlatform(private val activity: ComponentActivity, private val objects
 
     override fun pickImage() = imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 
-    override fun copyCode(code: String) = copySensitive(activity, code)
+    override fun copySecret(text: String) = copySensitive(activity, text)
 }

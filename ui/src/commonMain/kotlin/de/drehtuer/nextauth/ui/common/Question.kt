@@ -47,6 +47,25 @@ internal fun Question(
     textContentColor = MaterialTheme.colorScheme.onSurface,
 )
 
+/** Asks before something is lost. The [action] names what happens. */
+@Composable
+internal fun Question(
+    title: String,
+    action: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    cancel: String = "Cancel",
+    icon: DrawableResource? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) = Question(
+    title,
+    cancel,
+    onCancel,
+    confirm = { DangerButton(action, onClick = onConfirm) },
+    icon = icon,
+    content = content,
+)
+
 /** Asks before something is lost, with one sentence about it. */
 @Composable
 internal fun Question(
@@ -56,4 +75,4 @@ internal fun Question(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     cancel: String = "Cancel",
-) = Question(title, cancel, onCancel, confirm = { DangerButton(action, onClick = onConfirm) }) { Text(text) }
+) = Question(title, action, onConfirm, onCancel, cancel) { Text(text) }

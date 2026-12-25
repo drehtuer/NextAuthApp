@@ -52,7 +52,7 @@ class ShowKeyTest {
 
     @Test
     fun `shows the key only after the passphrase was entered`() = details {
-        click("Show the key")
+        click("Show the key and QR code")
         onNodeWithText("Passphrase").performTextInput("wrong")
         onNodeWithText("Unlock").performClick()
         onNodeWithText("Wrong passphrase", useUnmergedTree = true).assertExists()
@@ -63,6 +63,10 @@ class ShowKeyTest {
         onNodeWithText("MEQG 2YLE", substring = true).assertExists()
         onNodeWithContentDescription("QR code with the key").performScrollTo().assertIsDisplayed()
         assertTrue(phone.qrTexts.single().startsWith("otpauth://totp/Example:alice?secret=MEQG2YLE"))
+
+        onNodeWithText("SHA-1, 6 digits, 30 seconds").assertExists()
+        onNodeWithContentDescription("Copy the key").performScrollTo().performClick()
+        assertTrue(checkNotNull(phone.copied).startsWith("MEQG2YLE"))
 
         // It is hidden again when the user leaves the app.
         phone.app.left()
@@ -75,16 +79,16 @@ class ShowKeyTest {
         phone.lockWith(QuickUnlockInput.Pin("246813"))
         runBlocking { phone.lock.unlock(PASSPHRASE) }
         details {
-            click("Show the key")
+            click("Show the key and QR code")
             enterPin("111111")
             onNodeWithText("Wrong PIN. 4 tries left.").assertExists()
             enterPin("246813")
             waitForIdle()
             onNodeWithText("Key").assertExists()
-            onNodeWithContentDescription("Back").performClick()
+            onNodeWithContentDescription("Close").performClick()
             onNodeWithText("Key").assertDoesNotExist()
 
-            click("Show the key")
+            click("Show the key and QR code")
             repeat(5) {
                 enterPin("111111")
             }
@@ -99,14 +103,14 @@ class ShowKeyTest {
         runBlocking { phone.lock.unlock(PASSPHRASE) }
         details {
             phone.storage.keys.failure = KeyFailure.CANCELLED
-            click("Show the key")
+            click("Show the key and QR code")
             onNodeWithText("Unlock to see the key").assertExists()
             onNodeWithText("Use the passphrase").performClick()
             onNodeWithText("Passphrase").assertExists()
             onNodeWithText("Cancel").performClick()
             onNodeWithText("Unlock to see the key").assertDoesNotExist()
             phone.storage.keys.failure = null
-            click("Show the key")
+            click("Show the key and QR code")
             waitForIdle()
             onNodeWithText("Key").assertExists()
         }
@@ -118,7 +122,7 @@ class ShowKeyTest {
         runBlocking { phone.lock.unlock(PASSPHRASE) }
         details {
             phone.storage.keys.failure = KeyFailure.NOT_AVAILABLE
-            click("Show the key")
+            click("Show the key and QR code")
             onNodeWithText("The fingerprint does not work right now").assertExists()
             onNodeWithText("Passphrase").performTextInput(PASSPHRASE)
             onNodeWithText("Unlock").performClick()
