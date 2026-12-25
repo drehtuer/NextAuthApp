@@ -96,7 +96,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 11.5 Tests, then connecting with the choice of the path, an existing vault (D18) and signing in again; verify a test for every pair of state and event, and that cancelling after access was granted revokes the app password, a vault on the phone is never replaced, and a merged vault has the server's passphrase
 - [x] 11.6 Store the app password encrypted with a Keystore key; verify with an instrumented test that it is not readable in the app's files
 - [x] 11.7 Tests, then the screens for connecting, status, conflicts at first connection, changed passphrase and disconnecting; verify the matching scenarios, and that removing the vault also revokes the access and leaves the file on the server unchanged
-- [ ] 11.8 Synchronise two devices, or a device and an emulator, with the user's Nextcloud, including offline changes on both (device); verify that all changes are on both afterwards
+- [x] 11.8 Synchronise two devices, or a device and an emulator, with the user's Nextcloud, including offline changes on both (device); verify that all changes are on both afterwards
 
 ## 12. Apply the design
 
