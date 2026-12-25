@@ -10,6 +10,6 @@ fun List<PickedImage>.together(): PickedImage = {
 }
 
 /** The model of a screen that reads images. */
-interface ImageReader {
+fun interface ImageReader {
     fun read(image: PickedImage)
 }
