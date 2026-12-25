@@ -3,8 +3,6 @@ package de.drehtuer.nextauth.ui.recyclebin
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,17 +41,16 @@ class RecycleBinScreenTest {
         val entry = phone.storedVault().entries.single { it.content.provider == "Example" }
         phone.app.open(Screen.EntryDetails(entry.id.toString()))
         showApp(phone) {
-            click("Delete")
-            onNodeWithText("does not turn off two-factor login", substring = true).assertIsDisplayed()
-            onNodeWithText("Cancel").performClick()
+            onNodeWithContentDescription("Delete").performClick()
+            onNodeWithText("Two-factor login stays on").assertIsDisplayed()
+            onNodeWithText("Keep it").performClick()
             assertEquals(1, phone.storedVault().listedEntries().count { it.content.provider == "Example" })
-            click("Delete")
+            onNodeWithContentDescription("Delete").performClick()
             phone.files.failure = StoreResult.FAILED
-            onAllNodesWithText("Delete").onLast().performClick()
-            onNodeWithText("Not saved. Nothing has changed").assertExists()
+            onNodeWithText("Delete").performClick()
+            onNodeWithText("Not saved. Nothing has changed.").assertExists()
             phone.files.failure = null
-            click("Delete")
-            onAllNodesWithText("Delete").onLast().performClick()
+            click("Try again")
             waitForIdle()
             assertEquals(Screen.EntryList, phone.screen)
             assertEquals("Example", phone.storedVault().recycledEntries().first().content.provider)
@@ -65,7 +62,7 @@ class RecycleBinScreenTest {
         val before = phone.storedVault().recycledEntries().single()
         onNodeWithContentDescription("Restore Recycled, alice").performScrollTo().performClick()
         waitForIdle()
-        onNodeWithText("There are no deleted entries.").assertIsDisplayed()
+        onNodeWithText("The recycle bin is empty").assertIsDisplayed()
         val restored = phone.storedVault().listedEntries().single { it.id == before.id }
         assertEquals(before.content, restored.content)
     }
@@ -73,8 +70,8 @@ class RecycleBinScreenTest {
     @Test
     fun `deletes one entry permanently after a separate question`() = bin {
         onNodeWithContentDescription("Delete Recycled, alice permanently").performScrollTo().performClick()
-        onNodeWithText("This cannot be undone.", substring = true).assertIsDisplayed()
-        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Delete Recycled permanently?").assertIsDisplayed()
+        onNodeWithText("Keep it").performClick()
         assertEquals(listOf("Recycled"), recycled())
         phone.model<RecycleBinModel>().run {
             ask(PermanentDeletion.One(phone.storedVault().recycledEntries().single()))
@@ -89,12 +86,14 @@ class RecycleBinScreenTest {
 
     @Test
     fun `empties the recycle bin after a question`() = bin {
-        click("Empty the recycle bin")
-        assertEquals(listOf("Recycled"), recycled())
         onNodeWithText("Empty").performClick()
+        onNodeWithText("1 entry is deleted permanently.", substring = true).assertIsDisplayed()
+        assertEquals(listOf("Recycled"), recycled())
+        onNodeWithText("Delete permanently").performClick()
         waitForIdle()
         assertEquals(emptyList(), recycled())
-        onNodeWithText("Empty the recycle bin").assertDoesNotExist()
+        onNodeWithText("Empty").assertDoesNotExist()
+        onNodeWithText("The recycle bin is empty").assertIsDisplayed()
         onNodeWithContentDescription("Back").performClick()
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
@@ -104,8 +103,19 @@ class RecycleBinScreenTest {
     fun `says if a change was not saved`() = bin {
         phone.files.failure = StoreResult.FAILED
         onNodeWithContentDescription("Restore Recycled, alice").performScrollTo().performClick()
-        onNodeWithText("Not saved. Nothing has changed").assertExists()
+        onNodeWithText("Not saved. Nothing has changed.").assertExists()
         assertEquals(listOf("Recycled"), recycled())
+        phone.files.failure = null
+        click("Try again")
+        waitForIdle()
+        assertEquals(emptyList(), recycled())
+    }
+
+    @Test
+    fun `says when an entry was deleted, and how many are deleted with it`() {
+        phone.time = phone.storedVault().recycledEntries().single().moved
+        bin { onNodeWithText("alice, deleted today").assertExists() }
+        assertEquals(listOf("Empty folders are", "1 entry is", "2 entries are"), (0..2).map(::countText))
     }
 
     @Test

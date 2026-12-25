@@ -321,7 +321,7 @@ The names are those of the code.
 | --- | --- | --- |
 | CREATE-3 | `PassphraseProblem.TOO_SHORT` | "Too short: {number} of at least 12 characters" |
 | CREATE-3 | `PassphraseProblem.DIFFERENT` | "The two passphrases are different" |
-| CREATE-3 | `VaultProblem.NotConfirmed` | "Confirm this to go on" |
+| CREATE-3 | The box is not ticked | "Confirm this to go on" |
 | QUICK-5 | `PinProblem.TOO_SHORT` | "Use at least 6 digits" |
 | QUICK-5 | `PinProblem.NOT_ONLY_DIGITS` | "Use only the digits 0 to 9" |
 | QUICK-5 | `PinProblem.DIFFERENT` | "The two PINs are different" |
@@ -342,7 +342,7 @@ The names are those of the code.
 | --- | --- | --- |
 | QUICK-3 | `FingerprintSupport.NOT_ENROLLED` | "Not available: no fingerprint is set up in Android’s settings." |
 | QUICK-3 | `FingerprintSupport.NO_SENSOR` | "Not available: this phone has no suitable fingerprint sensor." |
-| QUICK-6 | `SetupProblem.NotSetUp` | "The fingerprint was not set up" / "It was cancelled or not recognised. You still unlock as before." |
+| QUICK-6 | The phone refused, or the user cancelled | "The fingerprint was not set up" / "It was cancelled or not recognised. You still unlock as before." |
 | UNLOCK-2 | `KeyFailure.CANCELLED`, `KeyFailure.REJECTED` | "No fingerprint recognised. Try again, or use your passphrase." |
 | UNLOCK-4 | `KeyFailure.REJECTED` for a PIN | "Wrong PIN. {number} tries left." and for the last "Wrong PIN. 1 try left, then you need your passphrase." |
 | UNLOCK-7 | Wrong passphrase | "Wrong passphrase. You can try as often as you need." |

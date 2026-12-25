@@ -23,14 +23,13 @@ sealed interface PermanentDeletion {
     data object All : PermanentDeletion
 }
 
-class RecycleBinModel(
-    private val session: VaultSession,
-    private val now: () -> Instant,
-    private val scope: CoroutineScope,
-) : ScreenModel {
+class RecycleBinModel(private val session: VaultSession, val now: () -> Instant, private val scope: CoroutineScope) :
+    ScreenModel {
     val vault: StateFlow<Vault?> get() = session.vault
     var question by mutableStateOf<PermanentDeletion?>(null)
         private set
+
+    private var lastEdit: ((Vault) -> Vault)? = null
 
     /** Why the last change was not saved. */
     var failure by mutableStateOf<ChangeResult?>(null)
@@ -59,8 +58,14 @@ class RecycleBinModel(
         }
     }
 
+    /** Repeats the change that was not saved. */
+    fun tryAgain() {
+        lastEdit?.let(::change)
+    }
+
     private fun change(edit: (Vault) -> Vault) {
         if (isBusy) return
+        lastEdit = edit
         isBusy = true
         failure = null
         scope.launch {

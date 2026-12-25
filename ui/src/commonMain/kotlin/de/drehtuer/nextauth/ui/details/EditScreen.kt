@@ -1,28 +1,37 @@
 package de.drehtuer.nextauth.ui.details
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import de.drehtuer.nextauth.domain.vault.EntryProblem
+import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.ui.common.InputField
 import de.drehtuer.nextauth.ui.common.MainButton
-import de.drehtuer.nextauth.ui.common.ProblemText
+import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.ScreenFrame
 import de.drehtuer.nextauth.ui.entries.FolderField
-import de.drehtuer.nextauth.ui.entries.failureText
+import de.drehtuer.nextauth.ui.entries.failureNotice
 import de.drehtuer.nextauth.ui.entries.text
 
 @Composable
-internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack: () -> Unit) {
-    fun text(problem: EntryProblem) = problem.text.takeIf { problem in editing.problems }
-    ScreenFrame("Edit the entry", onBack) {
-        InputField("Provider", editing.provider, problem = text(EntryProblem.NO_NAME))
-        InputField("Account", editing.account)
-        InputField("Link (optional)", editing.link, KeyboardType.Uri, text(EntryProblem.INVALID_LINK))
-        InputField("Note (optional)", editing.note, isSingleLine = false)
-        FolderField(editing.folders, editing.folder) { editing.folder = it }
-        Text("The key and the settings of the code stay as they are.")
-        model.failure?.let { ProblemText(it.failureText) }
-        MainButton("Save", isBusy = model.isBusy, onClick = model::save)
-    }
+internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack: () -> Unit) = ScreenFrame(
+    "Edit",
+    onBack,
+    isClosed = true,
+    bottom = { MainButton("Save", isBusy = model.isBusy, onClick = model::save) },
+) {
+    model.failure?.let { ProblemBanner(it.failureNotice, "Try again", model::save) }
+    InputField("Provider", editing.provider, problem = editing.nameProblem.current?.text)
+    InputField("Account", editing.account)
+    InputField("Link to the website (optional)", editing.link, KeyboardType.Uri, editing.linkProblem.current?.text)
+    InputField("Note", editing.note, isSingleLine = false)
+    FolderField(editing.folders, editing.folder) { editing.folder = it }
+    Text(
+        "The key cannot be changed. If the website gave you a new one, add it as a new entry.",
+        Modifier.padding(horizontal = 8.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }

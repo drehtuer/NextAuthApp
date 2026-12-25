@@ -79,7 +79,7 @@ internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
     val messages = remember { SnackbarHostState() }
     LaunchedEffect(model) {
         val news = model.takeNews()?.content ?: return@LaunchedEffect
-        messages.showSnackbar("${news.provider.ifEmpty { news.account }} added. Enter this code on the website.")
+        messages.showSnackbar("${news.title} added. Enter this code on the website.")
     }
     Scaffold(
         topBar = {

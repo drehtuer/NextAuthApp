@@ -52,27 +52,29 @@ class EntryDetailsScreenTest {
 
     @Test
     fun `opens the link in the browser`() = details {
-        click("Open the link")
+        onNodeWithContentDescription("Open the website").performScrollTo().performClick()
         assertEquals(listOf("https://example.org/?a=1&b=2"), phone.requests)
     }
 
     @Test
-    fun `without a link or a code, there is no action for them`() = details("Example without a code") {
-        onNodeWithText("Edit").assertIsDisplayed()
-        onNodeWithText("Open the link").assertDoesNotExist()
-        onNodeWithText("Show the key").assertDoesNotExist()
-    }
+    fun `without a link or a code, there is no action for them, and the reason is named`() =
+        details("Example without a code") {
+            onNodeWithContentDescription("Edit").assertIsDisplayed()
+            onNodeWithContentDescription("Open the website").assertDoesNotExist()
+            onNodeWithText("Show the key", substring = true).assertDoesNotExist()
+            onNodeWithText("This entry has no code that NextAuth supports").assertExists()
+        }
 
     @Test
     fun `renaming keeps the code`() = details("Example") {
         val before = stored("Example")
-        click("Edit")
+        onNodeWithContentDescription("Edit").performClick()
         click("Top level")
         onNodeWithText("Work").performClick()
         replace("Provider", "Example Shop")
         click("Save")
         waitForIdle()
-        onNodeWithText("Edit").performScrollTo().assertIsDisplayed()
+        onNodeWithContentDescription("Edit").assertIsDisplayed()
         val after = stored("Example Shop")
         assertEquals(before.content.parameters, after.content.parameters)
         assertEquals("Work", phone.storedVault().folders.single { it.id == after.folder }.name)
@@ -80,25 +82,32 @@ class EntryDetailsScreenTest {
 
     @Test
     fun `rejects a link that is no web address`() = details("Example") {
-        click("Edit")
-        replace("Link (optional)", "javascript:alert(1)")
+        onNodeWithContentDescription("Edit").performClick()
+        replace("Link to the website (optional)", "javascript:alert(1)")
         click("Save")
         onNodeWithText("Begin with https:// or http://", useUnmergedTree = true).assertExists()
         assertEquals("", stored("Example").content.link)
+        replace("Provider", "")
+        replace("Account", "")
+        replace("Link to the website (optional)", "")
+        onNodeWithText("Begin with https:// or http://", useUnmergedTree = true).assertDoesNotExist()
+        click("Save")
+        onNodeWithText("Enter a provider or an account", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `asks before discarding changes, and only then`() = details("Example") {
-        click("Edit")
-        onNodeWithContentDescription("Back").performClick()
-        onNodeWithText("Discard the changes?").assertDoesNotExist()
-        click("Edit")
-        onNodeWithText("Note (optional)").performScrollTo().performTextInput("new")
-        onNodeWithContentDescription("Back").performClick()
-        onNodeWithText("Cancel").performClick()
-        onNodeWithContentDescription("Back").performClick()
+        onNodeWithContentDescription("Edit").performClick()
+        onNodeWithContentDescription("Close").performClick()
+        onNodeWithText("Discard your changes?").assertDoesNotExist()
+        onNodeWithContentDescription("Edit").performClick()
+        onNodeWithText("Note").performScrollTo().performTextInput("new")
+        onNodeWithContentDescription("Close").performClick()
+        onNodeWithText("Discard your changes?").assertIsDisplayed()
+        onNodeWithText("Keep editing").performClick()
+        onNodeWithContentDescription("Close").performClick()
         onNodeWithText("Discard").performClick()
-        onNodeWithText("Edit").performScrollTo().assertIsDisplayed()
+        onNodeWithContentDescription("Edit").assertIsDisplayed()
         assertEquals("", stored("Example").content.note)
         onNodeWithContentDescription("Back").performClick()
         waitForIdle()
@@ -108,11 +117,15 @@ class EntryDetailsScreenTest {
     @Test
     fun `says if a change was not saved, and keeps the input`() = details("Example") {
         phone.files.failure = StoreResult.STORAGE_FULL
-        click("Edit")
+        onNodeWithContentDescription("Edit").performClick()
         replace("Account", "bob")
         click("Save")
-        onNodeWithText("Not saved, because the storage is full", substring = true).assertExists()
+        onNodeWithText("The phone’s storage is full", substring = true).assertExists()
         onNodeWithText("bob").assertExists()
+        phone.files.failure = null
+        click("Try again")
+        waitForIdle()
+        assertEquals("bob", stored("Example").content.account)
     }
 
     @Test
@@ -122,7 +135,10 @@ class EntryDetailsScreenTest {
             phone.lock.session.value?.change { vault -> vault.copy(entries = vault.entries.filter { it.id != id }) }
         }
         waitForIdle()
-        onNodeWithText("This entry no longer exists.").assertIsDisplayed()
+        onNodeWithText("This entry is gone").assertIsDisplayed()
+        click("Back")
+        waitForIdle()
+        assertEquals(Screen.EntryList, phone.screen)
     }
 
     private companion object {

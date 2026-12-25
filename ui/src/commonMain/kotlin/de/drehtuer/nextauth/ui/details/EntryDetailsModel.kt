@@ -17,6 +17,7 @@ import de.drehtuer.nextauth.domain.vault.withEditedEntry
 import de.drehtuer.nextauth.domain.vault.withRecycledEntry
 import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import de.drehtuer.nextauth.ui.lock.UnlockAgainModel
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +34,10 @@ class EntryEditing(entry: VaultEntry, vault: Vault) {
     val note = TextFieldState(before.note)
     val folders: List<FolderChoice> = vault.folderChoices()
     var folder by mutableStateOf(folderBefore)
-    var problems by mutableStateOf<Set<EntryProblem>>(emptySet())
-        private set
+
+    /** What is wrong with each field. */
+    val nameProblem = TypedProblem<EntryProblem>(provider, account)
+    val linkProblem = TypedProblem<EntryProblem>(link)
 
     val texts
         get() = EntryTexts(
@@ -45,9 +48,11 @@ class EntryEditing(entry: VaultEntry, vault: Vault) {
         )
     val hasChanges: Boolean get() = texts != before || folder != folderBefore
 
-    /** Whether the input can be saved. Otherwise the [problems] say why not. */
+    /** Whether the input can be saved. Otherwise the fields say why not. */
     fun check(): Boolean {
-        problems = texts.problems(before)
+        val problems = texts.problems(before)
+        nameProblem.current = EntryProblem.NO_NAME.takeIf { it in problems }
+        linkProblem.current = EntryProblem.INVALID_LINK.takeIf { it in problems }
         return problems.isEmpty()
     }
 }

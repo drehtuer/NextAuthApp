@@ -3,6 +3,7 @@ package de.drehtuer.nextauth.domain.vault
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -27,6 +28,15 @@ class RecycleBinEditTest {
         assertEquals(listOf(expected, inOld, inBin), deleted.recycledEntries())
         assertEquals(emptyList(), deleted.listedEntries())
         assertEquals(vault.folders, deleted.folders)
+    }
+
+    @Test
+    fun `an entry was deleted when it or its folder was moved there, whichever was later`() {
+        assertNull(vault.recycledAt(entry))
+        assertEquals(inBin.moved, vault.recycledAt(inBin))
+        assertEquals(inOld.moved, vault.recycledAt(inOld))
+        val folders = listOf(top, work, bin, old.copy(moved = later))
+        assertEquals(later, vault.copy(folders = folders).recycledAt(inOld))
     }
 
     @Test

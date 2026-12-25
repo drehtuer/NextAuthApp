@@ -54,10 +54,11 @@ fun App(app: AppModel, platform: Platform) {
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
                         onRecycleBin = { app.open(Screen.RecycleBin) },
                         app::lock,
-                        platform::copyCode,
+                        platform::copySecret,
                     ),
                 )
-                is EntryDetailsModel -> EntryDetailsScreen(model, app::back, platform::openLink)
+                is EntryDetailsModel ->
+                    EntryDetailsScreen(model, app::back, platform::openLink, platform::copySecret)
                 is RecycleBinModel -> RecycleBinScreen(model, app::back)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)

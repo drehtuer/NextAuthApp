@@ -119,8 +119,8 @@ class TestPhone(vault: Vault? = null) : Platform {
         requests += "image"
     }
 
-    override fun copyCode(code: String) {
-        copied = code
+    override fun copySecret(text: String) {
+        copied = text
     }
 
     /** Opens the vault, for tests of the screens behind. */

@@ -14,6 +14,10 @@ fun Vault.recycledEntries(): List<VaultEntry> {
         .sortedWith(compareByDescending<VaultEntry> { it.moved }.thenBy { it.id })
 }
 
+/** When [entry] came to the recycle bin, by itself or with a folder around it, or null if it is not there. */
+fun Vault.recycledAt(entry: VaultEntry): Instant? =
+    FolderTree(folders, recycleBin?.folder).recycledSince(entry.folder)?.let { maxOf(it, entry.moved) }
+
 /**
  * Moves the entry [id] to the recycle bin. If there is none yet, it is created with the ID [newBin]. Nothing changes if
  * the entry is gone or already there.

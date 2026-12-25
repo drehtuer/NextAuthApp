@@ -33,6 +33,6 @@ interface Platform {
     /** Lets the user choose an image. The answer goes to [AppModel.imageChosen]. */
     fun pickImage()
 
-    /** Copies a [code] to the clipboard so that the system does not show it. */
-    fun copyCode(code: String)
+    /** Copies a code or key to the clipboard so that the system does not show it. */
+    fun copySecret(text: String)
 }
