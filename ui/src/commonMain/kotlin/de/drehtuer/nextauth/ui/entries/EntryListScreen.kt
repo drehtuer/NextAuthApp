@@ -50,6 +50,7 @@ import de.drehtuer.nextauth.ui.icons.ic_keyboard
 import de.drehtuer.nextauth.ui.icons.ic_lock
 import de.drehtuer.nextauth.ui.icons.ic_more
 import de.drehtuer.nextauth.ui.icons.ic_scan
+import de.drehtuer.nextauth.ui.icons.ic_search
 import de.drehtuer.nextauth.ui.icons.ic_star
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -73,6 +74,12 @@ internal class EntryListActions(
 
 @Composable
 internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
+    val search = model.search
+    if (search == null) FolderScreen(model, actions) else SearchScreen(model, search, actions)
+}
+
+@Composable
+private fun FolderScreen(model: EntryListModel, actions: EntryListActions) {
     val vault by model.vault.collectAsState()
     val items = remember(vault) { vault?.listItems().orEmpty() }
     var isAdding by remember { mutableStateOf(false) }
@@ -84,6 +91,7 @@ internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
     Scaffold(
         topBar = {
             TopBar("NextAuth") {
+                IconAction(Res.drawable.ic_search, "Search", onClick = model::startSearch)
                 IconAction(Res.drawable.ic_lock, "Lock now", onClick = actions.onLock)
                 MoreMenu(actions)
             }
@@ -145,8 +153,9 @@ private fun EmptyVault(actions: EntryListActions, modifier: Modifier) = Column(
     PlainButton(RECYCLE_BIN, onClick = actions.onRecycleBin)
 }
 
+/** The [items], of which one can have its code visible. */
 @Composable
-private fun Entries(model: EntryListModel, items: List<ListItem>, actions: EntryListActions, modifier: Modifier) {
+internal fun Entries(model: EntryListModel, items: List<ListItem>, actions: EntryListActions, modifier: Modifier) {
     LaunchedEffect(model.revealed) {
         while (model.revealed != null) {
             model.tick()
@@ -165,6 +174,7 @@ private fun Entries(model: EntryListModel, items: List<ListItem>, actions: Entry
             when (item) {
                 ListItem.FavouritesTitle -> SectionTitle("Favourites", Res.drawable.ic_star)
                 ListItem.EntriesTitle -> SectionTitle("Entries")
+                is ListItem.Found -> FoundText(item.count)
                 is ListItem.Row -> Entry(model, item, actions)
             }
         }

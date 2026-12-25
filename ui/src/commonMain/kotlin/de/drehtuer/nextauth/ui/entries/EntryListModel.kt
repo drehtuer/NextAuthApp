@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui.entries
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,10 +29,15 @@ data class EntryPlace(val entry: UUID, val isOnTop: Boolean = false)
 /**
  * @param vault the open vault, or null after locking
  * @param now the phone's clock
+ * @param position where the user was in the list before
  * @param added the entry that the user has just added, whose code is visible at once
  */
-class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instant, added: UUID? = null) :
-    ScreenModel {
+class EntryListModel(
+    val vault: StateFlow<Vault?>,
+    private val now: () -> Instant,
+    private val position: ListPosition,
+    added: UUID? = null,
+) : ScreenModel {
     /** The place where a code is visible. There is never more than one. */
     var revealed by mutableStateOf(added?.let { EntryPlace(it) })
         private set
@@ -52,6 +58,21 @@ class EntryListModel(val vault: StateFlow<Vault?>, private val now: () -> Instan
         revealed = place.takeUnless { it == revealed || entry.content.parameters == null }
         copied = null
         tick()
+    }
+
+    /** What the user searches for, or null if nothing is searched. */
+    val search: TextFieldState? get() = position.search
+
+    fun startSearch() {
+        left()
+        position.search = TextFieldState()
+    }
+
+    override val hasStepBack: Boolean get() = search != null
+
+    override fun stepBack() {
+        left()
+        position.search = null
     }
 
     /** To be called again and again while a code is visible. */

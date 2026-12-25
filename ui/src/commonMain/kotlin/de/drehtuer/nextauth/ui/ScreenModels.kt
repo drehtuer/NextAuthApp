@@ -7,6 +7,7 @@ import de.drehtuer.nextauth.ui.common.PickedFile
 import de.drehtuer.nextauth.ui.details.EntryDetailsModel
 import de.drehtuer.nextauth.ui.entries.EntryAdding
 import de.drehtuer.nextauth.ui.entries.EntryListModel
+import de.drehtuer.nextauth.ui.entries.ListPosition
 import de.drehtuer.nextauth.ui.entries.ManualEntryModel
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
 import de.drehtuer.nextauth.ui.lock.UnlockModel
@@ -36,12 +37,16 @@ internal class ScreenModels(
     var image: PickedImage? = null
 
     private var addedEntry: UUID? = null
+    private var position = ListPosition()
 
     fun show(screen: Screen): ShownScreen {
         val model = when (screen) {
             Screen.CreateVault -> CreateVaultModel(services.lock, scope)
             Screen.OpenVault -> vaultFile?.let { OpenVaultModel(it, services.lock, scope) }
-            is Screen.Unlock -> UnlockModel(services.lock, services.serverCopy, scope)
+            is Screen.Unlock -> {
+                position = ListPosition()
+                UnlockModel(services.lock, services.serverCopy, scope)
+            }
             is Screen.QuickUnlockSetup -> quickUnlockSetup(screen.isFirst)
             else -> services.lock.session.value?.let { inVault(screen, it) }
         }
@@ -50,7 +55,7 @@ internal class ScreenModels(
 
     /** The model of a [screen] that works with the open vault. Null if it does not exist yet. */
     private fun inVault(screen: Screen, session: VaultSession): ScreenModel? = when (screen) {
-        Screen.EntryList -> EntryListModel(session.vault, services.now, addedEntry)
+        Screen.EntryList -> EntryListModel(session.vault, services.now, position, addedEntry)
         Screen.Scan -> scan(session)
         Screen.ManualEntry ->
             ManualEntryModel(adding(session), session.vault.value?.folderChoices().orEmpty(), onDiscarded = onFinished)
@@ -71,6 +76,7 @@ internal class ScreenModels(
     /** Back in the list, the code of the new entry is visible, because the website usually asks for it now. */
     private fun finishedWith(entry: UUID) {
         addedEntry = entry
+        position = ListPosition()
         onFinished()
         addedEntry = null
     }
