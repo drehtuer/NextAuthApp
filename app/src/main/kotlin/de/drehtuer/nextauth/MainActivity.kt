@@ -1,14 +1,15 @@
 package de.drehtuer.nextauth
 
 import android.os.Bundle
-import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import de.drehtuer.nextauth.ui.App
+import de.drehtuer.nextauth.ui.common.LocalFieldWindow
 import de.drehtuer.nextauth.ui.resumed
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +20,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideContentFromOthers()
-        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         enableEdgeToEdge()
         val app = objects.app
         savedInstanceState?.getBundle(LOGIN)?.let { saved ->
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
             // Read, so that this is done again for the next screen.
             app.shown.collectAsState().value
             BackHandler(enabled = app.canGoBack, onBack = app::back)
-            App(app, platform)
+            CompositionLocalProvider(LocalFieldWindow provides { KeepFromAutofill() }) { App(app, platform) }
         }
     }
 
