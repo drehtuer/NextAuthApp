@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import de.drehtuer.nextauth.domain.sync.LeftAccess
 import de.drehtuer.nextauth.domain.sync.SyncState
 import de.drehtuer.nextauth.domain.sync.SyncStatus
 import de.drehtuer.nextauth.domain.vault.ChangeResult
@@ -17,6 +18,7 @@ import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.WarningBanner
 import de.drehtuer.nextauth.ui.common.recentTimeText
+import de.drehtuer.nextauth.ui.connect.loginLeftNotice
 import de.drehtuer.nextauth.ui.entries.failureNotice
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_close
@@ -38,10 +40,11 @@ import kotlin.time.Instant
 /** What became of the last attempt to disconnect, if the user has to know it. */
 @Composable
 internal fun DisconnectBanner(model: DisconnectModel) {
-    val isAccessLeft by model.isAccessLeft.collectAsState()
+    val leftAccess by model.leftAccess.collectAsState()
     when {
         model.hasFailed -> ProblemBanner(ChangeResult.FAILED.failureNotice, "Try again", model::disconnect)
-        isAccessLeft -> WarningBanner(
+        leftAccess == LeftAccess.LOGIN -> WarningBanner(loginLeftNotice)
+        leftAccess == LeftAccess.CONNECTION -> WarningBanner(
             Notice(
                 "Disconnected on this phone only",
                 "Your Nextcloud could not be reached. Revoke the access of NextAuth there under Settings, Security, " +

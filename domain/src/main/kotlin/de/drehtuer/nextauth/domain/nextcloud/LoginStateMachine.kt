@@ -33,11 +33,15 @@ sealed interface LoginState {
 
     data class Expired(val serverUrl: String) : LoginState
 
-    /** Access was granted. Nothing is stored before [Done]. */
+    /**
+     * Access was granted. Nothing is stored before [Done]. If the server uses another address than the user has
+     * entered, [enteredServer] is that one.
+     */
     data class ChoosingPath(
         val account: NextcloudAccount,
         val input: String = RemotePath.DEFAULT.toString(),
         val problem: ConnectProblem? = null,
+        val enteredServer: String? = null,
     ) : LoginState
 
     data class CheckingPath(val account: NextcloudAccount, val path: RemotePath) : LoginState
@@ -184,7 +188,8 @@ class LoginStateMachine(private val previous: PreviousConnection? = null, privat
                 if (isSame) {
                     LoginTransition(state.copy(renewed = account), LoginEffect.Renew(account))
                 } else {
-                    LoginTransition(LoginState.ChoosingPath(account))
+                    val entered = state.serverUrl.takeIf { it != account.serverUrl }
+                    LoginTransition(LoginState.ChoosingPath(account, enteredServer = entered))
                 }
             }
             PollResult.NotYet -> waiting.unlessExpired { LoginTransition(waiting.copy(notGranted = true)) }

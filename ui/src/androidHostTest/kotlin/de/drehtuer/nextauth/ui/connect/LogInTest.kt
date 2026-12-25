@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import de.drehtuer.nextauth.domain.nextcloud.LoginProblem
@@ -142,8 +143,34 @@ class LogInTest {
     }
 
     @Test
+    fun `says if the server uses another address than the entered one`() = connect(phone) {
+        enterAddress("other.example.org")
+        phone.logins.focusChanged(false)
+        phone.login.pollResult = PollResult.Granted(TEST_ACCOUNT)
+        phone.logins.focusChanged(true)
+        waitForIdle()
+        onNodeWithText("Your Nextcloud uses another address").assertExists()
+        onNodeWithText("You entered other.example.org. The file goes to cloud.example.org.", substring = true)
+            .assertExists()
+    }
+
+    @Test
+    fun `says if the access of a cancelled login is left`() {
+        for (tested in listOf(phone, TestPhone())) {
+            connect(tested) {
+                tested.login.canRevoke = false
+                logIn(tested)
+                onNodeWithContentDescription("Back").performClick()
+                waitForIdle()
+                onNodeWithText("The login is cancelled").performScrollTo().assertExists()
+            }
+        }
+    }
+
+    @Test
     fun `cancelling after access was granted revokes it`() = connect(phone) {
         logIn(phone)
+        onNodeWithText("Your Nextcloud uses another address").assertDoesNotExist()
         onNodeWithContentDescription("Back").performClick()
         waitForIdle()
         assertEquals("revoke app-password", phone.login.requests.last())

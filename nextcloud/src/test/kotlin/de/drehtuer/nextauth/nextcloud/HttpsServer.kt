@@ -40,6 +40,12 @@ internal class HttpsServer(host: String = "localhost") : AutoCloseable {
         server.enqueue(MockResponse.Builder().headersDelay(2, TimeUnit.SECONDS).build())
     }
 
+    /** One byte every 200 ms, which no time limit for a single read notices. */
+    fun answerInPieces() {
+        val body = "x".repeat(50)
+        server.enqueue(MockResponse.Builder().body(body).throttleBody(1, 200, TimeUnit.MILLISECONDS).build())
+    }
+
     fun request(): RecordedRequest = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "There was no request" }
 
     override fun close() = server.close()

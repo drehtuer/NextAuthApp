@@ -4,6 +4,7 @@ import de.drehtuer.nextauth.domain.nextcloud.AccountName
 import de.drehtuer.nextauth.domain.nextcloud.LoginFlowService
 import de.drehtuer.nextauth.domain.nextcloud.PreviousConnection
 import de.drehtuer.nextauth.domain.nextcloud.RemotePath
+import de.drehtuer.nextauth.domain.nextcloud.revokeInTime
 import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.changesSince
@@ -34,6 +35,15 @@ data class SyncStatus(
     val waitingChanges: Int = 0,
 )
 
+/** What the server may still accept although this phone no longer uses it, because it could not be revoked. */
+enum class LeftAccess {
+    /** The app password of the connection that the user has ended. */
+    CONNECTION,
+
+    /** That of a login that the user has cancelled. */
+    LOGIN,
+}
+
 /** The connection of this phone with the user's Nextcloud, from the login until the user disconnects. */
 class NextcloudConnection(
     private val phone: PhoneStorage,
@@ -43,13 +53,13 @@ class NextcloudConnection(
 ) {
     private val serverCopy = ServerCopyCheck(phone.vault, SyncRecords(phone.sync), dispatcher)
     private val current = MutableStateFlow(SyncStatus(sync.state.value))
-    private val accessLeft = MutableStateFlow(false)
+    private val accessLeft = MutableStateFlow<LeftAccess?>(null)
 
     /** Follows the open vault. While the app is locked, it stays as it was. */
     val status: StateFlow<SyncStatus> = current.asStateFlow()
 
-    /** Whether the user has disconnected, but the server may still accept the app password. */
-    val isAccessLeft: StateFlow<Boolean> = accessLeft.asStateFlow()
+    /** Until the app ends or is connected again. */
+    val leftAccess: StateFlow<LeftAccess?> = accessLeft.asStateFlow()
 
     /** Synchronises each open vault of the [sessions], and keeps the [status] up to date. It never returns. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -80,8 +90,13 @@ class NextcloudConnection(
 
     /** The account was stored, for the first time or after signing in again. */
     internal fun connected() {
-        accessLeft.value = false
+        accessLeft.value = null
         sync.connected()
+    }
+
+    /** The app password of a login that was cancelled could not be revoked. */
+    internal fun loginLeft() {
+        accessLeft.value = LeftAccess.LOGIN
     }
 
     /**
@@ -92,9 +107,9 @@ class NextcloudConnection(
         val isConnected = phone.credentials.name() != null
         sync.disconnect()
         // First, because after an interruption nobody would know about the password any more.
-        val isRevoked = !isConnected || phone.credentials.load()?.let { service.revoke(it) } ?: false
+        val isRevoked = !isConnected || phone.credentials.load()?.let { service.revokeInTime(it) } ?: false
         val isForgotten = phone.credentials.delete()
-        if (isForgotten && !isRevoked) accessLeft.value = true
+        if (isForgotten && !isRevoked) accessLeft.value = LeftAccess.CONNECTION
         if (!isForgotten && isConnected) sync.connected()
         isForgotten && phone.sync.delete()
     }

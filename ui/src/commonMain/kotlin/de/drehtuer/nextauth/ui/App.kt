@@ -92,7 +92,7 @@ private fun ScreenBeforeVault(shown: ShownScreen, app: AppModel, platform: Platf
 @Composable
 private fun ScreenWithoutModel(screen: Screen, app: AppModel, platform: Platform) = when (screen) {
     Screen.FirstStart -> FirstStartScreen(
-        app.isAccessLeft,
+        app.leftAccess.collectAsState().value,
         onCreate = { app.open(Screen.CreateVault) },
         onNextcloud = { app.open(Screen.Connect(hasVault = false)) },
         onFile = platform::pickVaultFile,

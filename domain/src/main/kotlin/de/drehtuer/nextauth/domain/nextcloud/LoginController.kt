@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 /**
  * Runs the [LoginStateMachine] and carries out its effects. It belongs to the process and not to the open vault, so
  * that a login continues after the app was locked.
+ *
+ * @param onAccessLeft called if the user has cancelled, but the server may still accept the app password
  */
 class LoginController(
     private val machine: LoginStateMachine,
@@ -21,6 +23,7 @@ class LoginController(
     private val connector: Connector,
     private val scope: CoroutineScope,
     initial: LoginState = LoginState.EnteringUrl(),
+    private val onAccessLeft: () -> Unit = {},
 ) {
     private val current = MutableStateFlow(initial)
     private val pageRequests = Channel<String>(Channel.CONFLATED)
@@ -70,7 +73,7 @@ class LoginController(
                     // Only when nothing runs any more is it certain what has been stored.
                     running?.cancelAndJoin()
                     connector.forget(effect.account, effect.removesVault)
-                    service.revoke(effect.account)
+                    if (!service.revokeInTime(effect.account)) onAccessLeft()
                 }
             }
         }

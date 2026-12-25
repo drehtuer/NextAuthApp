@@ -201,4 +201,17 @@ class LoginStateMachineTest {
             assertTrue(secret !in shown, secret)
         }
     }
+
+    @Test
+    fun `another address than the entered one is remembered until the path is confirmed`() {
+        val entered = "https://nextcloud.example.org"
+        val machine = LoginStateMachine { now }
+        val granted = LoginEvent.PollFinished(PollResult.Granted(TEST_ACCOUNT))
+        val state = machine.transition(Polling(entered, TEST_LOGIN, now), granted).state
+        assertEquals(ChoosingPath(TEST_ACCOUNT, enteredServer = entered), state)
+        assertEquals(
+            ChoosingPath(TEST_ACCOUNT, "other.kdbx", enteredServer = entered),
+            machine.transition(state, LoginEvent.PathChanged("other.kdbx")).state,
+        )
+    }
 }

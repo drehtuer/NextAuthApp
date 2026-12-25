@@ -41,6 +41,7 @@ import de.drehtuer.nextauth.ui.common.ScreenFrame
 import de.drehtuer.nextauth.ui.common.SecretField
 import de.drehtuer.nextauth.ui.common.SilentIcon
 import de.drehtuer.nextauth.ui.common.Waiting
+import de.drehtuer.nextauth.ui.common.WarningBanner
 import de.drehtuer.nextauth.ui.common.dateTimeText
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_check
@@ -61,6 +62,7 @@ internal fun PlaceScreen(model: ConnectModel, state: LoginState.ChoosingPath, on
     },
 ) {
     val server = state.account.serverUrl
+    state.enteredServer?.let { WarningBanner(otherAddressNotice(it, server)) }
     val problem = state.problem.takeIf { model.triedPath.current != null || it == ConnectProblem.AccessRejected }
     problem?.notice(path = null, server, isPhoneEmpty = !model.hasVault)?.let { notice ->
         val action = "Log in with the browser".takeIf { problem == ConnectProblem.AccessRejected }

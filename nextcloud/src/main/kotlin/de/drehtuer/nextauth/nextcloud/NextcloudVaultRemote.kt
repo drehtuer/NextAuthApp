@@ -33,7 +33,7 @@ internal class NextcloudVaultRemote(
 
     override suspend fun download(knownEtag: String?): DownloadResult {
         val known = knownEtag?.takeIf(::isUsableEtag)
-        val answer = sendFor(path.folders + path.file) {
+        val answer = sendFor(path.folders + path.file, Limit.FILE) {
             // Compression by a proxy would change the ETag.
             header("Accept-Encoding", "identity")
             if (known != null) header("If-None-Match", known)
@@ -57,7 +57,7 @@ internal class NextcloudVaultRemote(
     }
 
     override suspend fun upload(file: ByteArray, replaces: String?): UploadResult {
-        val answer = sendFor(path.folders + path.file) {
+        val answer = sendFor(path.folders + path.file, Limit.FILE) {
             put(file.toRequestBody(CONTENT_TYPE))
             if (replaces == null) header("If-None-Match", "*") else header("If-Match", replaces)
         }
@@ -89,13 +89,17 @@ internal class NextcloudVaultRemote(
     }
 
     /** Sends a request about the file or folder with the given [names], one below the other. */
-    private suspend fun sendFor(names: List<String>, configure: Request.Builder.() -> Unit): Reply {
+    private suspend fun sendFor(
+        names: List<String>,
+        limit: Limit = Limit.SHORT,
+        configure: Request.Builder.() -> Unit,
+    ): Reply {
         val home = home ?: when (val found = findHome()) {
             is Home.Problem -> return Reply.Problem(found.problem)
             is Home.Found -> found.url.also { this.home = it }
         }
         val url = home.newBuilder().apply { names.forEach(::addPathSegment) }.build()
-        return send(Request.Builder().url(url).apply(configure))
+        return send(Request.Builder().url(url).apply(configure), limit)
     }
 
     private sealed interface Home {
@@ -127,8 +131,8 @@ internal class NextcloudVaultRemote(
         .addPathSegment(user)
         .build()
 
-    private suspend fun send(request: Request.Builder): Reply =
-        when (val answer = client.send(request.authorize(account).build())) {
+    private suspend fun send(request: Request.Builder, limit: Limit = Limit.SHORT): Reply =
+        when (val answer = client.send(request.authorize(account).build(), limit)) {
             is Answer.Received -> Reply.Usable(answer)
             is Answer.Failed -> Reply.Problem(
                 when (answer.problem) {

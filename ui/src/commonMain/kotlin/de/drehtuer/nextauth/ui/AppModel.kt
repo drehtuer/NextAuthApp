@@ -6,6 +6,7 @@ import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.lock.UnlockAgain
 import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.settings.AppSettings
+import de.drehtuer.nextauth.domain.sync.LeftAccess
 import de.drehtuer.nextauth.domain.sync.Logins
 import de.drehtuer.nextauth.domain.sync.NextcloudConnection
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
@@ -80,8 +81,8 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         if (model?.hasStepBack == true) model.stepBack() else dispatch(NavigationEvent.Back)
     }
 
-    /** Whether the vault was removed while the access to Nextcloud could not be revoked. */
-    val isAccessLeft: Boolean get() = services.connection.isAccessLeft.value
+    /** The access to Nextcloud that could not be revoked, for a phone without a vault. */
+    val leftAccess: StateFlow<LeftAccess?> get() = services.connection.leftAccess
 
     /** Continues the login of [Logins.savedValues], after Android has ended the app. */
     fun restoreLogin(values: Map<String, String>) {
