@@ -1,6 +1,8 @@
 package de.drehtuer.nextauth.domain.settings
 
 import de.drehtuer.nextauth.domain.lock.LockTime
+import de.drehtuer.nextauth.domain.vault.EntryOrder
+import de.drehtuer.nextauth.domain.vault.SortOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -10,7 +12,7 @@ import org.junit.jupiter.api.Test
 
 class AppSettingsTest {
     private val store = FakeSettingsStore()
-    private val changed = Settings(LockTime.FIVE_MINUTES, isQuickUnlockChosen = true)
+    private val changed = Settings(LockTime.FIVE_MINUTES, isQuickUnlockChosen = true, SortOrder(EntryOrder.ADDED))
 
     @Test
     fun `starts with the default values or the stored ones`() {

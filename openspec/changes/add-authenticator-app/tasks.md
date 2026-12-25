@@ -74,7 +74,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 9. Organising entries
 
-- [ ] 9.1 Tests, then sorting of folders and entries, favourites and searching in `:domain`; verify the scenarios for all of them
+- [x] 9.1 Tests, then sorting of folders and entries, favourites and searching in `:domain`; verify the scenarios for all of them
 - [ ] 9.2 Tests, then folders and moving entries, in the vault and the screens; verify the scenarios for folders and moving
 - [x] 9.3 Tests, then the entry details with editing, link, and showing the key after unlocking again; verify the matching scenarios
 - [x] 9.4 Tests, then recycle bin, restoring and permanent deletion; verify the scenarios, and that KeePassXC shows the same recycle bin

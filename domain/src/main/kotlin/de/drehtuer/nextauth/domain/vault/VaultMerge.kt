@@ -40,12 +40,16 @@ internal class FolderTree(folders: List<VaultFolder>, private val bin: UUID?) {
 
     operator fun get(id: UUID): VaultFolder? = byId[id]
 
+    /** The folder [id] and the ones around it, up to the top level. */
+    fun pathFrom(id: UUID): List<VaultFolder> =
+        generateSequence(byId[id]) { folder -> folder.parent?.let(byId::get) }.toList()
+
     /**
      * The time since when folder [id] is in the recycle bin, by itself or with a folder around it, or null if it is
      * not. It is the distant past for the recycle bin itself.
      */
     fun recycledSince(id: UUID): Instant? {
-        val path = generateSequence(byId[id]) { folder -> folder.parent?.let(byId::get) }.toList()
+        val path = pathFrom(id)
         val depth = path.indexOfFirst { it.id == bin }
         return if (depth < 0) null else path.take(depth).maxOfOrNull { it.moved } ?: Instant.DISTANT_PAST
     }

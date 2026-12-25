@@ -3,6 +3,9 @@ package de.drehtuer.nextauth.storage
 import de.drehtuer.nextauth.domain.lock.LockTime
 import de.drehtuer.nextauth.domain.settings.Settings
 import de.drehtuer.nextauth.domain.settings.SettingsStore
+import de.drehtuer.nextauth.domain.vault.EntryOrder
+import de.drehtuer.nextauth.domain.vault.FolderOrder
+import de.drehtuer.nextauth.domain.vault.SortOrder
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -22,9 +25,26 @@ class PrivateSettingsStore(directory: File, operations: FileOperations = Storage
 private fun DataOutputStream.writeSettings(settings: Settings) {
     writeUTF(settings.lockTime.name)
     writeBoolean(settings.isQuickUnlockChosen)
+    settings.sortOrder.run {
+        writeUTF(entries.name)
+        writeBoolean(areEntriesDescending)
+        writeUTF(folders.name)
+        writeBoolean(areFoldersDescending)
+    }
 }
 
 private fun DataInputStream.readSettings(): Settings {
-    val lockTime = readUTF()
-    return Settings(LockTime.entries.find { it.name == lockTime } ?: throw damaged(), readBoolean())
+    val lockTime = readNamed(LockTime.entries)
+    val isQuickUnlockChosen = readBoolean()
+    // The settings of the first versions end here.
+    val sortOrder = if (available() == 0) SortOrder() else readSortOrder()
+    return Settings(lockTime, isQuickUnlockChosen, sortOrder)
+}
+
+private fun DataInputStream.readSortOrder() =
+    SortOrder(readNamed(EntryOrder.entries), readBoolean(), readNamed(FolderOrder.entries), readBoolean())
+
+private fun <T : Enum<T>> DataInputStream.readNamed(values: List<T>): T {
+    val name = readUTF()
+    return values.find { it.name == name } ?: throw damaged()
 }

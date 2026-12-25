@@ -2,6 +2,7 @@ package de.drehtuer.nextauth.domain.settings
 
 import de.drehtuer.nextauth.domain.lock.LockTime
 import de.drehtuer.nextauth.domain.lock.RemovableData
+import de.drehtuer.nextauth.domain.vault.SortOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,7 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * @property isQuickUnlockChosen whether the user has decided about quick unlock, which can also be against it
  */
-data class Settings(val lockTime: LockTime = LockTime.DEFAULT, val isQuickUnlockChosen: Boolean = false)
+data class Settings(
+    val lockTime: LockTime = LockTime.DEFAULT,
+    val isQuickUnlockChosen: Boolean = false,
+    val sortOrder: SortOrder = SortOrder(),
+)
 
 /** Stores the [Settings]. Each save is atomic and on the disk when it returns. */
 interface SettingsStore {
