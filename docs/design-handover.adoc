@@ -1,9 +1,10 @@
 = Design handover
 
 This is the handover to Claude Design for the visual design of NextAuth. It contains everything that is needed; no other
-file of the repository has to be read. The result goes to `openspec/changes/add-authenticator-app/handoff/`, and its
-wording and values are then added to the specs. Once the screens are built, the specs are what counts, and this document
-is not kept up to date.
+file of the repository has to be read. The result is in
+link:../openspec/changes/add-authenticator-app/handoff/README.md[openspec/changes/add-authenticator-app/handoff/]. Its
+wording and values are added to the specs when the screens are built. From then on, the specs are what counts, and this
+document is not kept up to date.
 
 == Where the project stands
 
@@ -11,7 +12,7 @@ is not kept up to date.
 * *Built in a plain look:* FirstStart, CreateVault, OpenVault, QuickUnlockSetup, Unlock, Scan, ManualEntry,
 EntryDetails, RecycleBin, and EntryList without folders, favourites and search. Their layout and wording are
 placeholders and bind the design to nothing.
-* *Waiting for the design:* every screen, the wording and the app icon.
+* *Designed, not built yet:* every screen, the wording and the app icon.
 * *Fixed:* what the app does, which screens there are and what leads from one to the other. If the design needs a change
 there, please propose it as a question instead of drawing it, because it changes the specs.
 * *Open, for the design to decide:* layout, wording, gestures and controls, and everything in
