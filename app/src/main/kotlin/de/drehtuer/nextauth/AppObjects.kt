@@ -71,6 +71,7 @@ class AppObjects(
             ServerCopyCheck(store, syncRecords, Dispatchers.IO),
             UnlockAgain(lock, access),
             qrCodes,
+            settings,
             now = Clock.System::now,
         ),
         scope,

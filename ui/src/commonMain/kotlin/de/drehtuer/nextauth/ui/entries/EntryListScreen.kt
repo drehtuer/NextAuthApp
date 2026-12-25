@@ -87,21 +87,29 @@ internal class EntryListActions(
 internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
     // It is null for a moment after locking.
     val vault = model.vault.collectAsState().value ?: return
+    val order = model.settings.collectAsState().value.sortOrder
     val folder = model.position.folderIn(vault)
     val search = model.position.search
     val selected = model.selection.selected
     when {
-        selected != null -> SelectionScreen(model, vault, folder, selected)
+        selected != null -> SelectionScreen(model, vault, folder, order, selected)
         search != null -> SearchScreen(model, vault, search, actions)
-        else -> FolderScreen(model, vault, folder, actions)
+        else -> FolderScreen(model, vault, folder, order, actions)
     }
     FolderDialogs(model.folders, vault)
+    if (model.sorting.isOpen) SortSheet(model.sorting, order)
 }
 
 @Composable
-private fun FolderScreen(model: EntryListModel, vault: Vault, folder: VaultFolder, actions: EntryListActions) {
+private fun FolderScreen(
+    model: EntryListModel,
+    vault: Vault,
+    folder: VaultFolder,
+    order: SortOrder,
+    actions: EntryListActions,
+) {
     val columns = if (isFontLarge()) 1 else 2
-    val items = remember(vault, folder, columns) { vault.folderItems(folder.id, SortOrder(), columns) }
+    val items = remember(vault, folder, order, columns) { vault.folderItems(folder.id, order, columns) }
     var isAdding by remember { mutableStateOf(false) }
     val messages = remember { SnackbarHostState() }
     LaunchedEffect(model) {

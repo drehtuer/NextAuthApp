@@ -20,6 +20,7 @@ import de.drehtuer.nextauth.ui.icons.ic_edit
 import de.drehtuer.nextauth.ui.icons.ic_folder_new
 import de.drehtuer.nextauth.ui.icons.ic_more
 import de.drehtuer.nextauth.ui.icons.ic_select
+import de.drehtuer.nextauth.ui.icons.ic_sort
 
 /** What is needed less often in [folder]. */
 internal fun menuItems(
@@ -29,6 +30,7 @@ internal fun menuItems(
     hasEntries: Boolean,
     actions: EntryListActions,
 ): List<MenuItem> = buildList {
+    add(MenuItem("Sort", Res.drawable.ic_sort) { model.sorting.isOpen = true })
     if (hasEntries) {
         add(
             MenuItem("Select entries", Res.drawable.ic_select) {

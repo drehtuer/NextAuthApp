@@ -38,9 +38,16 @@ class TestPhone(vault: Vault? = null) : Platform {
     private val running
         get() = current ?: storage.Process().let { process ->
             val services =
-                AppServices(process.lock, process.quickUnlock, process.serverCopy, process.unlockAgain, qrCodes, now = {
+                AppServices(
+                    process.lock,
+                    process.quickUnlock,
+                    process.serverCopy,
+                    process.unlockAgain,
+                    qrCodes,
+                    process.settings,
+                ) {
                     time
-                })
+                }
             process to AppModel(services, CoroutineScope(Dispatchers.Unconfined))
         }.also { current = it }
 

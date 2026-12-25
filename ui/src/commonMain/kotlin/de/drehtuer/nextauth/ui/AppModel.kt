@@ -5,6 +5,7 @@ import de.drehtuer.nextauth.domain.lock.LockState
 import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.lock.UnlockAgain
 import de.drehtuer.nextauth.domain.qr.QrCodes
+import de.drehtuer.nextauth.domain.settings.AppSettings
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
 import de.drehtuer.nextauth.ui.common.PickedFile
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
@@ -23,12 +24,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** What the screens need of the domain. */
+// This only holds the parts, and names them at the only place that creates it.
+@Suppress("LongParameterList")
 class AppServices(
     val lock: LockController,
     val quickUnlock: QuickUnlockSetup,
     val serverCopy: ServerCopyCheck,
     val unlockAgain: UnlockAgain,
     val qrCodes: QrCodes,
+    val settings: AppSettings,
     val now: () -> Instant,
 )
 
