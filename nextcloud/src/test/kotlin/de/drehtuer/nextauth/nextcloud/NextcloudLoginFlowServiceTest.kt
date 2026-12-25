@@ -64,6 +64,29 @@ class NextcloudLoginFlowServiceTest {
     }
 
     @Test
+    fun `addresses that are none are refused`() = runTest {
+        for (address in listOf("https://", "https://cloud.example.org:99999", "nonsense")) {
+            server.answer(body = startAnswer(login = address))
+            server.answer(body = startAnswer(poll = address))
+            repeat(2) { assertEquals(StartResult.Failed(LoginProblem.NOT_NEXTCLOUD), service.start(server.url)) }
+            // The address can come from what Android has kept of a waiting login.
+            assertEquals(
+                PollResult.Failed(LoginProblem.SERVER_ERROR),
+                service.poll(LoginStart(start.loginUrl, address, start.pollToken)),
+            )
+        }
+        val invalid = "https://cloud.example.org:99999"
+        assertEquals(StartResult.Failed(LoginProblem.MALFORMED_ADDRESS), service.start(invalid))
+        assertFalse(service.revoke(NextcloudAccount(invalid, "alice", "app-password")))
+    }
+
+    @Test
+    fun `an app password that is far too long is refused`() = runTest {
+        server.answer(body = """{"server":"${server.url}","loginName":"alice","appPassword":"${"x".repeat(513)}"}""")
+        assertEquals(PollResult.Failed(LoginProblem.SERVER_ERROR), service.poll(start))
+    }
+
+    @Test
     fun `the poll sends the token and returns the account`() = runTest {
         server.answer(body = grantedAnswer(server.url + "/"))
         assertEquals(PollResult.Granted(account), service.poll(start))

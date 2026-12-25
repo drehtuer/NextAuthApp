@@ -88,7 +88,9 @@ kotpass derives the key on the app's heap, which Android limits to 256 MiB on th
 
 This also limits the files the app can open. If a vault that another app saved needs more memory than the app can get, about 200 MiB on this phone, the app says so. The app checks the header against its checksum before it derives the key, because kotpass does so only afterwards: with a damaged number of iterations, opening would never end.
 
-This check is only possible for KDBX 4. A KDBX 3 file has no checksum of its header, so if its number of rounds is damaged, opening can practically never end, and the app cannot tell this from a large but intended number. This is accepted: the app itself writes only KDBX 4.1, so it concerns only a damaged file that another app saved in the old format. A limit for the rounds would also reject intact files. The vault on the phone is not affected, and closing the app ends the attempt.
+This check is only possible for KDBX 4. A KDBX 3 file has no checksum of its header, so its number of rounds can be damaged without notice.
+
+The checksum needs no passphrase. Someone who can write to the server could therefore ask for an endless derivation on purpose, which cannot be stopped and would block saving and unlocking (security review, task 13.3). The app refuses every file that needs more than about half a minute on the phone: more than 4096 MiB times iterations for Argon2 (a new vault has 128), or more than 200 million rounds for AES. This also rejects intact files with such settings, and the app says so. The usual settings of other KeePass apps, about a second on a computer, are far below.
 
 A KDBX file does not say that it needs a key file or hardware key: it looks the same as one with a wrong passphrase. For a file that was not opened on this phone before, the message is therefore "Wrong passphrase, or the file also needs a key file or hardware key". A vault that was already opened here is known to need only the passphrase, so unlocking it says only that the passphrase is wrong.
 
@@ -294,7 +296,7 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 - [Someone with access to the server puts back an old version of the file] → Not detected. Nextcloud's file versions and backups help to recover.
 - [The PIN is guessed] → Five attempts, tied to this phone's hardware (D5).
 - [Secrets stay in memory after locking] → References are dropped and arrays overwritten where the libraries allow it. The JVM gives no guarantee.
-- [Opening a damaged KDBX 3 file never ends] → Accepted (D3). The app writes only KDBX 4.1, and closing it ends the attempt.
+- [A file asks for an endless key derivation] → Refused before it starts (D3). A file just below the limit still blocks the app for about half a minute after each synchronisation.
 - [Google changes its export format] → Unknown data is reported, not guessed.
 
 ## Open Questions

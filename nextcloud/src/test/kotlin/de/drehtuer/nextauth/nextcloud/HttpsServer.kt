@@ -32,7 +32,7 @@ internal class HttpsServer(host: String = "localhost") : AutoCloseable {
 
     fun answer(code: Int, body: ByteArray, vararg headers: Pair<String, String>) {
         val response = MockResponse.Builder().code(code).body(Buffer().write(body))
-        for ((name, value) in headers) response.addHeader(name, value)
+        for ((name, value) in headers) response.addHeaderLenient(name, value)
         server.enqueue(response.build())
     }
 

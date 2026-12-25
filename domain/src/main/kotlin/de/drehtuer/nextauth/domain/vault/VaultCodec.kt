@@ -28,4 +28,7 @@ enum class DecodeProblem {
 
     /** Its key derivation needs more memory than the app can get. */
     TOO_MUCH_MEMORY,
+
+    /** Its key derivation would take so long that it blocks the app. */
+    TOO_SLOW,
 }

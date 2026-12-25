@@ -80,7 +80,7 @@ internal val DecodeProblem.vaultNotice: Notice?
             "It cannot be opened",
             "The file on this phone is broken. Remove it here, then open your copy from Nextcloud or from a file.",
         )
-        DecodeProblem.TOO_MUCH_MEMORY -> notice
+        DecodeProblem.TOO_MUCH_MEMORY, DecodeProblem.TOO_SLOW -> notice
     }
 
 /** What is lost with the vault, or null if everything is on Nextcloud. */

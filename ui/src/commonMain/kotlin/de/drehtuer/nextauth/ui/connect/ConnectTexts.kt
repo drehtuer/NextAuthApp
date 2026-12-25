@@ -46,5 +46,6 @@ private val SyncProblem.ofFile: DecodeProblem?
         SyncProblem.DAMAGED_FILE -> DecodeProblem.DAMAGED
         SyncProblem.NOT_A_VAULT -> DecodeProblem.UNKNOWN_FORMAT
         SyncProblem.TOO_MUCH_MEMORY -> DecodeProblem.TOO_MUCH_MEMORY
+        SyncProblem.TOO_SLOW -> DecodeProblem.TOO_SLOW
         else -> null
     }

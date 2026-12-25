@@ -44,4 +44,9 @@ internal val DecodeProblem.notice: Notice
             "Its settings ask for more than this phone gives an app. Lower them in your KeePass app and save the " +
                 "file again.",
         )
+        DecodeProblem.TOO_SLOW -> Notice(
+            "This file takes too long to open",
+            "Its settings ask for far more work than this phone can do. Lower them in your KeePass app and save the " +
+                "file again.",
+        )
     }
