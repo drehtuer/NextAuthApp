@@ -28,6 +28,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -111,7 +112,9 @@ class VaultConnectorTest {
         val onPhone = files.vault
         assertEquals(ConnectResult.Found(FoundVault(false, false)), connector.check(TEST_ACCOUNT, path))
         remote.put(codec.encode(vault("Server"), hash))
-        assertEquals(ConnectResult.Found(FoundVault(false, true)), connector.check(TEST_ACCOUNT, path))
+        remote.age = 2.hours
+        val found = FoundVault(isPhoneEmpty = false, hasSamePassphrase = true, TEST_TIME - 2.hours)
+        assertEquals(ConnectResult.Found(found), connector.check(TEST_ACCOUNT, path))
         remote.put(file)
         remote.requests.clear()
         connector.check(TEST_ACCOUNT, path)

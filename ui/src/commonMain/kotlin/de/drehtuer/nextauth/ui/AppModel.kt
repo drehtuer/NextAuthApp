@@ -6,7 +6,10 @@ import de.drehtuer.nextauth.domain.lock.QuickUnlockSetup
 import de.drehtuer.nextauth.domain.lock.UnlockAgain
 import de.drehtuer.nextauth.domain.qr.QrCodes
 import de.drehtuer.nextauth.domain.settings.AppSettings
+import de.drehtuer.nextauth.domain.sync.Logins
+import de.drehtuer.nextauth.domain.sync.NextcloudConnection
 import de.drehtuer.nextauth.domain.sync.ServerCopyCheck
+import de.drehtuer.nextauth.domain.sync.SyncController
 import de.drehtuer.nextauth.ui.common.PickedFile
 import de.drehtuer.nextauth.ui.common.PickedTarget
 import de.drehtuer.nextauth.ui.lock.QuickUnlockSetupModel
@@ -36,6 +39,9 @@ class AppServices(
     val unlockAgain: UnlockAgain,
     val qrCodes: QrCodes,
     val settings: AppSettings,
+    val sync: SyncController,
+    val connection: NextcloudConnection,
+    val logins: Logins,
     /** The encrypted vault as it is stored, or null if it cannot be read. */
     val vaultFile: suspend () -> ByteArray?,
     val now: () -> Instant,
@@ -68,11 +74,15 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         if (model?.hasStepBack == true) model.stepBack() else dispatch(NavigationEvent.Back)
     }
 
-    /** The app is in front of the user again. */
-    fun resumed() = when (val model = current.value.model) {
-        is UnlockModel -> model.askForFingerprint()
-        is QuickUnlockSetupModel -> model.checkFingerprint()
-        else -> Unit
+    /** Whether the vault was removed while the access to Nextcloud could not be revoked. */
+    val isAccessLeft: Boolean get() = services.connection.isAccessLeft.value
+
+    /** Continues the login of [Logins.savedValues], after Android has ended the app. */
+    fun restoreLogin(values: Map<String, String>) {
+        val hasVault = services.lock.state.value != LockState.NoVault
+        if (current.value.screen == Screen.start(hasVault) && services.logins.restore(values)) {
+            current.value = models.show(Screen.start(hasVault, loginWaits = true))
+        }
     }
 
     /** The user has chosen the KeePass [file] that becomes the vault of this phone. */
@@ -108,11 +118,6 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
         }
     }
 
-    /** The user has left the app, which may still be unlocked on return. */
-    fun left() {
-        current.value.model?.left()
-    }
-
     fun lock() = services.lock.lock()
 
     private fun follow(state: LockState): Unit = when (state) {
@@ -131,8 +136,24 @@ class AppModel(private val services: AppServices, private val scope: CoroutineSc
     private fun dispatch(event: NavigationEvent) {
         val before = current.value.screen
         val screen = before.after(event)
-        if (screen != before) current.value = models.show(screen)
+        if (screen == before) return
+        // The login only outlives its screen while the app is locked.
+        val keepsLogin = screen is Screen.Connect || screen is Screen.Unlock && screen.loginWaits
+        if (!keepsLogin) services.logins.drop()
+        current.value = models.show(screen)
     }
+}
+
+/** The app is in front of the user again. */
+fun AppModel.resumed() = when (val model = shown.value.model) {
+    is UnlockModel -> model.askForFingerprint()
+    is QuickUnlockSetupModel -> model.checkFingerprint()
+    else -> Unit
+}
+
+/** The user has left the app, which may still be unlocked on return. */
+fun AppModel.left() {
+    shown.value.model?.left()
 }
 
 private fun ShownScreen.unlessBusy(action: () -> Unit) {

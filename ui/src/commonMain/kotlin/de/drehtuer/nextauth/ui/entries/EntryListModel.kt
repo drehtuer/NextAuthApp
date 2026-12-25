@@ -15,6 +15,7 @@ import de.drehtuer.nextauth.domain.vault.usedFolder
 import de.drehtuer.nextauth.ui.AppServices
 import de.drehtuer.nextauth.ui.ScreenModel
 import de.drehtuer.nextauth.ui.common.VaultChange
+import de.drehtuer.nextauth.ui.sync.SyncModel
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ class EntryListModel(
     val vault: StateFlow<Vault?> get() = session.vault
     private val now = services.now
     val settings: StateFlow<Settings> = services.settings.current
+    val sync = SyncModel(services)
     val sorting = SortModel(services.settings)
     val change = VaultChange(session, scope)
     val folders = FoldersModel(change, now, position)

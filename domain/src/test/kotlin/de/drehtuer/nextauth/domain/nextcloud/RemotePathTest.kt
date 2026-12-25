@@ -11,6 +11,7 @@ class RemotePathTest {
             "NextAuth/auth.kdbx" to RemotePath.DEFAULT,
             " /NextAuth/auth.kdbx " to RemotePath.DEFAULT,
             "auth.kdbx" to RemotePath(emptyList(), "auth.kdbx"),
+            "Old.KDBX" to RemotePath(emptyList(), "Old.KDBX"),
             "My files/Schlüssel & Co/a..b.kdbx" to RemotePath(listOf("My files", "Schlüssel & Co"), "a..b.kdbx"),
         )) {
             assertEquals(path, RemotePath.parse(input))
@@ -19,8 +20,10 @@ class RemotePathTest {
     }
 
     @Test
-    fun `what names no file is refused`() {
-        for (input in listOf("", " ", "/", "folder/", "a//b", "../auth.kdbx", "a/./b", "a/..", "a/ /b")) {
+    fun `what names no KeePass file is refused`() {
+        for (input in listOf(
+            "", " ", "/", "folder/", "a//b.kdbx", "../auth.kdbx", "a/./b.kdbx", "a/..", "a/ /b.kdbx", "folder/file.txt",
+        )) {
             assertNull(RemotePath.parse(input), input)
         }
     }

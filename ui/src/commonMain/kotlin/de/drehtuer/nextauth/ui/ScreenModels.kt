@@ -6,6 +6,7 @@ import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultSession
 import de.drehtuer.nextauth.domain.vault.folderChoices
 import de.drehtuer.nextauth.ui.common.PickedFile
+import de.drehtuer.nextauth.ui.connect.ConnectModel
 import de.drehtuer.nextauth.ui.details.EntryDetailsModel
 import de.drehtuer.nextauth.ui.entries.EntryAdding
 import de.drehtuer.nextauth.ui.entries.EntryListModel
@@ -56,6 +57,7 @@ internal class ScreenModels(
                 UnlockModel(services.lock, services.serverCopy, scope)
             }
             is Screen.QuickUnlockSetup -> quickUnlockSetup(screen.isFirst)
+            is Screen.Connect -> ConnectModel(services.logins, services.connection.status, screen.hasVault)
             else -> services.lock.session.value?.let { inVault(screen, it) }
         }
         return ShownScreen(screen, model)
@@ -94,7 +96,7 @@ internal class ScreenModels(
     }
 
     private fun settings(session: VaultSession) =
-        SettingsModel(services, session.vault, activeMethod ?: QuickUnlockMethod.NONE, copy).also { copy = null }
+        SettingsModel(services, session.vault, activeMethod ?: QuickUnlockMethod.NONE, copy, scope).also { copy = null }
 
     private val activeMethod: QuickUnlockMethod?
         get() = (services.lock.state.value as? LockState.Unlocked)?.quickUnlock?.method

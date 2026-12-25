@@ -102,7 +102,7 @@ class NextcloudLoginFlowServiceTest {
     @Test
     fun `nothing is sent to a server whose certificate is not trusted`() = runTest {
         val untrusted = StartResult.Failed(LoginProblem.UNTRUSTED_CERTIFICATE)
-        val appService = NextcloudLoginFlowService()
+        val appService = NextcloudLoginFlowService(nextcloudClient())
         assertEquals(untrusted, appService.start(server.url))
         assertEquals(PollResult.Failed(LoginProblem.UNTRUSTED_CERTIFICATE), appService.poll(start))
         assertFalse(appService.revoke(account))

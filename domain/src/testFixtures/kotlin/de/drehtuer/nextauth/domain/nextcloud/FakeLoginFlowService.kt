@@ -12,6 +12,9 @@ val TEST_ACCOUNT = NextcloudAccount("https://cloud.example.org", "alice", "app-p
 class FakeLoginFlowService : LoginFlowService {
     var startResult: StartResult = StartResult.Started(TEST_LOGIN)
     var pollResult: PollResult = PollResult.NotYet
+
+    /** Whether the server can be reached for revoking an app password. */
+    var canRevoke = true
     val requests = mutableListOf<String>()
 
     /** Runs while a request is on its way. */
@@ -31,6 +34,7 @@ class FakeLoginFlowService : LoginFlowService {
 
     override suspend fun revoke(account: NextcloudAccount): Boolean {
         requests += "revoke ${account.appPassword}"
-        return true
+        duringRequest()
+        return canRevoke
     }
 }

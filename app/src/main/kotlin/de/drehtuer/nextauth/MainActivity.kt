@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import de.drehtuer.nextauth.ui.App
+import de.drehtuer.nextauth.ui.resumed
 
 class MainActivity : ComponentActivity() {
     private val objects get() = (application as NextAuthApplication).objects
@@ -19,6 +20,9 @@ class MainActivity : ComponentActivity() {
         hideContentFromOthers()
         enableEdgeToEdge()
         val app = objects.app
+        savedInstanceState?.getBundle(LOGIN)?.let { saved ->
+            app.restoreLogin(saved.keySet().associateWith { saved.getString(it).orEmpty() })
+        }
         setContent {
             // Read, so that this is done again for the next screen.
             app.shown.collectAsState().value
@@ -38,6 +42,20 @@ class MainActivity : ComponentActivity() {
         objects.app.resumed()
     }
 
+    /** Tells when the user is back from the browser. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        objects.logins.focusChanged(hasFocus)
+    }
+
+    /** Android keeps a waiting login if it ends the app while the browser is open. Nothing else is saved. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val login = Bundle()
+        for ((name, value) in objects.logins.savedValues()) login.putString(name, value)
+        outState.putBundle(LOGIN, login)
+    }
+
     override fun onStop() {
         super.onStop()
         objects.windows.stopped(isRecreated = isChangingConfigurations)
@@ -47,5 +65,9 @@ class MainActivity : ComponentActivity() {
     private fun hideContentFromOthers() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setRecentsScreenshotEnabled(false)
+    }
+
+    private companion object {
+        const val LOGIN = "login"
     }
 }

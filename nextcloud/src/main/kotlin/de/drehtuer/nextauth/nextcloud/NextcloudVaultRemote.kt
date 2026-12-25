@@ -23,13 +23,11 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /** The vault file at [path] in the files of [account], accessed by WebDAV. */
-class NextcloudVaultRemote internal constructor(
+internal class NextcloudVaultRemote(
     private val client: OkHttpClient,
     private val account: NextcloudAccount,
     private val path: RemotePath,
 ) : VaultRemote {
-    constructor(account: NextcloudAccount, path: RemotePath) : this(nextcloudClient(), account, path)
-
     /** The folder of the user, after the server has told the user ID. */
     private var home: HttpUrl? = null
 

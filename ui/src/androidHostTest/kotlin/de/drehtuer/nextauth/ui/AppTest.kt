@@ -18,9 +18,9 @@ class AppTest {
         runComposeUiTest {
             setContent { App(phone.app, phone) }
             onNodeWithText("Create a new vault").assertIsDisplayed()
-            phone.app.open(Screen.Connect(hasVault = false))
+            phone.app.open(Screen.CreateVault)
             waitForIdle()
-            onNodeWithText("NextAuth: Connect").assertIsDisplayed()
+            onNodeWithText("Repeat the passphrase").assertIsDisplayed()
             onNodeWithText("Create a new vault").assertDoesNotExist()
         }
     }

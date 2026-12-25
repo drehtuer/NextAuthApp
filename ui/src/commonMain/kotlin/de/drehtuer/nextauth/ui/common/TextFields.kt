@@ -45,7 +45,10 @@ import de.drehtuer.nextauth.ui.icons.ic_error
 import de.drehtuer.nextauth.ui.icons.ic_hidden
 import de.drehtuer.nextauth.ui.icons.ic_visible
 
-/** A field for text that is no secret. Below it is the [problem] of its content, or else the [hint]. */
+/**
+ * A field for text that is no secret. Below it is the [problem] of its content, or else the [hint]. The Enter
+ * key calls [onEnter] if there is one.
+ */
 @Composable
 internal fun InputField(
     label: String,
@@ -55,6 +58,7 @@ internal fun InputField(
     hint: String? = null,
     isSingleLine: Boolean = true,
     modifier: Modifier = Modifier,
+    onEnter: (() -> Unit)? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val lines = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine()
@@ -65,8 +69,13 @@ internal fun InputField(
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = false,
             keyboardType = keyboardType,
-            imeAction = if (isSingleLine) ImeAction.Next else ImeAction.Default,
+            imeAction = when {
+                onEnter != null -> ImeAction.Go
+                isSingleLine -> ImeAction.Next
+                else -> ImeAction.Default
+            },
         ),
+        onKeyboardAction = onEnter?.let { { _ -> it() } },
         lineLimits = lines,
         interactionSource = interactions,
         cursorBrush = cursor(problem),

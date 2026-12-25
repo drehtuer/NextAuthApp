@@ -60,6 +60,10 @@ import de.drehtuer.nextauth.ui.icons.ic_move
 import de.drehtuer.nextauth.ui.icons.ic_scan
 import de.drehtuer.nextauth.ui.icons.ic_search
 import de.drehtuer.nextauth.ui.icons.ic_star
+import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.settings.copyName
+import de.drehtuer.nextauth.ui.sync.SyncIcon
+import de.drehtuer.nextauth.ui.sync.SyncSheet
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -74,12 +78,17 @@ private const val APP_NAME = "NextAuth"
 /** What starts each way to add an entry. */
 internal class AddActions(val onScan: () -> Unit, val onImage: () -> Unit, val onType: () -> Unit)
 
-/** What the user can do in the list apart from its entries. */
+/**
+ * What the user can do in the list apart from its entries.
+ *
+ * @property onOpen leads to another screen
+ * @property onExport lets the user choose the place for a copy with this name
+ */
 internal class EntryListActions(
     val add: AddActions,
     val onDetails: (VaultEntry) -> Unit,
-    val onRecycleBin: () -> Unit,
-    val onSettings: () -> Unit,
+    val onOpen: (Screen) -> Unit,
+    val onExport: (String) -> Unit,
     val onLock: () -> Unit,
     val onCopy: (String) -> Unit,
 )
@@ -99,6 +108,11 @@ internal fun EntryListScreen(model: EntryListModel, actions: EntryListActions) {
     }
     FolderDialogs(model.folders, vault)
     if (model.sorting.isOpen) SortSheet(model.sorting, order)
+    if (model.sync.isOpen) {
+        SyncSheet(model.sync, onConnect = { actions.onOpen(Screen.Connect(hasVault = true)) }) {
+            actions.onExport(copyName(model.sync.now()))
+        }
+    }
 }
 
 @Composable
@@ -127,6 +141,7 @@ private fun FolderScreen(
                 if (isTopLevel) null else model::stepBack,
                 backLabel = "Back to ${above?.name ?: APP_NAME}",
             ) {
+                SyncIcon(model.sync)
                 IconAction(Res.drawable.ic_search, "Search", onClick = model::startSearch)
                 IconAction(Res.drawable.ic_lock, "Lock now", onClick = actions.onLock)
                 MoreMenu(
@@ -192,7 +207,7 @@ private fun EmptyVault(actions: EntryListActions) = Column(
         MainButton("Scan a QR code", icon = Res.drawable.ic_scan, onClick = actions.add.onScan)
         PlainButton("Type the key", icon = Res.drawable.ic_keyboard, onClick = actions.add.onType)
     }
-    PlainButton(RECYCLE_BIN, onClick = actions.onRecycleBin)
+    PlainButton(RECYCLE_BIN) { actions.onOpen(Screen.RecycleBin()) }
 }
 
 /** @param canMove whether there are entries that can be moved here with [onMove] */

@@ -3,6 +3,7 @@ package de.drehtuer.nextauth
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.WindowManager
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
+import de.drehtuer.nextauth.domain.nextcloud.LoginState
+import de.drehtuer.nextauth.domain.nextcloud.toSavedValues
 import de.drehtuer.nextauth.domain.vault.DecodeResult
 import de.drehtuer.nextauth.domain.vault.PassphraseHash
 import de.drehtuer.nextauth.domain.vault.testVault
@@ -157,6 +160,20 @@ class MainActivityTest {
         }
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
         compose.onNodeWithContentDescription("Copy the code").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Android keeps a waiting login while the app is ended`() {
+        val login = LoginState.Expired("https://cloud.example.org")
+        val values = Bundle()
+        for ((name, value) in login.toSavedValues()) values.putString(name, value)
+        val activity = Robolectric.buildActivity(MainActivity::class.java)
+        activity.create(Bundle().apply { putBundle("login", values) })
+        assertEquals(Screen.Connect(hasVault = false), app.shown.value.screen)
+        val saved = Bundle()
+        activity.saveInstanceState(saved)
+        val kept = checkNotNull(saved.getBundle("login"))
+        assertEquals(login.toSavedValues(), kept.keySet().associateWith { kept.getString(it) })
     }
 
     @Test

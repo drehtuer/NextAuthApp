@@ -10,6 +10,7 @@ import de.drehtuer.nextauth.domain.sync.ServerCopy
 import de.drehtuer.nextauth.domain.vault.DecodeProblem
 import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.TestPhone
+import de.drehtuer.nextauth.ui.resumed
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull

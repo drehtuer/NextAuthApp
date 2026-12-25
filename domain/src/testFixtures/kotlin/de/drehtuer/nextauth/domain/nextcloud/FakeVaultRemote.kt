@@ -1,5 +1,7 @@
 package de.drehtuer.nextauth.domain.nextcloud
 
+import kotlin.time.Duration
+
 /** A server in memory. The [newEtag] of each version is by default a number that is never used again. */
 class FakeVaultRemote(private val newEtag: (version: Int) -> String = { "\"$it\"" }) : VaultRemote {
     private var version = 0
@@ -16,6 +18,9 @@ class FakeVaultRemote(private val newEtag: (version: Int) -> String = { "\"$it\"
 
     /** Whether an upload is answered with the new ETag. */
     var tellsEtag = true
+
+    /** What the server says about the age of each version. */
+    var age: Duration? = null
     val requests = mutableListOf<String>()
 
     /** Runs before a request takes effect, with its name. */
@@ -34,7 +39,7 @@ class FakeVaultRemote(private val newEtag: (version: Int) -> String = { "\"$it\"
         when {
             file == null || etag == null -> DownloadResult.Missing
             etag == knownEtag -> DownloadResult.Unchanged
-            else -> DownloadResult.Downloaded(file, etag, age = null)
+            else -> DownloadResult.Downloaded(file, etag, age)
         }
     }
 

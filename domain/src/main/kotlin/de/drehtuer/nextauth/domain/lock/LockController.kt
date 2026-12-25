@@ -42,7 +42,9 @@ class LockController(
 ) {
     private val mutex = Mutex()
     private val current = MutableStateFlow(LockState.start(hasVault, access.quickUnlock()))
-    private val currentSession = MutableStateFlow<VaultSession?>(null)
+
+    /** Only for the functions in this file. */
+    internal val currentSession = MutableStateFlow<VaultSession?>(null)
 
     val state: StateFlow<LockState> = current.asStateFlow()
 
@@ -131,6 +133,13 @@ class LockController(
     }
 
     internal fun dispatch(event: LockEvent) = current.update { it.after(event) }
+}
+
+/** Continues with the [session] of a vault that was stored on this phone elsewhere, while the phone had none. */
+internal fun LockController.takeOver(session: VaultSession) {
+    if (state.value != LockState.NoVault) return
+    currentSession.value = session
+    dispatch(LockEvent.VaultStored)
 }
 
 /** Tells the state machine what an attempt has changed. */

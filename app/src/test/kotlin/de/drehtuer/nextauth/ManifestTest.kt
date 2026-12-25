@@ -32,7 +32,6 @@ class ManifestTest {
     fun `the app has only the permissions it needs`() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val permissions = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
-        // INTERNET is for the user's Nextcloud and comes with OkHttp.
         val needed = setOf(
             "android.permission.CAMERA",
             "android.permission.INTERNET",

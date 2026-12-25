@@ -20,6 +20,7 @@ import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.click
 import de.drehtuer.nextauth.ui.enterPin
 import de.drehtuer.nextauth.ui.navigation.Screen
+import de.drehtuer.nextauth.ui.resumed
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
 import org.junit.Test

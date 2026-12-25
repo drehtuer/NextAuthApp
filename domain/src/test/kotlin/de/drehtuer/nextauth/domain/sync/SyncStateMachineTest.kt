@@ -64,6 +64,7 @@ class SyncStateMachineTest {
         ("syncing" to "wrong passphrase") to SyncTransition(PassphraseNeeded(rejected = true)),
         ("syncing" to "rejected") to SyncTransition(SignedOut),
         ("syncing" to "lock") to SyncTransition(Idle, StopCycle),
+        ("syncing" to "connected") to started,
         ("syncing" to "disconnected") to stopped,
 
         ("syncing again" to "done") to started,
@@ -73,6 +74,7 @@ class SyncStateMachineTest {
         ("syncing again" to "wrong passphrase") to started,
         ("syncing again" to "rejected") to SyncTransition(SignedOut),
         ("syncing again" to "lock") to SyncTransition(Idle, StopCycle),
+        ("syncing again" to "connected") to started,
         ("syncing again" to "disconnected") to stopped,
 
         ("failed" to "trigger") to started,

@@ -84,7 +84,14 @@ fun Screen.after(event: NavigationEvent): Screen = when (event) {
 private fun Screen.targets(): Set<Screen> = when (this) {
     Screen.FirstStart -> setOf(Screen.CreateVault, Screen.OpenVault, Screen.Connect(hasVault = false))
     Screen.EntryList ->
-        setOf(Screen.Scan, Screen.ManualEntry, Screen.GoogleImport, Screen.RecycleBin(), Screen.Settings)
+        setOf(
+            Screen.Scan,
+            Screen.ManualEntry,
+            Screen.GoogleImport,
+            Screen.RecycleBin(),
+            Screen.Settings,
+            Screen.Connect(hasVault = true),
+        )
     Screen.Scan -> setOf(Screen.ManualEntry, Screen.GoogleImport)
     Screen.Settings -> setOf(
         Screen.ChangePassphrase,

@@ -9,6 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import de.drehtuer.nextauth.ui.connect.ConnectModel
+import de.drehtuer.nextauth.ui.connect.ConnectScreen
 import de.drehtuer.nextauth.ui.details.EntryDetailsModel
 import de.drehtuer.nextauth.ui.details.EntryDetailsScreen
 import de.drehtuer.nextauth.ui.entries.AddActions
@@ -46,8 +48,6 @@ fun App(app: AppModel, platform: Platform) {
     NextAuthTheme {
         Surface(Modifier.fillMaxSize()) {
             when (val model = shown.model) {
-                is CreateVaultModel -> CreateVaultScreen(model, app::back)
-                is OpenVaultModel -> OpenVaultScreen(model, app::back, platform::pickVaultFile)
                 is EntryListModel -> EntryListScreen(
                     model,
                     EntryListActions(
@@ -57,8 +57,8 @@ fun App(app: AppModel, platform: Platform) {
                             onType = { app.open(Screen.ManualEntry) },
                         ),
                         onDetails = { app.open(Screen.EntryDetails(it.id.toString())) },
-                        onRecycleBin = { app.open(Screen.RecycleBin()) },
-                        onSettings = { app.open(Screen.Settings) },
+                        app::open,
+                        platform::saveCopy,
                         app::lock,
                         platform::copySecret,
                     ),
@@ -71,18 +71,27 @@ fun App(app: AppModel, platform: Platform) {
                 is RecycleBinModel -> RecycleBinScreen(model, app::back)
                 is ScanModel -> ScanScreen(model, platform, app::back) { app.open(Screen.ManualEntry) }
                 is ManualEntryModel -> ManualEntryScreen(model, app::back)
-                is UnlockModel -> UnlockScreen(model)
-                is QuickUnlockSetupModel ->
-                    QuickUnlockSetupScreen(model, if (shown.screen.canGoBack) app::back else null)
-                else -> ScreenWithoutModel(shown.screen, app, platform)
+                else -> ScreenBeforeVault(shown, app, platform)
             }
         }
     }
 }
 
+/** The screens that lead to an open vault, and those without a model. */
+@Composable
+private fun ScreenBeforeVault(shown: ShownScreen, app: AppModel, platform: Platform) = when (val model = shown.model) {
+    is CreateVaultModel -> CreateVaultScreen(model, app::back)
+    is OpenVaultModel -> OpenVaultScreen(model, app::back, platform::pickVaultFile)
+    is ConnectModel -> ConnectScreen(model, app::back, platform::openLink)
+    is UnlockModel -> UnlockScreen(model)
+    is QuickUnlockSetupModel -> QuickUnlockSetupScreen(model, if (shown.screen.canGoBack) app::back else null)
+    else -> ScreenWithoutModel(shown.screen, app, platform)
+}
+
 @Composable
 private fun ScreenWithoutModel(screen: Screen, app: AppModel, platform: Platform) = when (screen) {
     Screen.FirstStart -> FirstStartScreen(
+        app.isAccessLeft,
         onCreate = { app.open(Screen.CreateVault) },
         onNextcloud = { app.open(Screen.Connect(hasVault = false)) },
         onFile = platform::pickVaultFile,

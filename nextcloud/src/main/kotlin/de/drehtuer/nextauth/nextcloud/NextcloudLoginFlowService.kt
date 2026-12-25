@@ -20,9 +20,7 @@ import okhttp3.RequestBody
  * [Login Flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/) of a Nextcloud
  * server.
  */
-class NextcloudLoginFlowService internal constructor(private val client: OkHttpClient) : LoginFlowService {
-    constructor() : this(nextcloudClient())
-
+internal class NextcloudLoginFlowService(private val client: OkHttpClient) : LoginFlowService {
     override suspend fun start(serverUrl: String): StartResult {
         val request = Request.Builder().url("$serverUrl/index.php/login/v2").post(RequestBody.EMPTY).build()
         return when (val answer = client.send(request)) {

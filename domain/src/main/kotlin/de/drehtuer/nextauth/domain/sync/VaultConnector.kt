@@ -54,17 +54,18 @@ class VaultConnector(
     override suspend fun check(account: NextcloudAccount, path: RemotePath): ConnectResult = withContext(dispatcher) {
         val remote = remotes(account, path)
         when (val result = remote.download()) {
-            is DownloadResult.Downloaded -> found(result.file)
+            is DownloadResult.Downloaded -> found(result)
             is DownloadResult.Failed -> result.problem.toOutcome().toResult()
             DownloadResult.Missing, DownloadResult.Unchanged ->
                 if (phone.files.exists()) uploadFirst(remote, account, path) else failed(ConnectProblem.NoVault)
         }
     }
 
-    private suspend fun found(file: ByteArray): ConnectResult {
+    private suspend fun found(download: DownloadResult.Downloaded): ConnectResult {
         val hash = session()?.currentHash
-        val isSame = hash != null && phone.vault.decode(file, hash) is DecodeResult.Opened
-        return ConnectResult.Found(FoundVault(isPhoneEmpty = !phone.files.exists(), hasSamePassphrase = isSame))
+        val isSame = hash != null && phone.vault.decode(download.file, hash) is DecodeResult.Opened
+        val lastChanged = download.age?.let { now() - it }
+        return ConnectResult.Found(FoundVault(isPhoneEmpty = !phone.files.exists(), isSame, lastChanged))
     }
 
     private suspend fun uploadFirst(remote: VaultRemote, account: NextcloudAccount, path: RemotePath): ConnectResult {
@@ -74,7 +75,7 @@ class VaultConnector(
             is UploadResult.Failed -> result.problem.toOutcome().toResult()
             // Another device has just created the file.
             UploadResult.Changed, UploadResult.FolderMissing -> when (val download = remote.download()) {
-                is DownloadResult.Downloaded -> found(download.file)
+                is DownloadResult.Downloaded -> found(download)
                 else -> failed(ConnectProblem.Other(SyncProblem.BUSY))
             }
         }
