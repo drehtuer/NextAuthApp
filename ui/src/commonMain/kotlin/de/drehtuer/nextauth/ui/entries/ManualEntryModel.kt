@@ -10,6 +10,7 @@ import de.drehtuer.nextauth.domain.vault.EntryInput
 import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.domain.vault.FolderChoice
 import de.drehtuer.nextauth.ui.ScreenModel
+import de.drehtuer.nextauth.ui.common.TypedProblem
 import java.util.UUID
 
 /**
@@ -31,8 +32,14 @@ class ManualEntryModel(val adding: EntryAdding, val folders: List<FolderChoice>,
     /** The chosen folder, or null for the top level. */
     var folder by mutableStateOf<UUID?>(null)
 
-    var problems by mutableStateOf<Set<EntryProblem>>(emptySet())
-        private set
+    /** What is wrong with each field. */
+    val nameProblem = TypedProblem<EntryProblem>(provider, account)
+    val keyProblem = TypedProblem<EntryProblem>(key)
+    val linkProblem = TypedProblem<EntryProblem>(link)
+    val periodProblem = TypedProblem<EntryProblem>(period)
+
+    /** Whether the settings are visible that are rarely needed. */
+    var isAdvanced by mutableStateOf(false)
 
     /** Whether the user is asked before the input is lost. */
     var isDiscarding by mutableStateOf(false)
@@ -65,7 +72,13 @@ class ManualEntryModel(val adding: EntryAdding, val folders: List<FolderChoice>,
 
     fun add() {
         val input = input
-        problems = input.problems
+        val problems = input.problems
+        nameProblem.current = EntryProblem.NO_NAME.takeIf { it in problems }
+        keyProblem.current = EntryProblem.INVALID_KEY.takeIf { it in problems }
+        linkProblem.current = EntryProblem.INVALID_LINK.takeIf { it in problems }
+        periodProblem.current = EntryProblem.INVALID_PERIOD.takeIf { it in problems }
+        // A problem there must not stay hidden.
+        if (periodProblem.current != null) isAdvanced = true
         input.read()?.let { adding.add(it, folder) }
     }
 }

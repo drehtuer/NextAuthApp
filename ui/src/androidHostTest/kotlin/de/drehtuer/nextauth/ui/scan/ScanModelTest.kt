@@ -49,7 +49,7 @@ class ScanModelTest {
     fun `scanning goes on after a code that cannot be used`() {
         val model = scan()
         model.tap("https://example.org")
-        assertEquals(ScanProblem.Unusable(OtpAuthProblem.NOT_OTPAUTH), model.problem)
+        assertEquals(ScanProblem.Unusable(OtpAuthProblem.NOT_OTPAUTH, isWebAddress = true), model.problem)
         model.tap("otpauth-migration://offline?data=abc")
         assertEquals(ScanProblem.GoogleExport, model.problem)
         assertEquals(before, phone.storedVault().entries.size)

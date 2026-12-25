@@ -18,6 +18,7 @@ import de.drehtuer.nextauth.ui.click
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +52,7 @@ class ScanScreenTest {
         assertEquals(listOf("camera"), phone.requests)
         see("https://example.org")
         onNodeWithText("This is not an authenticator code").assertExists()
+        onNodeWithText("It contains a web address.", substring = true).assertExists()
         see(code)
         assertEquals(Screen.EntryList, phone.screen)
         onNodeWithContentDescription("Copy the code").assertIsDisplayed()
@@ -68,9 +70,9 @@ class ScanScreenTest {
     fun `without the camera, explains how to allow it and offers other ways`() {
         phone.cameraAnswer = CameraAccess.DENIED
         onScreen {
-            onNodeWithText("The app may not use the camera", substring = true).assertIsDisplayed()
+            onNodeWithText("NextAuth may not use the camera").assertIsDisplayed()
             click("Open the settings")
-            click("Choose an image with a QR code")
+            click("Choose an image")
             assertEquals(listOf("camera", "settings", "image"), phone.requests)
             phone.cameraAccess.value = CameraAccess.ALLOWED
             waitForIdle()
@@ -83,7 +85,7 @@ class ScanScreenTest {
     @Test
     fun `says if the camera does not work`() {
         phone.cameraAnswer = CameraAccess.BROKEN
-        onScreen { onNodeWithText("The camera cannot be used", substring = true).assertIsDisplayed() }
+        onScreen { onNodeWithText("The camera does not work").assertIsDisplayed() }
     }
 
     @Test
@@ -92,7 +94,7 @@ class ScanScreenTest {
         phone.app.open(Screen.Scan)
         waitForIdle()
         see(code)
-        onNodeWithText("already an entry with this key: GitHub, bob", substring = true).assertIsDisplayed()
+        onNodeWithText("GitHub, bob uses the same key", substring = true).assertIsDisplayed()
         onNodeWithText("Add another one").performClick()
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
@@ -102,18 +104,38 @@ class ScanScreenTest {
     fun `reports that saving failed and tries again`() = onScreen {
         phone.files.failure = StoreResult.STORAGE_FULL
         see(code)
-        onNodeWithText("Not saved, because the storage is full", substring = true).assertExists()
+        onNodeWithText("The phone’s storage is full", substring = true).assertExists()
         phone.files.failure = null
-        click("Save again")
+        click("Try again")
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
+    }
+
+    @Test
+    fun `an image is read without the camera, and another one can be chosen`() {
+        phone.app.imageChosen { emptyList() }
+        assertEquals(Screen.Scan, phone.screen)
+        showApp(phone) {
+            onNodeWithText("There is no QR code in this image").assertIsDisplayed()
+            assertEquals(emptyList(), phone.requests)
+            onNodeWithText("Choose another image").performClick()
+            waitForIdle()
+            assertTrue("image" in phone.requests)
+            runOnIdle { phone.app.imageChosen { null } }
+            onNodeWithText("This image cannot be read").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            onNodeWithText("This image cannot be read").assertDoesNotExist()
+            onNodeWithText("Camera picture").assertIsDisplayed()
+        }
     }
 
     @Test
     fun `every problem has a text`() {
         val problems = OtpAuthProblem.entries.map(ScanProblem::Unusable) +
             listOf(ScanProblem.GoogleExport, ScanProblem.NothingInImage, ScanProblem.UnreadableImage)
-        assertTrue(problems.all { it.text.isNotBlank() })
-        assertEquals("Counter-based codes are not supported", OtpAuthProblem.COUNTER_BASED.text)
+        assertTrue(problems.all { it.notice.title.isNotEmpty() && it.notice.text.isNotEmpty() })
+        val counterBased = ScanProblem.Unusable(OtpAuthProblem.COUNTER_BASED)
+        assertEquals("Counter-based codes are not supported", counterBased.notice.title)
+        assertFalse("web address" in counterBased.notice.text)
     }
 }

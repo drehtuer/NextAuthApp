@@ -57,7 +57,8 @@ class ManualEntryModelTest {
     fun `adds nothing if the input has problems`() {
         val model = typed(key = "1")
         model.add()
-        assertEquals(setOf(EntryProblem.INVALID_KEY), model.problems)
+        assertEquals(EntryProblem.INVALID_KEY, model.keyProblem.current)
+        assertNull(model.nameProblem.current)
         model.adding.save()
         assertEquals(before, phone.storedVault().entries.size)
         assertEquals(Screen.ManualEntry, phone.screen)

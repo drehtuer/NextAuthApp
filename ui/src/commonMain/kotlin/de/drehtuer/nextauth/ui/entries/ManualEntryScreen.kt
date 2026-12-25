@@ -1,70 +1,80 @@
 package de.drehtuer.nextauth.ui.entries
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.otp.OtpAlgorithm
 import de.drehtuer.nextauth.domain.otp.OtpParameters
-import de.drehtuer.nextauth.domain.vault.EntryProblem
 import de.drehtuer.nextauth.domain.vault.FolderChoice
 import de.drehtuer.nextauth.ui.common.Choices
+import de.drehtuer.nextauth.ui.common.DropdownField
+import de.drehtuer.nextauth.ui.common.EdgeButton
 import de.drehtuer.nextauth.ui.common.InputField
 import de.drehtuer.nextauth.ui.common.MainButton
-import de.drehtuer.nextauth.ui.common.ProblemText
+import de.drehtuer.nextauth.ui.common.PlainButton
+import de.drehtuer.nextauth.ui.common.ProblemBanner
 import de.drehtuer.nextauth.ui.common.Question
 import de.drehtuer.nextauth.ui.common.ScreenFrame
+import de.drehtuer.nextauth.ui.common.SectionTitle
+import de.drehtuer.nextauth.ui.icons.Res
+import de.drehtuer.nextauth.ui.icons.ic_expand
 import java.util.UUID
 
 @Composable
 internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
-    var isAdvanced by remember { mutableStateOf(false) }
-    ScreenFrame("Add an entry", onBack) {
-        Text("The provider shows the key next to its QR code, often as a way for those who cannot scan it.")
-        InputField("Provider", model.provider, problem = model.problemText(EntryProblem.NO_NAME))
+    ScreenFrame(
+        "Type the key",
+        onBack,
+        bottom = { MainButton("Add the entry", isBusy = model.isBusy, onClick = model::add) },
+    ) {
+        model.adding.failure?.let { ProblemBanner(it.failureNotice, "Try again", model.adding::save) }
+        InputField("Provider", model.provider, problem = model.nameProblem.current?.text)
         InputField("Account", model.account)
-        // This kind of keyboard does not learn what is typed.
-        InputField("Key", model.key, KeyboardType.Password, model.problemText(EntryProblem.INVALID_KEY))
-        InputField("Link (optional)", model.link, KeyboardType.Uri, model.problemText(EntryProblem.INVALID_LINK))
-        FolderChoices(model.folders, model.folder) { model.folder = it }
-        // A problem there must not stay hidden.
-        if (isAdvanced || EntryProblem.INVALID_PERIOD in model.problems) {
+        InputField(
+            "Key",
+            model.key,
+            // This kind of keyboard does not learn what is typed.
+            KeyboardType.Password,
+            model.keyProblem.current?.let { if (model.key.text.isBlank()) "Enter the key" else it.text },
+            "Spaces and lower case are fine",
+        )
+        InputField("Link to the website (optional)", model.link, KeyboardType.Uri, model.linkProblem.current?.text)
+        FolderField(model.folders, model.folder) { model.folder = it }
+        if (model.isAdvanced) {
             AdvancedSettings(model)
         } else {
-            TextButton({ isAdvanced = true }) { Text("Advanced settings") }
+            PlainButton("Advanced settings", icon = Res.drawable.ic_expand) { model.isAdvanced = true }
         }
-        model.adding.failure?.let { ProblemText(it.failureText) }
-        MainButton("Add", isBusy = model.isBusy, onClick = model::add)
     }
     DuplicateQuestion(model.adding)
     if (model.isDiscarding) {
         Question(
-            "Discard the entry?",
-            "What you have typed is not saved.",
+            "Discard this entry?",
+            "What you typed is lost.",
             "Discard",
             model::discard,
             model::keep,
+            cancel = "Keep editing",
         )
     }
 }
 
-private fun ManualEntryModel.problemText(problem: EntryProblem) = problem.text.takeIf { problem in problems }
-
 @Composable
-private fun AdvancedSettings(model: ManualEntryModel) {
-    Text("Change these only if the provider names other values.")
-    Choices("Algorithm", OtpAlgorithm.entries, model.algorithm, { it.text }) { model.algorithm = it }
-    Choices("Digits", OtpParameters.SUPPORTED_DIGITS.toList(), model.digits, Int::toString) { model.digits = it }
-    InputField(
-        "Seconds until the code changes",
-        model.period,
-        KeyboardType.Number,
-        model.problemText(EntryProblem.INVALID_PERIOD),
+private fun AdvancedSettings(model: ManualEntryModel) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SectionTitle("Advanced settings")
+    Text(
+        "Change these only if the website tells you to.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
     )
+    Choices("Algorithm", OtpAlgorithm.entries, model.algorithm, { it.text }) { model.algorithm = it }
+    Choices("Digits", OtpParameters.SUPPORTED_DIGITS.toList(), model.digits, { "$it digits" }) { model.digits = it }
+    InputField("Seconds per code", model.period, KeyboardType.Number, model.periodProblem.current?.text)
 }
 
 /** Names the entry that has the same key, if there is one. */
@@ -72,18 +82,17 @@ private fun AdvancedSettings(model: ManualEntryModel) {
 internal fun DuplicateQuestion(adding: EntryAdding) {
     val existing = adding.duplicate ?: return
     Question(
-        "Add it again?",
-        "There is already an entry with this key: ${existing.content.name}. It stays as it is.",
-        "Add another one",
-        adding::save,
+        "You already have this one",
+        "Cancel",
         adding::cancel,
-    )
+        confirm = { EdgeButton("Add another one", Modifier, onClick = adding::save) },
+    ) { Text("${existing.content.name} uses the same key. Another entry would show the same codes.") }
 }
 
 /** The top level or one of the [folders]. Nothing if there are none. */
 @Composable
-internal fun FolderChoices(folders: List<FolderChoice>, selected: UUID?, onSelect: (UUID?) -> Unit) {
+internal fun FolderField(folders: List<FolderChoice>, selected: UUID?, onSelect: (UUID?) -> Unit) {
     if (folders.isEmpty()) return
     val names = folders.associate { it.id to it.path.joinToString(" / ") }
-    Choices("Folder", listOf(null) + names.keys, selected, { names[it] ?: "None" }, onSelect)
+    DropdownField("Folder", listOf(null) + names.keys, selected, { names[it] ?: "Top level" }, onSelect)
 }

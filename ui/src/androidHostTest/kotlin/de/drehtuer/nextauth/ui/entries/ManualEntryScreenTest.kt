@@ -48,7 +48,7 @@ class ManualEntryScreenTest {
         type("Provider", "GitHub")
         type("Account", "bob")
         type("Key", "jbsw y3dp ehpk 3pxp")
-        click("Add")
+        click("Add the entry")
         waitForIdle()
         assertEquals(Screen.EntryList, phone.screen)
         assertTrue(spoken("GitHub").startsWith("GitHub, bob, "))
@@ -58,11 +58,19 @@ class ManualEntryScreenTest {
 
     @Test
     fun `names all problems and adds nothing`() = onScreen {
-        type("Link (optional)", "javascript:alert(1)")
-        click("Add")
+        type("Link to the website (optional)", "javascript:alert(1)")
+        click("Add the entry")
         for (problem in EntryProblem.entries - EntryProblem.INVALID_PERIOD) {
-            onNodeWithText(problem.text, useUnmergedTree = true).assertExists()
+            val text = if (problem == EntryProblem.INVALID_KEY) "Enter the key" else problem.text
+            onNodeWithText(text, useUnmergedTree = true).assertExists()
         }
+        type("Key", "jbsw 1")
+        onNodeWithText("Enter the key", useUnmergedTree = true).assertDoesNotExist()
+        click("Add the entry")
+        onNodeWithText(EntryProblem.INVALID_KEY.text, useUnmergedTree = true).assertExists()
+        // Either of them is enough.
+        type("Account", "bob")
+        onNodeWithText(EntryProblem.NO_NAME.text, useUnmergedTree = true).assertDoesNotExist()
         assertEquals(Screen.ManualEntry, phone.screen)
     }
 
@@ -71,16 +79,16 @@ class ManualEntryScreenTest {
         onNodeWithText("SHA-1").assertDoesNotExist()
         click("Advanced settings")
         onNodeWithText("SHA-1").performScrollTo().assertIsSelected()
-        onNodeWithText("6").performScrollTo().assertIsSelected()
+        onNodeWithText("6 digits").performScrollTo().assertIsSelected()
         click("SHA-512")
-        click("8")
-        onNodeWithText("Seconds until the code changes").performScrollTo().performTextReplacement("301")
+        click("8 digits")
+        onNodeWithText("Seconds per code").performScrollTo().performTextReplacement("301")
         type("Provider", "GitHub")
         type("Key", "jbswy3dpehpk3pxp")
-        click("Add")
-        assertShown("from 1 to 300 seconds")
-        onNodeWithText("Seconds until the code changes").performScrollTo().performTextReplacement("60")
-        click("Add")
+        click("Add the entry")
+        assertShown("Enter 1 to 300 seconds")
+        onNodeWithText("Seconds per code").performScrollTo().performTextReplacement("60")
+        click("Add the entry")
         waitForIdle()
         val parameters = checkNotNull(phone.storedVault().entries.last().content.parameters)
         assertEquals(OtpAlgorithm.SHA512, parameters.algorithm)
@@ -89,11 +97,12 @@ class ManualEntryScreenTest {
 
     @Test
     fun `the entry can be put into a folder`() = onScreen {
-        onNodeWithText("None").performScrollTo().assertIsSelected()
-        click("Work / Mail")
+        click("Top level")
+        onNodeWithText("Work / Mail").performClick()
+        onNodeWithText("Top level").assertDoesNotExist()
         type("Provider", "GitHub")
         type("Key", "jbswy3dpehpk3pxp")
-        click("Add")
+        click("Add the entry")
         waitForIdle()
         val vault = phone.storedVault()
         assertEquals("Mail", vault.folders.single { it.id == vault.entries.last().folder }.name)
@@ -105,11 +114,11 @@ class ManualEntryScreenTest {
         onScreen {
             type("Account", "bob")
             type("Key", key)
-            click("Add")
-            onNodeWithText("already an entry with this key: Example, alice", substring = true).assertIsDisplayed()
+            click("Add the entry")
+            onNodeWithText("Example, alice uses the same key", substring = true).assertIsDisplayed()
             onNodeWithText("Cancel").performClick()
             assertEquals(Screen.ManualEntry, phone.screen)
-            click("Add")
+            click("Add the entry")
             onNodeWithText("Add another one").performClick()
             waitForIdle()
             assertEquals(Screen.EntryList, phone.screen)
@@ -121,17 +130,21 @@ class ManualEntryScreenTest {
         phone.files.failure = StoreResult.STORAGE_FULL
         type("Provider", "GitHub")
         type("Key", "jbswy3dpehpk3pxp")
-        click("Add")
-        assertShown("Not saved, because the storage is full")
-        assertEquals("Not saved. Nothing has changed", ChangeResult.FAILED.failureText)
+        click("Add the entry")
+        assertShown("The phone’s storage is full")
+        assertTrue("could not write" in ChangeResult.FAILED.failureNotice.text)
+        phone.files.failure = null
+        click("Try again")
+        waitForIdle()
+        assertEquals(Screen.EntryList, phone.screen)
     }
 
     @Test
     fun `asks before discarding what was typed`() = onScreen {
         type("Provider", "GitHub")
         onNodeWithContentDescription("Back").performClick()
-        onNodeWithText("Discard the entry?").assertIsDisplayed()
-        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Discard this entry?").assertIsDisplayed()
+        onNodeWithText("Keep editing").performClick()
         onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Discard").performClick()
         waitForIdle()
