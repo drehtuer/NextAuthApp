@@ -4,6 +4,7 @@ import de.drehtuer.nextauth.domain.vault.Vault
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.favourites
 import de.drehtuer.nextauth.domain.vault.listedEntries
+import de.drehtuer.nextauth.domain.vault.search
 
 /** What is below each other in the list. */
 internal sealed interface ListItem {
@@ -16,6 +17,11 @@ internal sealed interface ListItem {
 
     data object EntriesTitle : ListItem {
         override val key = "entries"
+    }
+
+    /** How many entries were found. */
+    data class Found(val count: Int) : ListItem {
+        override val key = "found"
     }
 
     /**
@@ -46,6 +52,12 @@ internal fun Vault.listItems(): List<ListItem> = buildList {
         add(ListItem.EntriesTitle)
     }
     addAll(rows(listedEntries(), isOnTop = false) { null })
+}
+
+/** The entries that contain [text], and how many there are. */
+internal fun Vault.foundItems(text: String): List<ListItem> {
+    val entries = search(text)
+    return listOf(ListItem.Found(entries.size)) + rows(entries, isOnTop = false) { folderName(it) }
 }
 
 /** The name of the folder that [entry] is in, or null for the top level. */
