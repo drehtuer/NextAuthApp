@@ -9,7 +9,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -28,6 +30,8 @@ import org.jetbrains.compose.resources.DrawableResource
 @Composable
 internal fun AddSheet(actions: AddActions, onClose: () -> Unit) = ModalBottomSheet(
     onClose,
+    // With a large font, half of the screen is too small for all ways.
+    sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     @Composable
