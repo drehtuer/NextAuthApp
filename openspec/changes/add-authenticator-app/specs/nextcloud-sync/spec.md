@@ -24,6 +24,14 @@ The app SHALL connect with Nextcloud's Login Flow v2 in the phone's browser. The
 - **WHEN** the user returns without granting access
 - **THEN** the app offers to open the login page again or cancel, and stores no account
 
+#### Scenario: Login cancelled without a connection
+- **WHEN** the user cancels after granting access, and the server cannot be reached
+- **THEN** the app advises revoking the access in Nextcloud
+
+#### Scenario: Another address
+- **WHEN** the server names another address than the entered one after the login
+- **THEN** the app shows both before the vault is sent there
+
 #### Scenario: Not a Nextcloud server
 - **WHEN** the entered address does not answer like a Nextcloud server
 - **THEN** the app says so and does not open the browser
@@ -240,3 +248,7 @@ The app SHALL let the user disconnect from Nextcloud. This removes the credentia
 #### Scenario: Server not reachable
 - **WHEN** the user disconnects without a connection
 - **THEN** the credentials are removed from the phone, and the app advises revoking the access in Nextcloud
+
+#### Scenario: Server that does not answer
+- **WHEN** the user disconnects while the server accepts the connection but does not answer
+- **THEN** the app gives up after a limited time, as if the server were not reachable

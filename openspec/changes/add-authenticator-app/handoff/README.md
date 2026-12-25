@@ -452,6 +452,8 @@ For GoogleImport:
 
 After the security review:
 
+- If the server uses another address than the user has entered, the choice of the place begins with a warning: "Your Nextcloud uses another address" / "You entered {address}. The file goes to {address}. Go on only if you know this address."
+- If the access of a cancelled login could not be revoked, the first start and the settings say so, in the place of START-2 and SETTINGS-5: "The login is cancelled" / the text of START-2.
 - A new passphrase that the vault had before is refused at its field: "You have used this passphrase before. Choose a new one."
 - A file that would block the app while its key is derived has the texts "This file takes too long to open" / "Its settings ask for far more work than this phone can do. Lower them in your KeePass app and save the file again." and, in the sync status, "The file on your Nextcloud takes too long to open" / "It was not changed. Your vault on this phone is complete. If you use another KeePass app, lower the settings of the file there.", in the places of "needs too much memory".
 - Changing the quick unlock method in the settings first asks to unlock again, with the dialog of showing a key: "Unlock to change this" / "Whoever changes how the app is unlocked can open all your codes."

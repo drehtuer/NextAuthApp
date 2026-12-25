@@ -3,11 +3,20 @@ package de.drehtuer.nextauth.nextcloud
 import de.drehtuer.nextauth.domain.nextcloud.NextcloudAccount
 import java.io.IOException
 import java.security.cert.CertificateException
+import java.util.concurrent.TimeUnit.MILLISECONDS
 import javax.net.ssl.SSLPeerUnverifiedException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import okhttp3.Call
 import okhttp3.Credentials
 import okhttp3.Headers
 import okhttp3.OkHttpClient
@@ -21,6 +30,18 @@ private const val USER_AGENT = "NextAuth (Android)"
 /** Far more than any vault needs. Keeps another file from filling the memory. */
 internal const val MAX_FILE_SIZE = 32 * 1024 * 1024
 
+/**
+ * How long a request may take from the beginning to the end, and how large its answer may be. Without this, a server
+ * that sends a little from time to time would keep the app waiting for ever.
+ */
+internal class Limit(val time: Duration, val size: Int) {
+    companion object {
+        /** For everything but the vault. */
+        val SHORT = Limit(20.seconds, size = 64 * 1024)
+        val FILE = Limit(2.minutes, MAX_FILE_SIZE)
+    }
+}
+
 /** A client that follows no redirects, so that nothing is sent to another place. [configure] is for tests. */
 internal fun nextcloudClient(configure: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient = OkHttpClient.Builder()
     .followRedirects(false)
@@ -33,7 +54,7 @@ internal enum class ConnectionProblem { NOT_HTTPS, UNREACHABLE, UNTRUSTED_CERTIF
 
 /** What came back for a request. The text form leaves out the content, which can contain a secret. */
 internal sealed interface Answer {
-    /** The [body] is null if it is larger than [MAX_FILE_SIZE]. */
+    /** The [body] is null if it is larger than the [Limit]. */
     class Received(val code: Int, val headers: Headers, val body: ByteArray?) : Answer {
         val isSuccess get() = code in SUCCESS
     }
@@ -42,10 +63,13 @@ internal sealed interface Answer {
 }
 
 /** Sends [request] unless it would go over plain HTTP. */
-internal suspend fun OkHttpClient.send(request: Request): Answer = try {
+internal suspend fun OkHttpClient.send(request: Request, limit: Limit = Limit.SHORT): Answer = try {
     if (request.url.isHttps) {
         withContext(Dispatchers.IO) {
-            newCall(request).executeAsync().use { Answer.Received(it.code, it.headers, it.limitedBody()) }
+            val call = newCall(request).apply { timeout().timeout(limit.time.inWholeMilliseconds, MILLISECONDS) }
+            call.cancelledWithCoroutine {
+                executeAsync().use { Answer.Received(it.code, it.headers, it.limitedBody(limit.size)) }
+            }
         }
     } else {
         Answer.Failed(ConnectionProblem.NOT_HTTPS)
@@ -55,8 +79,25 @@ internal suspend fun OkHttpClient.send(request: Request): Answer = try {
     Answer.Failed(if (isAboutCertificate) ConnectionProblem.UNTRUSTED_CERTIFICATE else ConnectionProblem.UNREACHABLE)
 }
 
-private fun Response.limitedBody(): ByteArray? =
-    body.source().run { if (request(MAX_FILE_SIZE + 1L)) null else readByteArray() }
+/** Reading the answer blocks its thread, and ends early only if the call is cancelled. */
+private suspend fun <T> Call.cancelledWithCoroutine(run: suspend Call.() -> T): T = coroutineScope {
+    var isDone = false
+    val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            if (!isDone) this@cancelledWithCoroutine.cancel()
+        }
+    }
+    try {
+        run().also { isDone = true }
+    } finally {
+        watcher.cancel()
+    }
+}
+
+private fun Response.limitedBody(size: Int): ByteArray? =
+    body.source().run { if (request(size + 1L)) null else readByteArray() }
 
 internal fun Request.Builder.authorize(account: NextcloudAccount) =
     header("Authorization", Credentials.basic(account.loginName, account.appPassword, Charsets.UTF_8))

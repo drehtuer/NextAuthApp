@@ -1,5 +1,8 @@
 package de.drehtuer.nextauth.domain.nextcloud
 
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withTimeoutOrNull
+
 /** The access to the user's Nextcloud. The text form leaves out who the user is and the [appPassword]. */
 data class NextcloudAccount(val serverUrl: String, val loginName: String, val appPassword: String) {
     override fun toString(): String = "NextcloudAccount(serverUrl=$serverUrl)"
@@ -57,3 +60,9 @@ interface LoginFlowService {
     /** Deletes the app password on the server. True if it is no longer valid, also if it was not before. */
     suspend fun revoke(account: NextcloudAccount): Boolean
 }
+
+/** Like [LoginFlowService.revoke], but a server that does not answer cannot keep the user waiting. */
+internal suspend fun LoginFlowService.revokeInTime(account: NextcloudAccount): Boolean =
+    withTimeoutOrNull(REVOKE_TIME) { revoke(account) } ?: false
+
+private val REVOKE_TIME = 15.seconds

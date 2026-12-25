@@ -294,8 +294,10 @@ sequenceDiagram
 The server's version is always merged, even if the phone has no unsent changes, because it can be an old one that
 somebody has put back. If the merge has the content of the server's file, the phone knows nothing new. The file then
 replaces `auth.kdbx` byte for byte, so that nothing is left to upload. This is the usual case if only the server
-changed. An interruption between any two steps only
-leads to another merge of the same content.
+changed. An interruption between any two steps only leads to another merge of the same content.
+
+Every request has a time limit, also if the server keeps sending a little: 20 seconds, and two minutes for the vault. An
+answer other than the vault may have 64 KiB. Cancelling a cycle also ends a download at once.
 
 The server reports the file as locked while another upload is running. If that is still so after the last attempt, the
 cycle ends in `Failed`. The changes are stored in `auth.kdbx` and wait for the next trigger.
@@ -310,8 +312,8 @@ SHA-256 are therefore deleted from the sync data, and the next cycle merges both
 `NextcloudConnection` combines the state with the account, the path, the time of the last success and the number of
 waiting changes into one `SyncStatus`, which the icon in `EntryList`, the sheet behind it and `Settings` show. It also
 disconnects: after a running cycle has ended, it revokes the app password, and then deletes the account and the sync
-data, also if the server cannot be reached. In that case it remembers until the app ends that the access is left, so
-that the screens can tell the user. Removing the vault disconnects in the same way.
+data, also if the server cannot be reached or does not answer within 15 seconds. In that case it remembers until the app
+ends that the access is left, so that the screens can tell the user. Removing the vault disconnects in the same way.
 
 `NextcloudParts` creates these objects and connects them with the <<lock,lock>>.
 
@@ -355,14 +357,18 @@ stateDiagram-v2
 The merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the
 passphrase>>.
 * The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
-granted revokes the app password. This also happens if the user cancels in `Polling` and the answer grants access. A
-running step ends first. Then everything it has stored for this connection is deleted, including a vault that was just
-opened from the server on an empty phone. Entries that were already merged stay on both sides.
+granted revokes the app password. If that fails, `NextcloudConnection` remembers it for the screens. This also happens
+if the user cancels in `Polling` and the answer grants access. A running step ends first. Then everything it has stored
+for this connection is deleted, including a vault that was just opened from the server on an empty phone. Entries that
+were already merged stay on both sides.
 * An interruption leaves no half connection, because the account is stored last. Without it, the app is not connected.
 * `CheckingPath` uploads the phone's vault only if there is no file at the path (`If-None-Match: *`). A file that is
 there, or appears meanwhile, leads to `ExistingVault`, which also tells whether it has the phone's passphrase.
 * Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another
 account is a new connection. `Polling` ends only after the new app password was stored.
+* The server tells its address together with the app password. If it is another one than the user has entered,
+`ChoosingPath` keeps both, so that the user sees where the vault goes before it is sent. `CheckingPath` and
+`ExistingVault` keep them for the way back.
 * The login happens in the system browser. While it is in front, the app only waits and sends no request. When the app
 is in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and
 the next check follows when the app gets the focus again or the user asks for it.
