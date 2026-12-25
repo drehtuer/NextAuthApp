@@ -418,7 +418,7 @@ screen. Back leads from a folder to the one above it, and ends a search. `ListPo
 search while another screen is shown, until the app is locked. New entries come into the open folder unless another one
 is chosen. While entries are selected, only those are shown, and back ends that. The order of the list
 is part of the settings of the phone, and a choice in the sort sheet is saved at once.
-* `Settings` saves a choice at once, like the sort sheet. An exported copy is the stored, encrypted `auth.kdbx` as it is,
+* `Settings` saves a choice at once, like the sort sheet. An exported copy is the stored, encrypted `auth.kdbx`,
 written to a place that the user chooses in the system's picker. The app may lock while the picker is open. The copy is
 saved nevertheless, and `Settings` tells the outcome after unlocking.
 * `Licences` lists everything from others in the app. A test compares it with the modules that the build puts into the
