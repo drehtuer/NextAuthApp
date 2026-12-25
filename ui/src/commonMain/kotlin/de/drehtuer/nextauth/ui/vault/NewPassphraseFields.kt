@@ -25,7 +25,11 @@ internal fun NewPassphraseFields(new: NewPassphrase, label: String, repeatLabel:
     SecretField(
         label,
         new.passphrase,
-        problem = tooShort(new.passphrase.text).takeIf { problem == PassphraseProblem.TOO_SHORT },
+        problem = when (problem) {
+            PassphraseProblem.TOO_SHORT -> tooShort(new.passphrase.text)
+            PassphraseProblem.USED_BEFORE -> "You have used this passphrase before. Choose a new one."
+            PassphraseProblem.DIFFERENT, null -> null
+        },
         hint = "At least $MIN_PASSPHRASE_LENGTH characters. Four random words work well.",
     )
     SecretField(

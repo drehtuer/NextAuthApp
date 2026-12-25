@@ -51,11 +51,11 @@ class PassphraseSyncTest {
             assertEquals(SyncOutcome.Done, a.sync())
             assertEquals(setOf("From B"), onServer(newHash))
             assertEquals(setOf("From B"), a.providers())
-            assertEquals(emptyList(), a.syncStore.data?.previousHashes)
+            assertEquals(listOf(hash), a.previousHashes(newHash))
 
             assertEquals(SyncOutcome.PassphraseNeeded(false), b.sync())
             assertEquals(SyncOutcome.Done, b.sync(SyncRequest(passphrase = newHash)))
-            assertEquals(emptyList(), b.syncStore.data?.previousHashes)
+            assertEquals(listOf(hash), b.previousHashes(newHash))
         }
     }
 
@@ -73,7 +73,7 @@ class PassphraseSyncTest {
     }
 
     @Test
-    fun `the previous hash can be read only with the new passphrase, and is deleted after the upload`() = runTest {
+    fun `the previous hash can be read only with the new passphrase, also after the upload`() = runTest {
         val (phone) = twoDevices()
         phone.changePassphrase(newHash)
         assertEquals(listOf(hash), phone.previousHashes(newHash))
@@ -87,7 +87,39 @@ class PassphraseSyncTest {
         assertEquals(listOf(hash), phone.previousHashes(newHash))
         remote.problem = null
         phone.sync()
-        assertEquals(emptyList(), phone.syncStore.data?.previousHashes)
+        assertEquals(listOf(hash), phone.previousHashes(newHash))
+    }
+
+    @Test
+    fun `an old version on the server brings back neither the old passphrase nor its entries`() = runTest {
+        val (a, b) = twoDevices()
+        val old = remote.file
+        a.add("New")
+        a.changePassphrase(newHash)
+        a.sync()
+        b.sync(SyncRequest(passphrase = newHash))
+        for (phone in listOf(a, b)) {
+            // Even if the user enters the old passphrase because the app has asked for it before.
+            for (request in listOf(SyncRequest(), SyncRequest(passphrase = hash))) {
+                remote.put(old)
+                assertEquals(SyncOutcome.Done, phone.sync(request))
+                assertEquals(newHash, phone.session.currentHash)
+                assertEquals(setOf("New"), phone.providers())
+                assertEquals(setOf("New"), onServer(newHash))
+            }
+        }
+    }
+
+    @Test
+    fun `after an upload only the last three passphrases are kept`() = runTest {
+        val (phone) = twoDevices()
+        val hashes = (1..5).map { PassphraseHash.of("passphrase number $it") }
+        hashes.forEach { phone.changePassphrase(it) }
+        assertEquals(listOf(hash) + hashes.dropLast(1), phone.previousHashes(hashes.last()))
+        phone.sync()
+        assertEquals(hashes.dropLast(1).takeLast(3), phone.previousHashes(hashes.last()))
+        assertEquals(ChangeResult.USED_BEFORE, phone.session.changePassphrase(hashes.last(), hashes[2]))
+        assertEquals(ChangeResult.SAVED, phone.session.changePassphrase(hashes.last(), hashes[0]))
     }
 
     @Test

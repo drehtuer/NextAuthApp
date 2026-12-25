@@ -88,7 +88,6 @@ class InterruptedSyncTest {
             val last = if (needsPassphrase) device.sync(SyncRequest(passphrase = phone.hash)) else outcome
             assertEquals(SyncOutcome.Done, last, "Ended at step $interruptedAt")
         }
-        assertEquals(emptyList(), phone.syncStore.data?.previousHashes)
         val onServer = (codec.decode(checkNotNull(remote.file), phone.hash) as DecodeResult.Opened).vault
         for (providers in listOf(onServer.providers(), phone.providers(), other.providers())) {
             assertEquals(expected, providers, "Ended at step $interruptedAt")

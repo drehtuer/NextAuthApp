@@ -56,8 +56,8 @@ The interfaces are declared in `:domain`. Failures a caller has to handle are re
 | `VaultCodec`
 | `:vault`
 | Decode bytes with a `PassphraseHash` into a `Vault`, or fail with wrong passphrase, damaged, unknown format, too much
-memory needed, or too slow. A file that needs a key file or hardware key as well fails like one with a wrong passphrase, because
-KDBX does not tell them apart. Encode a `Vault` into bytes. Each call derives the key again, which takes about a second
+memory needed, or too slow. A file that needs a key file or hardware key as well fails like one with a wrong passphrase,
+because KDBX does not tell them apart. Encode a `Vault` into bytes. Each call derives the key again, which takes about a second
 and at least 64 MiB, so it is never called on the main thread and never twice at the same time. A damaged header is
 found before the key is derived. So is one that asks for more than about half a minute of work, which anyone who can
 replace the file can write without the passphrase, and which could not be stopped.
@@ -200,10 +200,11 @@ asking for the PIN or fingerprint.
 * After the fifth wrong PIN, the stored `PassphraseHash` is deleted. Entering the passphrase restores it, and the same
 PIN works again.
 * Changing the quick unlock method creates a new access key and deletes the Keystore key of the old method.
-* The hash that opens the version on the server is kept only while that version still needs another passphrase than the
-phone's vault. After several changes in a row, all hashes since the last upload are kept, because any of them can be the
-right one after an interruption. An upload deletes only those that were there when it started, so that a passphrase
-changed meanwhile loses nothing. The two keys derived from the `PassphraseHash` differ in their HKDF context.
+* The hashes of the passphrases before are kept, because the version on the server can still need one of them. After
+several changes in a row, all since the last upload can be the right one after an interruption. An upload deletes all
+but the last three, which recognise an old version that somebody puts back on the server. For this reason,
+`VaultSession` refuses to change to one of them. The two keys derived from the `PassphraseHash` differ in their HKDF
+context.
 * When the passphrase changes, the stored data for the new one is written first, then `auth.kdbx`, and then the data for
 the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that
 opens `auth.kdbx` also finds its data.
@@ -287,9 +288,10 @@ sequenceDiagram
     end
 ----
 
-If only the server changed, its file replaces `auth.kdbx` byte for byte after it was decoded successfully, so that
-nothing is left to upload. The same happens if the merge has the content of the server's file, because the phone then
-knows nothing new. An edit made during the download turns this into a merge. An interruption between any two steps only
+The server's version is always merged, even if the phone has no unsent changes, because it can be an old one that
+somebody has put back. If the merge has the content of the server's file, the phone knows nothing new. The file then
+replaces `auth.kdbx` byte for byte, so that nothing is left to upload. This is the usual case if only the server
+changed. An interruption between any two steps only
 leads to another merge of the same content.
 
 The server reports the file as locked while another upload is running. If that is still so after the last attempt, the
@@ -539,8 +541,8 @@ or key is stored outside `auth.kdbx`.
 | Server, login name, encrypted app password
 
 | Sync
-| Path, ETag and SHA-256 of the last synchronised version, time of the last success, encrypted hashes of which one opens
-the version on the server if the passphrase was changed on this phone since then
+| Path, ETag and SHA-256 of the last synchronised version, time of the last success, encrypted hashes of the
+passphrases before
 
 | Settings
 | Lock time, sort orders, whether the user has decided about quick unlock

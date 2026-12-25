@@ -1,7 +1,13 @@
 package de.drehtuer.nextauth.domain.vault
 
 /** Why a new passphrase is not accepted. */
-enum class PassphraseProblem { TOO_SHORT, DIFFERENT }
+enum class PassphraseProblem {
+    TOO_SHORT,
+    DIFFERENT,
+
+    /** The vault had it before. Only the open vault can tell this. */
+    USED_BEFORE,
+}
 
 const val MIN_PASSPHRASE_LENGTH = 12
 
