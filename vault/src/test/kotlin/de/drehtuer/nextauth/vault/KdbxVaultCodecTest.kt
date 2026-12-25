@@ -31,6 +31,7 @@ import java.security.MessageDigest
 import java.util.UUID
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -54,9 +55,42 @@ class KdbxVaultCodecTest : VaultCodecContract() {
     }
 
     @Test
-    fun `an opened vault keeps its key derivation`() {
-        val file = encode(emptyDatabase().withArgon2(memory = MEBIBYTE, iterations = 3U))
-        assertArgon2(save(openFile(file)), memory = MEBIBYTE, iterations = 3U)
+    fun `an opened vault keeps its key derivation unless it is weaker than that of a new one`() {
+        fun saved(memory: ULong, iterations: ULong) =
+            save(openFile(encode(emptyDatabase().withArgon2(memory * MEBIBYTE, iterations))))
+        assertArgon2(saved(memory = 64U, iterations = 3U), memory = 64UL * MEBIBYTE, iterations = 3U)
+        assertArgon2(saved(memory = 128U, iterations = 1U), memory = 128UL * MEBIBYTE, iterations = 1U)
+        assertArgon2(saved(memory = 1U, iterations = 3U), memory = 64UL * MEBIBYTE, iterations = 2U)
+        assertArgon2(saved(memory = 64U, iterations = 1U), memory = 64UL * MEBIBYTE, iterations = 2U)
+        // As much work as before.
+        assertArgon2(saved(memory = 8U, iterations = 30U), memory = 64UL * MEBIBYTE, iterations = 4U)
+        assertArgon2(save(openFile(encode(withAes(rounds = 100_000U)))), memory = 64UL * MEBIBYTE, iterations = 2U)
+    }
+
+    /** The key is not derived here, because at the limit that takes half a minute. */
+    @Test
+    fun `a file that can be opened is never saved so that it is too slow to open`() {
+        val file = encode(emptyDatabase().withArgon2(MEBIBYTE, iterations = 1U))
+        fun isTooSlow(memory: ULong, iterations: ULong) =
+            KdbxHeader(file.withNumber('M', memory).withNumber('I', iterations)).isTooSlow()
+
+        fun saved(memory: ULong, iterations: ULong): Pair<ULong, ULong> {
+            val vault = KdbxReader(emptyDatabase().withArgon2(memory, iterations)).read()
+            val header = assertIs<KeePassDatabase.Ver4x>(KdbxWriter(vault).write(passphraseCredentials())).header
+            return assertIs<KdfParameters.Argon2>(header.kdfParameters).let { it.memory to it.iterations }
+        }
+
+        val half = MEBIBYTE / 2U
+        // The memory in half MiB, and the most iterations with which the app opens the file.
+        for ((halves, most) in listOf(1 to 4096, 3 to 4096, 127 to 65, 128 to 64, 129 to 64, 201 to 40, 8192 to 1)) {
+            val memory = halves.toULong() * half
+            assertFalse(isTooSlow(memory, most.toULong()), "$halves")
+            assertTrue(isTooSlow(memory, most.toULong() + 1U), "$halves")
+            val (newMemory, newIterations) = saved(memory, most.toULong())
+            assertFalse(isTooSlow(newMemory, newIterations), "$halves: $newMemory, $newIterations")
+        }
+        assertEquals(64UL * MEBIBYTE to 64UL, saved(memory = 3U * half, iterations = 4096U))
+        assertEquals(64UL * MEBIBYTE to 32UL, saved(memory = half, iterations = 4096U))
     }
 
     @Test

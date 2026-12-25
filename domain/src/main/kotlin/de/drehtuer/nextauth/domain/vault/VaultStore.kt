@@ -44,18 +44,16 @@ class VaultStore(
     /** Saves an encrypted vault, for example from the server, as it is. */
     suspend fun save(file: ByteArray): StoreResult = alone { replace { file } }
 
-    /** Like [save], but also deletes the previous copy, because it still opens with the old passphrase. */
-    suspend fun changePassphrase(vault: Vault, newHash: PassphraseHash): StoreResult = alone {
-        // If the previous copy cannot be deleted, the next save replaces it.
-        replace { codec.encode(vault, newHash) }.also { if (it == StoreResult.STORED) files.deletePrevious() }
-    }
+    /** Like [save], but keeps no previous copy, because it would still open with the old passphrase. */
+    suspend fun changePassphrase(vault: Vault, newHash: PassphraseHash): StoreResult =
+        alone { replace(files::replaceAll) { codec.encode(vault, newHash) } }
 
     /** Deletes the vault and its previous copy from the phone, after a running save. False if this failed. */
     suspend fun delete(): Boolean = alone { files.delete().also { if (it) hasToRestore = false } }
 
-    private fun replace(file: () -> ByteArray): StoreResult {
+    private fun replace(store: (ByteArray) -> StoreResult = files::replace, file: () -> ByteArray): StoreResult {
         val restored = restore()
-        return if (restored == StoreResult.STORED) files.replace(file()) else restored
+        return if (restored == StoreResult.STORED) store(file()) else restored
     }
 
     private fun restore(): StoreResult = when {

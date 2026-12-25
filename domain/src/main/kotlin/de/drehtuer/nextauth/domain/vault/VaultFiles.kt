@@ -23,8 +23,11 @@ interface VaultFiles {
      */
     fun restorePrevious(): StoreResult
 
-    /** Deletes the previous copy, for example because it opens with an old passphrase. False if this failed. */
-    fun deletePrevious(): Boolean
+    /**
+     * Stores [file] as the vault, and keeps no version before it, because those open with an old passphrase. Whenever
+     * this is interrupted or fails, the vault is the new one alone, or the one before.
+     */
+    fun replaceAll(file: ByteArray): StoreResult
 
     /**
      * Deletes the vault and its previous copy. The vault is deleted last, so that an interruption leaves it usable.

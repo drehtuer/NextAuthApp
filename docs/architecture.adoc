@@ -66,7 +66,8 @@ replace the file can write without the passphrase, and which could not be stoppe
 | `:app`
 | Read, replace, export and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version
 is kept as the previous copy, which is only read when `auth.kdbx` is missing or damaged, and then becomes `auth.kdbx`
-again before anything is saved. Can fail with storage full.
+again before anything is saved. A version with a new passphrase leaves no previous copy, because that would open with
+the old one. Can fail with storage full.
 
 | `QuickUnlockKeys`
 | `:app`
@@ -208,8 +209,8 @@ but the last three, which recognise an old version that somebody puts back on th
 `VaultSession` refuses to change to one of them. The two keys derived from the `PassphraseHash` differ in their HKDF
 context.
 * When the passphrase changes, the stored data for the new one is written first, then `auth.kdbx`, and then the data for
-the old one and the previous copy of the vault are deleted. After an interruption at any point, the passphrase that
-opens `auth.kdbx` also finds its data.
+the old one is deleted. The previous copy of the vault is deleted just before `auth.kdbx` is replaced. After an
+interruption at any point, the passphrase that opens `auth.kdbx` also finds its data.
 
 == Merge
 
@@ -553,4 +554,6 @@ passphrases before
 Secrets are never logged. Types that hold one leave it out of their text form, and tests check this.
 
 Other apps can read the screen through Android's accessibility interface if the user allows it. A field for a passphrase
-or PIN gives them only dots, unless the user has made the input visible.
+or PIN gives them only dots, unless the user has made the input visible. No field takes part in Android's autofill, so
+that no password manager offers to store the passphrase, which would put it next to the passwords it protects. Dialogs
+and sheets are windows of their own, so each text field excludes the window it is in, through `LocalFieldWindow`.

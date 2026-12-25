@@ -22,7 +22,10 @@ private const val TAG_BITS = 128
 private const val NONCE_SIZE = 12
 private const val CIPHER = "AES/GCM/NoPadding"
 
-/** The key for the PIN in the Android Keystore. It never leaves the phone, so a PIN can be guessed only there. */
+/**
+ * The key for the PIN in the Android Keystore. It never leaves the phone and works only while that is unlocked, so a
+ * PIN can be guessed only there.
+ */
 class KeystorePinKey(private val alias: String = "pin") : PinKey {
     override fun createAndSign(content: ByteArray): ByteArray? = orNull { sign(loadKey(alias) ?: create(), content) }
 
@@ -35,7 +38,10 @@ class KeystorePinKey(private val alias: String = "pin") : PinKey {
 
     private fun create(): SecretKey = generateKey(
         KeyProperties.KEY_ALGORITHM_HMAC_SHA256,
-        KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN).setKeySize(KEY_BITS).build(),
+        KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+            .setKeySize(KEY_BITS)
+            .setUnlockedDeviceRequired(true)
+            .build(),
     )
 }
 

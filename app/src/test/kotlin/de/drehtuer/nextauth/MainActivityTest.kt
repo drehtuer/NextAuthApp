@@ -6,7 +6,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.provider.MediaStore
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
 import de.drehtuer.nextauth.domain.nextcloud.LoginState
 import de.drehtuer.nextauth.domain.nextcloud.toSavedValues
@@ -180,6 +185,36 @@ class MainActivityTest {
     fun `screenshots are blocked`() {
         val flags = compose.activity.window.attributes.flags
         assertEquals(WindowManager.LayoutParams.FLAG_SECURE, flags and WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    /** Otherwise a password manager could offer to store the passphrase, also in the cloud. */
+    @Test
+    fun `no field takes part in autofill`() {
+        app.open(Screen.CreateVault)
+        compose.waitForIdle()
+        assertNoAutofill(windows = 1)
+    }
+
+    @Test
+    fun `no field in a dialog takes part in autofill`() {
+        createVault()
+        compose.onNodeWithText("Passphrase only").performScrollTo().performClick()
+        compose.onNodeWithText("Use only the passphrase").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
+        app.open(Screen.Settings)
+        app.open(Screen.QuickUnlockSetup(isFirst = false))
+        compose.waitForIdle()
+        compose.onNodeWithText("Use only the passphrase").performScrollTo().performClick()
+        compose.onNodeWithText("Unlock to change this").assertIsDisplayed()
+        // The dialog is a window of its own.
+        assertNoAutofill(windows = 2)
+    }
+
+    private fun assertNoAutofill(windows: Int) {
+        fun View.all(): List<View> = listOf(this) + (this as? ViewGroup)?.children?.flatMap { it.all() }.orEmpty()
+        val shown = WindowInspector.getGlobalWindowViews().map { it.all() }
+        assertEquals(windows, shown.count { views -> views.any { it is AbstractComposeView } })
+        assertEquals(emptyList(), shown.flatten().filter { it.isImportantForAutofill })
     }
 
     private companion object {

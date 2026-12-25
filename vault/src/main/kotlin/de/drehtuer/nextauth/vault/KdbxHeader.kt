@@ -5,6 +5,15 @@ import java.security.MessageDigest
 internal const val KDBX_3 = 3
 internal const val KDBX_4 = 4
 
+private const val MEBIBYTE = 1UL shl 20
+
+/** In MiB times iterations. A new vault has 128, which takes one second on the Pixel 10a. */
+private const val MAX_ARGON2_WORK = 4096UL
+
+/** The most iterations of Argon2 with which the app opens a file that needs [memory] bytes. */
+internal fun maxArgon2Iterations(memory: ULong): ULong =
+    MAX_ARGON2_WORK / (memory / MEBIBYTE).coerceIn(1UL, MAX_ARGON2_WORK)
+
 /** What has to be known about the header of [file] before the key is derived. */
 internal class KdbxHeader(private val file: ByteArray) {
     /** The major version, or null if the file is not a KeePass file. */
@@ -35,8 +44,7 @@ internal class KdbxHeader(private val file: ByteArray) {
     /** If a value is there several times, the largest counts, so that it does not matter which one is used later. */
     private fun isTooSlow(derivation: List<Pair<String, ULong>>): Boolean {
         fun largest(name: String) = derivation.filter { it.first == name }.maxOfOrNull { it.second } ?: 0UL
-        val mebibytes = (largest("M") / MEBIBYTE).coerceIn(1UL, MAX_ARGON2_WORK)
-        return largest("R") > MAX_AES_ROUNDS || largest("I") > MAX_ARGON2_WORK / mebibytes
+        return largest("R") > MAX_AES_ROUNDS || largest("I") > maxArgon2Iterations(largest("M"))
     }
 
     private fun readVersion(): Int? {
@@ -62,10 +70,6 @@ internal class KdbxHeader(private val file: ByteArray) {
         const val CHECKSUM_SIZE = 32
         const val ROUNDS_FIELD: Byte = 6
         const val DERIVATION_FIELD: Byte = 11
-        const val MEBIBYTE = 1UL shl 20
-
-        /** In MiB times iterations. A new vault has 128, which takes one second on the Pixel 10a. */
-        const val MAX_ARGON2_WORK = 4096UL
         const val MAX_AES_ROUNDS = 200_000_000UL
     }
 }

@@ -41,7 +41,22 @@ internal class KdbxWriter(private val vault: Vault) {
     /** At least KDBX 4.1, because older versions cannot store the previous folder. */
     private fun writeHeader(): DatabaseHeader.Ver4x {
         val header = data?.header ?: newHeader()
-        return header.copy(version = FormatVersion(MAJOR_VERSION, maxOf(header.version.minor, MINOR_VERSION)))
+        return header.copy(
+            version = FormatVersion(MAJOR_VERSION, maxOf(header.version.minor, MINOR_VERSION)),
+            kdfParameters = strengthen(header.kdfParameters),
+        )
+    }
+
+    /**
+     * At least as much memory and work as for a new vault. AES needs no memory, so it is replaced. Rounding up must not
+     * lead to a file that the app no longer opens.
+     */
+    private fun strengthen(derivation: KdfParameters): KdfParameters {
+        if (derivation !is KdfParameters.Argon2) return newHeader().kdfParameters
+        val memory = maxOf(derivation.memory, MEMORY)
+        val work = maxOf(derivation.memory * derivation.iterations, MEMORY * ITERATIONS)
+        val iterations = (work + memory - 1UL) / memory
+        return derivation.copy(memory = memory, iterations = minOf(iterations, maxArgon2Iterations(memory)))
     }
 
     private fun newHeader(): DatabaseHeader.Ver4x {
