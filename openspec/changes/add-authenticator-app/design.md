@@ -299,7 +299,9 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 - [Wrong clock on a device makes the merge pick the older change] → The losing version stays in the entry's history.
 - [Someone with access to the server puts back an old version of the file] → Not reported, but merged, so that no phone loses an entry or returns to an old passphrase it knows (D6). A phone that never had the old passphrase would ask for it.
 - [The PIN is guessed] → Five attempts, tied to this phone's hardware (D5).
-- [Secrets stay in memory after locking] → References are dropped and arrays overwritten where the libraries allow it. The JVM gives no guarantee.
+- [Secrets stay in memory after locking] → Accepted. The app drops its references when it locks, but overwrites nothing: Compose, kotpass and the JVM keep copies that it cannot reach. Reading the memory of a release build needs a phone whose protection is already broken.
+- [Guava 33.2.1, which CameraX 1.7.0 brings along, has the known vulnerability CVE-2026-102554 in its deserialisation] → Accepted until CameraX brings a newer one. The app deserialises no Java objects, so nothing reaches that code.
+- [A debug build runs on the phone] → Everyone with access to the debugging interface can read its files and memory. For real use there is a release build, signed with a key that only the user has (README.adoc).
 - [A file asks for an endless key derivation] → Refused before it starts (D3). A file just below the limit still blocks the app for about half a minute after each synchronisation.
 - [Google changes its export format] → Unknown data is reported, not guessed.
 
