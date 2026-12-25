@@ -1,0 +1,40 @@
+---
+# Managed by ansible-github (prek). Changes made here are overwritten by
+# the next playbook run; change the template in roles/github_repo/templates/
+# instead.
+name: prek
+
+# Runs the hooks in .pre-commit-config.yaml over every file: whitespace and
+# line endings, merge-conflict markers, private keys, executable bits, the
+# syntax of YAML, JSON, TOML and XML, and the workflows with actionlint and
+# zizmor. The same config is the local git hook (`prek install`), so a red
+# job reproduces with `prek run --all-files`.
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: prek-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prek:
+    name: prek
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
+        with:
+          prek-version: 0.6.2
+        env:
+          # no-commit-to-branch guards local commits to main; this job also
+          # runs on pushes to main, where it would always fail.
+          SKIP: no-commit-to-branch
