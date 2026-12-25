@@ -138,7 +138,8 @@ class MainActivityTest {
     @Test
     fun `an image from the picker becomes an entry`() {
         createVault()
-        compose.onNodeWithText("None").performScrollTo().performClick()
+        compose.onNodeWithText("Passphrase only").performScrollTo().performClick()
+        compose.onNodeWithText("Use only the passphrase").performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { app.shown.value.screen == Screen.EntryList }
 
         compose.onNodeWithText("Scan a QR code").performClick()

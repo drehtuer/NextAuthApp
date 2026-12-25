@@ -26,6 +26,7 @@ import de.drehtuer.nextauth.domain.vault.testVault
 import de.drehtuer.nextauth.ui.PASSPHRASE
 import de.drehtuer.nextauth.ui.TestPhone
 import de.drehtuer.nextauth.ui.click
+import de.drehtuer.nextauth.ui.enterPin
 import de.drehtuer.nextauth.ui.navigation.Screen
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
@@ -54,7 +55,7 @@ class ShowKeyTest {
         click("Show the key")
         onNodeWithText("Passphrase").performTextInput("wrong")
         onNodeWithText("Unlock").performClick()
-        onNodeWithText("Wrong passphrase").assertExists()
+        onNodeWithText("Wrong passphrase", useUnmergedTree = true).assertExists()
         onNodeWithText("Key").assertDoesNotExist()
         onNodeWithText("Passphrase").performTextReplacement(PASSPHRASE)
         onNodeWithText("Unlock").performClick()
@@ -75,11 +76,9 @@ class ShowKeyTest {
         runBlocking { phone.lock.unlock(PASSPHRASE) }
         details {
             click("Show the key")
-            onNodeWithText("PIN").performTextInput("111111")
-            onNodeWithText("Unlock").performClick()
-            onNodeWithText("Wrong PIN. 4 attempts are left").assertExists()
-            onNodeWithText("PIN").performTextInput("246813")
-            onNodeWithText("Unlock").performClick()
+            enterPin("111111")
+            onNodeWithText("Wrong PIN. 4 tries left.").assertExists()
+            enterPin("246813")
             waitForIdle()
             onNodeWithText("Key").assertExists()
             onNodeWithContentDescription("Back").performClick()
@@ -87,10 +86,9 @@ class ShowKeyTest {
 
             click("Show the key")
             repeat(5) {
-                onNodeWithText("PIN").performTextInput("111111")
-                onNodeWithText("Unlock").performClick()
+                enterPin("111111")
             }
-            onNodeWithText("The PIN was wrong 5 times", substring = true).assertExists()
+            onNodeWithText("5 wrong PINs were entered", substring = true).assertExists()
             onNodeWithText("Passphrase").assertExists()
         }
     }
@@ -102,13 +100,28 @@ class ShowKeyTest {
         details {
             phone.storage.keys.failure = KeyFailure.CANCELLED
             click("Show the key")
-            onNodeWithText("Unlock again").assertExists()
-            onNodeWithText("Use the passphrase instead").performClick()
+            onNodeWithText("Unlock to see the key").assertExists()
+            onNodeWithText("Use the passphrase").performClick()
             onNodeWithText("Passphrase").assertExists()
             onNodeWithText("Cancel").performClick()
-            onNodeWithText("Unlock again").assertDoesNotExist()
+            onNodeWithText("Unlock to see the key").assertDoesNotExist()
             phone.storage.keys.failure = null
             click("Show the key")
+            waitForIdle()
+            onNodeWithText("Key").assertExists()
+        }
+    }
+
+    @Test
+    fun `a fingerprint that the phone cannot check leads to the passphrase`() {
+        phone.lockWith(QuickUnlockInput.Fingerprint)
+        runBlocking { phone.lock.unlock(PASSPHRASE) }
+        details {
+            phone.storage.keys.failure = KeyFailure.NOT_AVAILABLE
+            click("Show the key")
+            onNodeWithText("The fingerprint does not work right now").assertExists()
+            onNodeWithText("Passphrase").performTextInput(PASSPHRASE)
+            onNodeWithText("Unlock").performClick()
             waitForIdle()
             onNodeWithText("Key").assertExists()
         }

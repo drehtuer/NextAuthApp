@@ -29,7 +29,7 @@ class WaitingTest {
     fun `while the vault is opened, nothing can be entered`() = showApp(phone) {
         onNodeWithText("Passphrase").performTextInput(PASSPHRASE)
         click("Unlock")
-        onNodeWithText("Opening the vault").assertIsDisplayed()
+        onNodeWithText("Opening your vault…").assertIsDisplayed()
         onNodeWithText("Passphrase").assertDoesNotExist()
         work.advanceUntilIdle()
         waitForIdle()
@@ -38,13 +38,14 @@ class WaitingTest {
 
     @Test
     fun `a removal that has started cannot be cancelled or started again`() = showApp(phone) {
-        click("Remove the vault from this phone")
+        click("Forgot your passphrase?")
         work.advanceUntilIdle()
-        onNodeWithText("Continue").performClick()
+        onNodeWithText("Go on").performClick()
+        onNodeWithText("I understand that my codes on this phone are lost").performClick()
         onNodeWithText("Remove the vault").performClick()
-        onNodeWithText("Removing the vault").assertIsDisplayed()
-        onNodeWithText("Cancel").assertDoesNotExist()
-        phone.model<UnlockModel>().remove()
+        onNodeWithText("Removing the vault…").assertIsDisplayed()
+        onNodeWithText("Keep the vault").assertDoesNotExist()
+        phone.model<UnlockModel>().removal.remove()
         work.advanceUntilIdle()
         waitForIdle()
         assertEquals(Screen.FirstStart, phone.screen)

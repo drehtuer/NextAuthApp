@@ -4,6 +4,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,7 +45,8 @@ class QuickUnlockSetupTest {
     fun `the user can choose the fingerprint`() = atFirstStart {
         // Until the user has chosen, there is no way back.
         onNodeWithContentDescription("Back").assertDoesNotExist()
-        click("Fingerprint")
+        onNodeWithText("Fingerprint").assertIsSelected()
+        click("Use the fingerprint")
         waitForIdle()
         assertEquals(QuickUnlockMethod.FINGERPRINT, method)
         assertEquals(Screen.EntryList, phone.screen)
@@ -54,33 +57,38 @@ class QuickUnlockSetupTest {
         phone.storage.fingerprint = FingerprintSupport.NOT_ENROLLED
         atFirstStart {
             onNodeWithText("no fingerprint is set up", substring = true).assertIsDisplayed()
-            click("Fingerprint")
-            phone.model<QuickUnlockSetupModel>().chooseFingerprint()
-            assertEquals(null, method)
+            onNodeWithText("Fingerprint").assertIsNotEnabled()
+            onNodeWithText("PIN").assertIsSelected()
+            onNodeWithText("Choose a PIN").assertExists()
             // The user adds one in the phone's settings and comes back.
             phone.storage.fingerprint = FingerprintSupport.AVAILABLE
             phone.app.resumed()
             waitForIdle()
             onNodeWithText("no fingerprint is set up", substring = true).assertDoesNotExist()
-            onNodeWithText("PIN").performScrollTo().assertIsDisplayed()
+            click("Fingerprint")
+            onNodeWithText("Use the fingerprint").assertExists()
         }
     }
 
     @Test
     fun `a PIN has at least 6 digits and is entered twice`() = atFirstStart {
         click("PIN")
-        onNodeWithText("PIN, at least 6 digits").assertIsFocused().performTextInput("12345")
+        click("Choose a PIN")
+        onNodeWithText("PIN").assertIsFocused().performTextInput("12345")
+        onNodeWithText("Use this PIN").assertIsNotEnabled()
+        onNodeWithText("Repeat the PIN").performTextInput("1")
         click("Use this PIN")
-        onNodeWithText("The PIN needs at least 6 digits").performScrollTo().assertIsDisplayed()
-        onNodeWithText("PIN, at least 6 digits").performTextInput("6")
+        onNodeWithText("Use at least 6 digits", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        onNodeWithText("PIN").performTextInput("6")
         onNodeWithText("Repeat the PIN").performTextInput("654321")
         click("Use this PIN")
-        onNodeWithText("The two PINs differ").performScrollTo().assertIsDisplayed()
+        onNodeWithText("The two PINs are different", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
 
         // Going back forgets what was entered.
         onNodeWithContentDescription("Back").performClick()
         click("PIN")
-        onNodeWithText("PIN, at least 6 digits").performTextInput("123456")
+        click("Choose a PIN")
+        onNodeWithText("PIN").performTextInput("123456")
         onNodeWithText("Repeat the PIN").performTextInput("123456")
         onNodeWithText("Repeat the PIN").performImeAction()
         waitForIdle()
@@ -95,9 +103,10 @@ class QuickUnlockSetupTest {
         phone.app.open(Screen.Settings)
         phone.app.open(Screen.QuickUnlockSetup(isFirst = false))
         showApp(phone) {
-            onNodeWithText("Fingerprint (active)").assertIsDisplayed()
+            onNodeWithText("Fast and safe. Active now.").assertIsDisplayed()
             onNodeWithContentDescription("Back").assertIsDisplayed()
-            click("None")
+            click("Passphrase only")
+            click("Use only the passphrase")
             waitForIdle()
             assertEquals(null, method)
             assertEquals(Screen.Settings, phone.screen)
@@ -108,12 +117,28 @@ class QuickUnlockSetupTest {
     fun `if it was not set up, the user can choose again`() {
         phone.storage.keys.failure = KeyFailure.CANCELLED
         atFirstStart {
-            click("Fingerprint")
-            onNodeWithText("This was not set up. Nothing has changed").performScrollTo().assertIsDisplayed()
+            click("Use the fingerprint")
+            onNodeWithText("The fingerprint was not set up").performScrollTo().assertIsDisplayed()
             assertFalse(phone.quickUnlock.isChosen)
-            click("None")
+            click("Passphrase only")
+            click("Use only the passphrase")
             waitForIdle()
             assertEquals(Screen.EntryList, phone.screen)
         }
+    }
+
+    @Test
+    fun `a PIN that was not stored can be confirmed again`() = atFirstStart {
+        click("PIN")
+        click("Choose a PIN")
+        onNodeWithText("PIN").performTextInput("123456")
+        onNodeWithText("Repeat the PIN").performTextInput("123456")
+        phone.storage.keys.failure = KeyFailure.NOT_AVAILABLE
+        click("Use this PIN")
+        onNodeWithText("Not saved. Nothing has changed.").assertIsDisplayed()
+        phone.storage.keys.failure = null
+        click("Use this PIN")
+        waitForIdle()
+        assertEquals(QuickUnlockMethod.PIN, method)
     }
 }

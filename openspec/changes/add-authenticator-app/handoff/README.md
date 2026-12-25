@@ -184,7 +184,7 @@ A number of one uses the singular, such as "1 entry" and "1 change is waiting".
 | UNLOCK-1 | "NextAuth is locked" / "Unlock with fingerprint" / "Use the passphrase" / "Forgot your passphrase?" / in Android's prompt "Confirm your fingerprint for NextAuth" and "Cancel" |
 | UNLOCK-3 | "Enter your PIN" |
 | UNLOCK-5 | "Passphrase" / "Unlock" |
-| UNLOCK-6 | "Enter your passphrase once" / "A new fingerprint was added to this phone. After this, the fingerprint works again." or "5 wrong PINs were entered. After this, your PIN works again." |
+| UNLOCK-6 | "Enter your passphrase once" / "A new fingerprint was added to this phone. To use the fingerprint again, set it up in the settings afterwards." or "5 wrong PINs were entered. After this, your PIN works again." |
 | UNLOCK-8 | "Opening your vault…" |
 | UNLOCK-9 | "The vault is damaged" / "It cannot be opened" / "The file on this phone is broken. Remove it here, then open your copy from Nextcloud or from a file." / "Remove it from this phone" / "Try again" |
 | UNLOCK-10 | "The fingerprint does not work right now" / "The phone cannot check it at the moment. Your passphrase works." / "Try the fingerprint again". For the PIN: "The PIN does not work right now", "Try the PIN again" |

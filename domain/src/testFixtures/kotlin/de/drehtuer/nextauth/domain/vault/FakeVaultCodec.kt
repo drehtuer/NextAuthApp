@@ -4,7 +4,11 @@ package de.drehtuer.nextauth.domain.vault
 class FakeVaultCodec : VaultCodec {
     private val vaults = mutableListOf<Vault>()
 
+    /** Why no file can be decoded, if this is set. */
+    var failure: DecodeProblem? = null
+
     override fun decode(file: ByteArray, hash: PassphraseHash): DecodeResult {
+        failure?.let { return DecodeResult.Failed(it) }
         val parts = file.decodeToString().split(' ')
         return when {
             parts.first() != START -> DecodeResult.Failed(DecodeProblem.UNKNOWN_FORMAT)
