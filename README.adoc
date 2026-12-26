@@ -45,30 +45,31 @@ devcontainer exec --workspace-folder . ./gradlew :vault:exchangeTest
 For real use, install the release build. A debug build is signed with a key that every developer tool can create, and
 everyone with access to the phone's debugging interface can read the files of the app and look into its memory.
 
-The key for the release belongs to whoever publishes the app, and never enters the repository. Create it once. The
-command asks for a password:
+A release is built, signed and published by `.github/workflows/release.yml` when a tag with the version of the app
+(`versionName` in `app/build.gradle.kts`, such as `v0.1.0`) is pushed. It fails before it publishes anything if the
+APK is not signed with the release key.
 
-[source,sh]
-----
-devcontainer exec --workspace-folder . keytool -genkeypair -keystore nextauth-release.p12 -storetype PKCS12 \
-  -alias nextauth -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=NextAuth"
-----
-
-Git ignores the file. Keep it and its password outside this folder too, for example in a password manager: without the
-key, no update can be installed over the app. Then build with it. `read` asks for the password without showing it:
+The key is shared by all apps. It is kept in https://github.com/drehtuer/ansible-github[ansible-github], which also
+stores it in this repository's Actions secrets; its README has the details under "Android signing keys". To build a
+signed release locally, put the keystore from there into `release.p12`, which Git ignores. `read` asks for its password
+without showing it:
 
 [source,sh]
 ----
 read -rs PASSWORD && devcontainer exec --workspace-folder . \
-  --remote-env SIGNING_KEYSTORE_FILE=nextauth-release.p12 --remote-env SIGNING_KEYSTORE_PASSWORD="$PASSWORD" \
+  --remote-env ANDROID_RELEASE_KEYSTORE_FILE=release.p12 --remote-env ANDROID_RELEASE_KEYSTORE_PASSWORD="$PASSWORD" \
+  --remote-env ANDROID_RELEASE_KEY_ALIAS=drehtuer-release \
   ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
 ----
 
-This builds `app/build/outputs/apk/release/app-release.apk`. Without the key, it is `app-release-unsigned.apk`.
+This builds `app/build/outputs/apk/release/app-release.apk`. Without the key, it is `app-release-unsigned.apk`. The same
+variables with `DEBUG` in place of `RELEASE`, and the alias `drehtuer-debug`, sign the debug build with the shared debug
+key, so that debug builds of different machines install over each other.
 
-Android does not install the release build over a debug build, because their keys differ. The debug build has to be
-uninstalled first, *which deletes the vault on the phone*. Before that, make sure that the last synchronisation
-succeeded, or export a copy, and that you know the passphrase. Afterwards, open the vault from Nextcloud or the copy.
+Android does not install the release build over a debug build, or over a release build with another key, because their
+keys differ. The installed app has to be uninstalled first, *which deletes the vault on the phone*. Before that, make
+sure that the last synchronisation succeeded, or export a copy, and that you know the passphrase. Afterwards, open the
+vault from Nextcloud or the copy.
 
 === Keystore tests
 

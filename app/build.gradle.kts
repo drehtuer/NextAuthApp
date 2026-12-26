@@ -9,10 +9,6 @@ plugins {
     jacoco
 }
 
-// The key for the release comes from the environment, so that it never enters the repository. Without it, the release
-// build is unsigned. See "Release build" in README.adoc.
-val signingKeystore: Provider<String> = providers.environmentVariable("SIGNING_KEYSTORE_FILE")
-
 android {
     namespace = "de.drehtuer.nextauth"
     // Compose needs the 37.1 APIs or later; minSdk and targetSdk stay at 37.
@@ -39,13 +35,19 @@ android {
         compose = true
     }
 
+    // The signing keys all apps share: "Android signing keys" in https://github.com/drehtuer/ansible-github. They are
+    // read from the environment, so that they never enter the repository. Without them, the release build is unsigned
+    // and the debug build has the key of the machine. See "Release build" in README.adoc.
     signingConfigs {
-        if (signingKeystore.isPresent) {
-            create("release") {
-                val password = providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").get()
-                storeFile = rootProject.file(signingKeystore.get())
+        for (key in listOf("debug", "release")) {
+            val prefix = "ANDROID_${key.uppercase()}"
+            val keystore = providers.environmentVariable("${prefix}_KEYSTORE_FILE").orNull
+            if (keystore.isNullOrEmpty()) continue
+            maybeCreate(key).apply {
+                val password = providers.environmentVariable("${prefix}_KEYSTORE_PASSWORD").get()
+                storeFile = rootProject.file(keystore)
                 storePassword = password
-                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").orElse("nextauth").get()
+                keyAlias = providers.environmentVariable("${prefix}_KEY_ALIAS").get()
                 // A PKCS12 keystore has one password for the store and its keys.
                 keyPassword = password
             }
