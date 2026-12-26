@@ -1,9 +1,12 @@
 package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import de.drehtuer.nextauth.domain.otp.OtpKey
 import de.drehtuer.nextauth.domain.otp.OtpParameters
 import de.drehtuer.nextauth.domain.vault.Vault
@@ -33,13 +36,17 @@ internal fun phoneWithEntries(): TestPhone {
 }
 
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.entryNamed(name: String) =
-    onNode(hasContentDescription(name, substring = true) and !hasContentDescription("Details", substring = true))
+internal fun ComposeUiTest.entryNamed(name: String) = onNode(
+    // The entry with the visible code has a text in place of the description.
+    (hasContentDescription(name, substring = true) or hasText(name, substring = true)) and
+        hasClickAction() and !hasContentDescription("Details", substring = true),
+)
 
 /** What a screen reader says for the entry. */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.spoken(name: String) =
-    entryNamed(name).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+internal fun ComposeUiTest.spoken(name: String) = entryNamed(name).fetchSemanticsNode().config.run {
+    getOrNull(SemanticsProperties.ContentDescription)?.single() ?: this[SemanticsProperties.Text].single().text
+}
 
 /** Lets the time on the [phone] go on. */
 @OptIn(ExperimentalTestApi::class)

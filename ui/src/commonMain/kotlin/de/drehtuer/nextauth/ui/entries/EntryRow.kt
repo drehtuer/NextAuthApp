@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,8 +100,7 @@ internal fun EntryRow(
                     onClick = if (content.parameters == null) onDetails else onToggle,
                 )
                 .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                // Read as one, and without being announced while the time goes on.
-                .clearAndSetSemantics { contentDescription = spokenText(content, code, folder) },
+                .spoken(spokenText(content, code, folder), code),
             Arrangement.spacedBy(16.dp),
             Alignment.CenterVertically,
         ) {
@@ -207,6 +209,24 @@ private fun CopyButton(isCopied: Boolean, background: Color, foreground: Color, 
     ) {
         SilentIcon(if (isCopied) Res.drawable.ic_check else Res.drawable.ic_copy, Modifier.size(20.dp))
         if (!isFontLarge()) Text(text, Modifier.padding(start = 8.dp).clearAndSetSemantics {})
+    }
+}
+
+/**
+ * Has a screen reader say only the [text]. TalkBack repeats a description with the focus when it changes, and one with
+ * the seconds of the [code] always does. It does not repeat a text, so this is announced once, when the code appears.
+ */
+@Composable
+private fun Modifier.spoken(text: String, code: CurrentCode?): Modifier {
+    val now = code?.run { digits to validity.seconds }
+    val atFirst = remember(code == null) { now }
+    return clearAndSetSemantics {
+        if (now == null) {
+            contentDescription = text
+        } else {
+            this.text = AnnotatedString(text)
+            if (now == atFirst) liveRegion = LiveRegionMode.Polite
+        }
     }
 }
 
