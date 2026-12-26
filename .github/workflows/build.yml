@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: ghcr.io/drehtuer/android:latest@sha256:1a9d9c0a35c0bc9dce80405d593ca028b0d5141c2db0dd91797de7dc6b58a390
+      image: ghcr.io/drehtuer/android:latest@sha256:052341f229d0462ecbecd2a7e01d6e17764c6f719029b167e5448f4feabc7371
     env:
       # Only whether the token exists; the token itself goes to the scan step alone. Forks have no secrets.
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: ghcr.io/drehtuer/android:latest@sha256:1a9d9c0a35c0bc9dce80405d593ca028b0d5141c2db0dd91797de7dc6b58a390
+      image: ghcr.io/drehtuer/android:latest@sha256:052341f229d0462ecbecd2a7e01d6e17764c6f719029b167e5448f4feabc7371
       options: --user root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
