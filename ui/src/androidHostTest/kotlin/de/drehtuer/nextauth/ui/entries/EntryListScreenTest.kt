@@ -9,7 +9,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import de.drehtuer.nextauth.ui.showApp
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,12 +61,29 @@ class EntryListScreenTest {
         assertEquals("Long, alice, 1 4 0 5 0 4 7 1, 29 seconds left. Hide the code", spoken("Long"))
     }
 
+    /**
+     * TalkBack repeats an item with the focus when its description or state changes, but not when its text does. In a
+     * live region, it reads every change.
+     */
     @Test
-    fun `the countdown is not announced`() = list {
+    fun `a code is announced once when it appears, and the countdown never`() = list {
+        fun announced() = entryNamed("GitHub").fetchSemanticsNode().config.run {
+            listOf(
+                SemanticsProperties.ContentDescription,
+                SemanticsProperties.StateDescription,
+                SemanticsProperties.ProgressBarRangeInfo,
+            ).forEach { assertNull(getOrNull(it)) }
+            getOrNull(SemanticsProperties.LiveRegion) != null
+        }
         entryNamed("GitHub").performClick()
-        val config = entryNamed("GitHub").fetchSemanticsNode().config
-        assertNull(config.getOrNull(SemanticsProperties.LiveRegion))
-        assertNull(config.getOrNull(SemanticsProperties.StateDescription))
-        assertNull(config.getOrNull(SemanticsProperties.ProgressBarRangeInfo))
+        assertTrue(announced())
+        // Until after the next code appears.
+        repeat(31) {
+            pass(phone, 1)
+            assertFalse(announced(), "after ${it + 1} s")
+        }
+        entryNamed("GitHub").performClick()
+        entryNamed("GitHub").performClick()
+        assertTrue(announced())
     }
 }

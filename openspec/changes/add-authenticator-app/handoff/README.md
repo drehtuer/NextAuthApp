@@ -395,7 +395,7 @@ The names are those of the code.
 | Control | Label |
 | --- | --- |
 | Entry | "Show the code of {provider}, {account}"; among the favourites and in search results followed by "in {folder}", and for a favourite by "favourite" |
-| Entry with its code | "{provider}, {account}, {digits one by one}, {seconds} seconds left. Hide the code". Read once when it gets the focus, not while the time runs. |
+| Entry with its code | "{provider}, {account}, {digits one by one}, {seconds} seconds left. Hide the code". Read once when it appears or gets the focus, not while the time runs. |
 | Entry without a code | "Open the details of {provider}, {account}" |
 | Entry while selecting | "Select {provider}, {account}", and "selected" |
 | `ic_more` of an entry | "Details of {provider}, {account}" |
