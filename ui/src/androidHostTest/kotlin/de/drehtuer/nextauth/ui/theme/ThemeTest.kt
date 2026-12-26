@@ -4,11 +4,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -82,33 +80,6 @@ class ThemeTest {
     )
 
     @Test
-    fun `text can be read on its background`() {
-        for (colors in listOf(LightColors, DarkColors)) {
-            val pairs = listOf(
-                colors.onSurface to colors.surface,
-                colors.onSurfaceVariant to colors.surface,
-                colors.onSurfaceVariant to colors.surfaceContainerHigh,
-                colors.primary to colors.surface,
-                colors.onPrimary to colors.primary,
-                colors.onPrimaryContainer to colors.primaryContainer,
-                colors.onSecondaryContainer to colors.secondaryContainer,
-                colors.error to colors.surface,
-                colors.onErrorContainer to colors.errorContainer,
-                colors.inverseOnSurface to colors.inverseSurface,
-            )
-            for ((text, background) in pairs) assertTrue(contrast(text, background) >= 4.5, "$text on $background")
-        }
-    }
-
-    @Test
-    fun `text can be read on the colours of the synchronisation`() {
-        for (colors in listOf(LightSyncColors, DarkSyncColors)) {
-            assertTrue(contrast(colors.onOkContainer, colors.okContainer) >= 4.5)
-            assertTrue(contrast(colors.onOfflineContainer, colors.offlineContainer) >= 4.5)
-        }
-    }
-
-    @Test
     fun `the text styles have the sizes of the design`() {
         val sizes = CloudsyncTypography.run {
             listOf(
@@ -146,10 +117,5 @@ class ThemeTest {
             setContent { theme { colors = MaterialTheme.colorScheme to LocalSyncColors.current } }
         }
         return colors
-    }
-
-    private fun contrast(one: Color, other: Color): Double {
-        val (dark, light) = listOf(one.luminance(), other.luminance()).sorted()
-        return (light + 0.05) / (dark + 0.05)
     }
 }

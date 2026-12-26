@@ -454,6 +454,10 @@ screen. Back leads from a folder to the one above it, and ends a search. `ListPo
 search while another screen is shown, until the app is locked. New entries come into the open folder unless another one
 is chosen. While entries are selected, only those are shown, and back ends that. The order of the list
 is part of the settings of the phone, and a choice in the sort sheet is saved at once.
+* The screens make room for the keyboard themselves. `MainActivity` therefore uses `adjustResize`, so that Android does
+not move the window as well. A field with the focus scrolls to its problem, so that the keyboard does not hide it.
+* Every control has a name for screen readers, and every screen, sheet and dialog a heading, except the search and
+menus. `showApp` checks this at the end of each test of the whole app, and before clicks on texts.
 * The sync status is a sheet over `EntryList` or `Settings`. It asks for a changed passphrase and whether to upload a
 missing file again.
 * While the user disconnects, or the vaults are uploaded or merged, the user cannot leave the screen.

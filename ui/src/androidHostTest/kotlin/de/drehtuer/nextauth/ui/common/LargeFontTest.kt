@@ -5,13 +5,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import de.drehtuer.nextauth.domain.otp.CodeValidity
 import de.drehtuer.nextauth.domain.vault.testContent
@@ -23,6 +30,7 @@ import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_cloud
 import de.drehtuer.nextauth.ui.theme.NextAuthTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
@@ -78,5 +86,27 @@ class LargeFontTest {
     }) {
         val button = onNodeWithText("Open one from Nextcloud").getUnclippedBoundsInRoot()
         assertTrue(button.width < 300.dp, "${button.width}")
+    }
+
+    @Test
+    fun `the longest title of a screen is not cut off`() = show({ TopBar("Change the passphrase", onBack = {}) }) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        onNodeWithText("Change the passphrase")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertFalse(layout.isLineEllipsized(0))
+        assertTrue(layout.layoutInput.style.fontSize >= 16.sp, "${layout.layoutInput.style.fontSize}")
+    }
+
+    @Test
+    fun `a row keeps its height when its code appears`() {
+        val heights = listOf(null, CurrentCode("123456", CodeValidity(30.seconds, 30.seconds))).map { code ->
+            var height = 0.dp
+            show({ EntryRow(testContent("GitHub"), code, isCopied = false, {}, {}, {}) }) {
+                height = onAllNodes(hasClickAction()).onFirst().getUnclippedBoundsInRoot().height
+            }
+            height
+        }
+        assertEquals(heights.first(), heights.last())
     }
 }
