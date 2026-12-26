@@ -101,7 +101,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 ## 12. Apply the design
 
 - [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (all screens exist now; open: a last comparison of every state)
-- [ ] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size (done at 200 % for the screens that exist, except the running camera; open: screen reader, contrast, and the screens of 12.1 that are still to come)
+- [ ] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size (done: 200 % for the screens that existed then, except the running camera; contrast of all colour pairs; names, headings and touch areas of the controls, on a Pixel 5 and in all tests of the app; open: listening to TalkBack, 200 % for the screens added since)
 
 ## 13. Integration checks
 
