@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 30
     # The shared build container, the same image as in build.yml.
     container:
-      image: ghcr.io/drehtuer/android:latest@sha256:1a9d9c0a35c0bc9dce80405d593ca028b0d5141c2db0dd91797de7dc6b58a390
+      image: ghcr.io/drehtuer/android:latest@sha256:052341f229d0462ecbecd2a7e01d6e17764c6f719029b167e5448f4feabc7371
     permissions:
       contents: read
       # Build provenance for the APK.
