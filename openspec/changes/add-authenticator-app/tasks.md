@@ -105,7 +105,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 13. Integration checks
 
-- [ ] 13.1 Go through the loss of a phone: open the vault on a fresh installation from Nextcloud and from an exported file, and in KeePassXC (device; the fresh installation can be on a Pixel 5 with Android 17); verify that all codes match (done: from Nextcloud on a fresh Pixel 5; open: from an exported file, and in KeePassXC)
+- [x] 13.1 Go through the loss of a phone: open the vault on a fresh installation from Nextcloud and from an exported file, and in KeePassXC (device; the fresh installation can be on a Pixel 5 with Android 17); verify that all codes match (done: from Nextcloud on a fresh Pixel 5 and Pixel 10a; from an exported file on a fresh Pixel 5, with made-up entries; the user's own export in KeePassXC)
 - [ ] 13.2 Check logs, app storage and network traffic for keys, codes, account names and foreign servers (device); verify that none are found
 - [x] 13.3 Run a security review of vault, lock and sync; verify that every finding is fixed or accepted by the user (done: all 17 findings are fixed or accepted, and release 0.1.0, signed with the shared key, runs on the Pixel 10a and the Pixel 5; the codes on both match)
 
