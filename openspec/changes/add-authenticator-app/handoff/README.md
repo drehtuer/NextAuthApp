@@ -458,6 +458,10 @@ After the security review:
 - A file that would block the app while its key is derived has the texts "This file takes too long to open" / "Its settings ask for far more work than this phone can do. Lower them in your KeePass app and save the file again." and, in the sync status, "The file on your Nextcloud takes too long to open" / "It was not changed. Your vault on this phone is complete. If you use another KeePass app, lower the settings of the file there.", in the places of "needs too much memory".
 - Changing the quick unlock method in the settings first asks to unlock again, with the dialog of showing a key: "Unlock to change this" / "Whoever changes how the app is unlocked can open all your codes."
 
+With a large font (150 % and more):
+
+- The title of a top bar gets smaller, down to 16 sp, before it is cut off. At 200 %, "Change the passphrase" needs this.
+
 ## Open questions
 
 None. The design needs no change of the screens and transitions in `docs/architecture.adoc`.

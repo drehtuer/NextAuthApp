@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -162,11 +163,12 @@ class TestPhone(vault: Vault? = null) : Platform {
     fun storedVault(passphrase: String = PASSPHRASE): Vault = storage.storedVault(passphrase)
 }
 
-/** Shows the app of [phone] for the [test]. */
+/** Shows the app of [phone] for the [test], and checks the screen that it ends on for users of a screen reader. */
 @OptIn(ExperimentalTestApi::class)
 fun showApp(phone: TestPhone, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
     setContent { App(phone.app, phone) }
     test()
+    assertUsableWithScreenReader()
 }
 
 /** Enters [pin] with the keys of the app and confirms it. */
@@ -178,4 +180,7 @@ fun ComposeUiTest.enterPin(pin: String) {
 
 /** Clicks on [text] in the content of the screen. */
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.click(text: String) = onNodeWithText(text).performScrollTo().performClick()
+fun ComposeUiTest.click(text: String): SemanticsNodeInteraction {
+    assertUsableWithScreenReader()
+    return onNodeWithText(text).performScrollTo().performClick()
+}

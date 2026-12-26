@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -47,7 +49,7 @@ internal fun Question(
         }
     },
     icon = icon?.let { { SilentIcon(it, tint = MaterialTheme.colorScheme.error) } },
-    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+    title = { Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge) },
     text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp), content = content) },
     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     textContentColor = MaterialTheme.colorScheme.onSurface,

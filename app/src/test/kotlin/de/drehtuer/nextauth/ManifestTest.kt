@@ -1,9 +1,11 @@
 package de.drehtuer.nextauth
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.XmlResourceParser
+import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.assertEquals
 import org.junit.Test
@@ -52,5 +54,15 @@ class ManifestTest {
                 section = name
             }
         }
+    }
+
+    /** The screens make room for it themselves. Android would otherwise also move the window, and hide the field. */
+    @Test
+    fun `the keyboard does not move the window`() {
+        val activity = ComponentName(context, MainActivity::class.java)
+        assertEquals(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+            context.packageManager.getActivityInfo(activity, 0).softInputMode,
+        )
     }
 }

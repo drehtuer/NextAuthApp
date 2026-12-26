@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,7 +31,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import de.drehtuer.nextauth.domain.otp.groupedForReading
 import de.drehtuer.nextauth.domain.vault.EntryContent
 import de.drehtuer.nextauth.ui.common.IconAction
@@ -44,9 +47,19 @@ import de.drehtuer.nextauth.ui.icons.ic_copy
 import de.drehtuer.nextauth.ui.icons.ic_more
 import de.drehtuer.nextauth.ui.icons.ic_star_filled
 import de.drehtuer.nextauth.ui.theme.CodeStyle
+import kotlin.math.ceil
 
 /** High enough for a code, so that the list does not move when one appears. */
-private val ROW_HEIGHT = 72.dp
+private val MIN_ROW_HEIGHT = 72.dp
+
+/** Enough for the two names, which with a large font are higher than the code that takes their place. */
+@Composable
+private fun rowHeight(): Dp = with(LocalDensity.current) {
+    // Android enlarges small sizes more than large ones. A line grows like its font, up to a whole pixel.
+    val names = MaterialTheme.typography.run { listOf(bodyLarge, bodyMedium) }
+        .sumOf { ceil(it.fontSize.toPx() * (it.lineHeight.value / it.fontSize.value)).toInt() }
+    max(MIN_ROW_HEIGHT, names.toDp() + 16.dp)
+}
 
 /**
  * An entry of the list, with its [code] if this is revealed. An entry that has none leads to its details. The [folder]
@@ -71,13 +84,13 @@ internal fun EntryRow(
         else -> colors.primaryContainer to colors.onPrimaryContainer
     }
     Row(
-        Modifier.fillMaxWidth().background(background).heightIn(min = ROW_HEIGHT),
+        Modifier.fillMaxWidth().background(background).heightIn(min = rowHeight()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier
                 .weight(1f)
-                .heightIn(min = ROW_HEIGHT)
+                .heightIn(min = rowHeight())
                 .combinedClickable(
                     onLongClickLabel = "Select",
                     onLongClick = onSelect,
@@ -119,7 +132,7 @@ internal fun SelectableRow(content: EntryContent, isSelected: Boolean, folder: S
         Modifier
             .fillMaxWidth()
             .background(if (isSelected) colors.primaryContainer else Color.Transparent)
-            .heightIn(min = ROW_HEIGHT)
+            .heightIn(min = rowHeight())
             .selectable(isSelected, role = Role.Checkbox, onClick = onToggle)
             .padding(16.dp, 8.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Select ${spokenName(content, folder)}" },

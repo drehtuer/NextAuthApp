@@ -2,11 +2,16 @@ package de.drehtuer.nextauth.ui.common
 
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,10 +31,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +54,7 @@ import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_error
 import de.drehtuer.nextauth.ui.icons.ic_hidden
 import de.drehtuer.nextauth.ui.icons.ic_visible
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * A field for text that is no secret. Below it is the [problem] of its content, or else the [hint]. The Enter
@@ -150,6 +159,27 @@ internal fun ProblemText(text: String, modifier: Modifier = Modifier) = Row(
     Text(text, color = color, style = smallStyle())
 }
 
+/**
+ * Scrolls to it while its field [has the focus][isFocused], when it appears and when the keyboard changes its height.
+ * By itself, only the line of the input stays in view.
+ */
+@Composable
+private fun Modifier.keptInView(isFocused: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(isFocused, keyboard, density) {
+        if (isFocused) {
+            snapshotFlow { keyboard.getBottom(density) }.collectLatest {
+                // The screen gets its new height in this frame.
+                withFrameNanos {}
+                requester.bringIntoView()
+            }
+        }
+    }
+    return bringIntoViewRequester(requester)
+}
+
 private fun Modifier.asHighAsAllFields() = fillMaxWidth().defaultMinSize(minHeight = 56.dp)
 
 @Composable
@@ -175,9 +205,10 @@ private fun decorator(
     trailing: (@Composable () -> Unit)? = null,
 ): TextFieldDecorator {
     val colors = OutlinedTextFieldDefaults.colors(errorTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant)
+    val isFocused by interactions.collectIsFocusedAsState()
     val below: (@Composable () -> Unit)? = when {
         problem != null -> {
-            { ProblemText(problem) }
+            { ProblemText(problem, Modifier.keptInView(isFocused)) }
         }
         hint != null -> {
             { Text(hint, style = smallStyle()) }

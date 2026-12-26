@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.drehtuer.nextauth.ui.icons.Res
 import de.drehtuer.nextauth.ui.icons.ic_back
 import de.drehtuer.nextauth.ui.icons.ic_close
@@ -67,7 +70,17 @@ internal fun TopBar(
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
     actions: @Composable RowScope.() -> Unit = {},
 ) = TopAppBar(
-    title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    title = {
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            // The bar has only one line. A large title gets a little smaller before it is cut off.
+            autoSize = TextAutoSize.StepBased(MIN_TITLE_SIZE, MaterialTheme.typography.titleLarge.fontSize)
+                .takeIf { isFontLarge() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    },
     navigationIcon = {
         if (onBack != null) {
             IconAction(if (isClosed) Res.drawable.ic_close else Res.drawable.ic_back, backLabel, onClick = onBack)
@@ -76,6 +89,8 @@ internal fun TopBar(
     actions = actions,
     colors = colors,
 )
+
+private val MIN_TITLE_SIZE = 16.sp
 
 /** The [content] at the upper and the [bottom] at the lower end. If there is no room for both, they scroll. */
 @Composable
