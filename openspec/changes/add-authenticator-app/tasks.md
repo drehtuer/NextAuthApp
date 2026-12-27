@@ -61,7 +61,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 7.3 Tests, then the screens for quick unlock setup, unlocking and removing the vault; verify the matching `app-lock` and `vault` scenarios
 - [x] 7.4 Tests, then the entry list with revealing one code at a time, countdown circle, expiry warning, copying and screen reader texts; verify the `otp-codes` scenarios
 - [x] 7.5 Tests, then manual input of an entry; verify the scenarios for manual input and duplicates
-- [ ] 7.6 Compare the codes of several test accounts with KeePassXC and Google Authenticator (device); verify that they are identical
+- [x] 7.6 Compare the codes of several test accounts with KeePassXC and Google Authenticator (device); verify that they are identical
 
 ## 8. Scanning and Google import
 
@@ -100,7 +100,7 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 
 ## 12. Apply the design
 
-- [ ] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass (all screens exist now; open: a last comparison of every state)
+- [x] 12.1 Apply the Claude Design handoff to all screens; verify against every state of D11 and that all UI tests still pass
 - [x] 12.2 Check font scaling, screen reader and contrast (device); verify that all functions are usable at 200 % font size (done: 200 % for all screens, on the JVM for those added later, except the running camera; contrast of all colour pairs; names, headings and touch areas of the controls, on a Pixel 5 and in all tests of the app; the user listened to TalkBack on the Pixel 5, on the lock screen, in the list, details and settings; the two faults it showed are fixed)
 
 ## 13. Integration checks

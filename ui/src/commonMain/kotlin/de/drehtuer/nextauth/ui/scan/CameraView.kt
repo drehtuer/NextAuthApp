@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import de.drehtuer.nextauth.domain.qr.FoundCode
 import de.drehtuer.nextauth.ui.Platform
@@ -81,7 +83,8 @@ private fun CameraPicture(
     Box(
         Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.extraLarge).onSizeChanged { size = it },
     ) {
-        platform.Camera(camera::seen, Modifier.matchParentSize())
+        val name = Modifier.semantics { contentDescription = "Camera picture" }
+        platform.Camera(camera::seen, Modifier.matchParentSize().then(name))
         CodeHighlights(shown, onChoose, Modifier.matchParentSize())
     }
     hint(shown.isNotEmpty())

@@ -64,7 +64,7 @@ private fun Explanation(model: ImportModel, platform: Platform, onBack: () -> Un
     onBack,
     bottom = {
         MainButton(SCAN_CODES, icon = Res.drawable.ic_scan, onClick = model::scan)
-        TonalButton(CHOOSE_IMAGES, Res.drawable.ic_image, platform::pickImages)
+        TonalButton(CHOOSE_IMAGES, icon = Res.drawable.ic_image, onClick = platform::pickImages)
     },
 ) {
     ReadingProblem(model)

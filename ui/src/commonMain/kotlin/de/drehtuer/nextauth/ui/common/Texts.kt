@@ -39,10 +39,10 @@ internal fun OneLine(
     overflow: TextOverflow = TextOverflow.Ellipsis,
 ) = Text(text, modifier, color, style = style, maxLines = 1, overflow = overflow)
 
-/** The title of a part of the screen, with an [icon] before it if there is one. */
+/** The title of a part of the screen, with an [icon] before it if there is one. The content follows 8 dp below. */
 @Composable
 internal fun SectionTitle(text: String, icon: DrawableResource? = null) = Row(
-    Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp).semantics(mergeDescendants = true) { heading() },
+    Modifier.padding(horizontal = 8.dp).semantics(mergeDescendants = true) { heading() },
     Arrangement.spacedBy(8.dp),
     Alignment.CenterVertically,
 ) {

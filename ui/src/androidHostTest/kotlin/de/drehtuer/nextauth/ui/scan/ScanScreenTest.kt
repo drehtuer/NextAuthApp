@@ -62,7 +62,8 @@ class ScanScreenTest {
     @Test
     fun `does not ask if the camera is already allowed`() {
         phone.cameraAccess.value = CameraAccess.ALLOWED
-        onScreen { onNodeWithText("Camera picture").assertIsDisplayed() }
+        // Its name for screen readers.
+        onScreen { onNodeWithContentDescription("Camera picture").assertIsDisplayed() }
         assertEquals(emptyList(), phone.requests)
     }
 

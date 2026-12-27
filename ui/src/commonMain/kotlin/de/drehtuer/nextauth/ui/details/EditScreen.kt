@@ -19,6 +19,7 @@ internal fun EditScreen(model: EntryDetailsModel, editing: EntryEditing, onBack:
     "Edit",
     onBack,
     isClosed = true,
+    gap = 12.dp,
     bottom = { MainButton("Save", isBusy = model.isBusy, onClick = model::save) },
 ) {
     FailureBanner(model.change, model::save)

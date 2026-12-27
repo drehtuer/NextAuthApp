@@ -28,7 +28,7 @@ import java.util.UUID
 /** Folders beside each other. A single one is as wide as if there was another one, unless the font is large. */
 @Composable
 internal fun FolderTiles(tiles: List<FolderTile>, onOpen: (UUID) -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         for (tile in tiles) Tile(tile, Modifier.weight(1f)) { onOpen(tile.id) }
         if (tiles.size == 1 && !isFontLarge()) Spacer(Modifier.weight(1f))
     }

@@ -58,7 +58,7 @@ internal fun QuickUnlockSetupScreen(model: QuickUnlockSetupModel, onBack: (() ->
 @Composable
 private fun Steps(model: QuickUnlockSetupModel, onBack: (() -> Unit)?) = when {
     model.isEnteringPin -> PinStep(model)
-    onBack == null -> FrameWithoutBar(bottom = { Confirm(model) }) {
+    onBack == null -> FrameWithoutBar(sides = 16.dp, bottom = { Confirm(model) }) {
         Text(
             "How do you want to unlock?",
             Modifier.semantics { heading() },
@@ -139,7 +139,7 @@ private fun Method(
         border = BorderStroke(2.dp, colors.primary).takeIf { isSelected },
     ) {
         Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            SilentIcon(icon)
+            SilentIcon(icon, tint = if (isSelected) colors.onPrimaryContainer else colors.onSurface)
             Column(Modifier.weight(1f)) {
                 Text(
                     method.title,

@@ -36,7 +36,7 @@ internal fun DetailRow(
 ) {
     if (text.isEmpty()) return
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp, bottom = 8.dp).semantics(true) {}) {
@@ -61,7 +61,7 @@ internal fun InfoRow(
     tint: Color = MaterialTheme.colorScheme.primary,
     trailing: @Composable () -> Unit = {},
 ) = Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp, 8.dp),
+    modifier.fillMaxWidth().heightIn(min = if (text == null) 56.dp else 64.dp).padding(16.dp, 8.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {

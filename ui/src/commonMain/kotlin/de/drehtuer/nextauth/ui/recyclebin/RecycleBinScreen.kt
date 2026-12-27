@@ -161,7 +161,11 @@ private fun DeletedItem(model: RecycleBinModel, item: RecycledItem) = Row(
     IconAction(Res.drawable.ic_restore, "Restore ${item.name}", tint = MaterialTheme.colorScheme.primary) {
         model.restore(item)
     }
-    IconAction(Res.drawable.ic_delete, "Delete ${item.name} permanently") {
+    IconAction(
+        Res.drawable.ic_delete,
+        "Delete ${item.name} permanently",
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
         model.ask(PermanentDeletion.One(item))
     }
 }

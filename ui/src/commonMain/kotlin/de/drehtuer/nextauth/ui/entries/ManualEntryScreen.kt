@@ -2,6 +2,7 @@ package de.drehtuer.nextauth.ui.entries
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ internal fun ManualEntryScreen(model: ManualEntryModel, onBack: () -> Unit) {
     ScreenFrame(
         "Type the key",
         onBack,
+        gap = 12.dp,
         bottom = { MainButton("Add the entry", isBusy = model.isBusy, onClick = model::add) },
     ) {
         model.adding.failure?.let { ProblemBanner(it.failureNotice, "Try again", model.adding::save) }
@@ -69,6 +71,7 @@ private fun AdvancedSettings(model: ManualEntryModel) = Column(verticalArrangeme
     SectionTitle("Advanced settings")
     Text(
         "Change these only if the website tells you to.",
+        Modifier.padding(horizontal = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )

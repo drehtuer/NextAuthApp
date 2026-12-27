@@ -24,7 +24,7 @@ internal const val LICENCES = "Licences"
 @Composable
 internal fun LicencesScreen(onBack: () -> Unit) = ScreenFrame(LICENCES, onBack) {
     RowGroup { LicenceRow("NextAuth", "GPL-3.0") { AppLogo(Modifier.size(40.dp)) } }
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle("Libraries")
         RowGroup { for (library in libraries) LicenceRow(library.name, library.licence) }
     }

@@ -32,27 +32,31 @@ internal fun SortSheet(model: SortModel, order: SortOrder) = ModalBottomSheet(
 ) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 40.dp),
-        Arrangement.spacedBy(8.dp),
+        Arrangement.spacedBy(16.dp),
     ) {
         Text(
             "Sort",
-            Modifier.padding(8.dp).semantics { heading() },
+            Modifier.padding(horizontal = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
         FailureBanner(model.saving)
-        SectionTitle("Entries by")
-        Choices("Entries by", EntryOrder.entries, order.entries, { it.text }) { model.change(order.by(it)) }
-        Direction("Direction of the entries", order.entries == EntryOrder.ADDED, order.areEntriesDescending) {
-            model.change(order.copy(areEntriesDescending = it))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle("Entries by")
+            Choices("Entries by", EntryOrder.entries, order.entries, { it.text }) { model.change(order.by(it)) }
+            Direction("Direction of the entries", order.entries == EntryOrder.ADDED, order.areEntriesDescending) {
+                model.change(order.copy(areEntriesDescending = it))
+            }
         }
-        SectionTitle("Folders by")
-        Choices("Folders by", FolderOrder.entries, order.folders, { it.text }) { model.change(order.by(it)) }
-        Direction("Direction of the folders", order.folders == FolderOrder.CREATED, order.areFoldersDescending) {
-            model.change(order.copy(areFoldersDescending = it))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle("Folders by")
+            Choices("Folders by", FolderOrder.entries, order.folders, { it.text }) { model.change(order.by(it)) }
+            Direction("Direction of the folders", order.folders == FolderOrder.CREATED, order.areFoldersDescending) {
+                model.change(order.copy(areFoldersDescending = it))
+            }
         }
         Text(
             "Favourites are always sorted by provider and account.",
-            Modifier.padding(8.dp),
+            Modifier.padding(horizontal = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )

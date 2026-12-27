@@ -119,7 +119,7 @@ private fun SearchBar(search: TextFieldState, onClose: () -> Unit) = Row(
 }
 
 @Composable
-internal fun FoundText(count: Int) = QuietText(entriesText(count), Modifier.padding(8.dp))
+internal fun FoundText(count: Int) = QuietText(entriesText(count), Modifier.padding(horizontal = 8.dp))
 
 @Composable
 private fun QuietText(text: String, modifier: Modifier) = Text(
