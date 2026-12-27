@@ -399,7 +399,7 @@ The names are those of the code.
 | Entry without a code | "Open the details of {provider}, {account}" |
 | Entry while selecting | "Select {provider}, {account}", and "selected" |
 | `ic_more` of an entry | "Details of {provider}, {account}" |
-| Star | "Favourite" |
+| Star | "Favourite", with "On" or "Off", also after a change |
 | "Copy" | "Copy the code", then "Copied" |
 | Folder | "{name}, {number} entries" |
 | Top bar | "Search", "Lock now", "More", "Back", in a folder "Back to {folder above, or NextAuth}" |

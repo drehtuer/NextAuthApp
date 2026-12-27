@@ -1,7 +1,10 @@
 package de.drehtuer.nextauth.ui.entries
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -114,6 +117,16 @@ class FavouritesTest {
             click("Try again")
             waitForIdle()
             onNodeWithText("Favourite").assertIsOn()
+        }
+    }
+
+    /** Without words for the state, TalkBack is silent when the switch changes after the vault was saved. */
+    @Test
+    fun `a screen reader says whether an entry is a favourite`() = list {
+        onNodeWithContentDescription("Details of GitHub, alice").performClick()
+        for (state in listOf("Off", "On", "Off")) {
+            onNodeWithText("Favourite").assert(expectValue(SemanticsProperties.StateDescription, state)).performClick()
+            waitForIdle()
         }
     }
 }

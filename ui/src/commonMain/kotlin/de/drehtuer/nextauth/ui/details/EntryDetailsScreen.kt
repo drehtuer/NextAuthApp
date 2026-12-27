@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.vault.VaultEntry
 import de.drehtuer.nextauth.domain.vault.folderChoices
@@ -144,6 +146,8 @@ private fun Details(
 private fun FavouriteRow(isFavourite: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier
         .toggleable(isFavourite, role = Role.Switch, onValueChange = onChange)
+        // The switch changes when the vault is saved, and TalkBack only speaks of that if there are words for it.
+        .semantics { stateDescription = if (isFavourite) "On" else "Off" }
         .fillMaxWidth()
         .heightIn(min = 64.dp)
         .padding(16.dp, 8.dp),
