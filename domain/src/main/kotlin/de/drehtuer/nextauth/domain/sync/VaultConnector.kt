@@ -22,6 +22,7 @@ import de.drehtuer.nextauth.domain.vault.VaultStore
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /** What the phone has stored: its vault, and the connection with Nextcloud. */
@@ -113,7 +114,7 @@ class VaultConnector(
         is DownloadResult.Downloaded -> when (val decoded = phone.vault.decode(download.file, hash)) {
             is DecodeResult.Opened -> {
                 val data = SyncData(path, download.etag, FileDigest.of(download.file), now())
-                openStored(download.file, hash, account, data)
+                openStored(download.file, decoded, hash, account, data)
             }
             is DecodeResult.Failed -> decoded.problem.toOutcome().toResult()
         }
@@ -121,14 +122,20 @@ class VaultConnector(
         DownloadResult.Missing, DownloadResult.Unchanged -> failed(ConnectProblem.NoVault)
     }
 
+    /** Stores the [file] as it is, unless it has an old format. Then the next cycle uploads the new one. */
     private suspend fun openStored(
         file: ByteArray,
+        decoded: DecodeResult.Opened,
         hash: PassphraseHash,
         account: NextcloudAccount,
         data: SyncData,
     ): ConnectResult {
-        storedFile = file
-        val stored = phone.vault.save(file)
+        // Not to be cancelled in between, so that it is always known what has to be removed.
+        val stored = withContext(NonCancellable) {
+            val result = if (decoded.isOldFormat) phone.vault.save(decoded.vault, hash) else phone.vault.save(file)
+            storedFile = if (result == StoreResult.STORED) phone.vault.file() else null
+            result
+        }
         val opened = if (stored == StoreResult.STORED) phone.opener.open(hash) as? OpenResult.Opened else null
         val result = if (opened == null) null else store(account, data)
         if (opened != null && result is ConnectResult.Connected) return ConnectResult.Connected(opened.session)
@@ -150,7 +157,7 @@ class VaultConnector(
         if (removesVault) removeStoredFile()
     }
 
-    /** Only if it is still exactly the file from the server. */
+    /** Only if it is still exactly the file that was stored for the connection. */
     private suspend fun removeStoredFile() {
         val file = storedFile
         if (file != null && phone.vault.file().contentEquals(file)) phone.vault.delete()

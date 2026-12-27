@@ -217,6 +217,19 @@ class VaultSessionTest {
     }
 
     @Test
+    fun `a received version in an old format is stored in the current one`() = runTest {
+        files.vault = codec.encode(vault, hash)
+        val session = session()
+        val content = vault.withEntry("There")
+        val old =
+            ReceivedVault(codec.encodeOld(content, hash), content, hash, isNewPassphrase = false, isOldFormat = true)
+        assertEquals(ChangeResult.SAVED, session.receive(old))
+        assertEquals(DecodeResult.Opened(content), codec.decode(checkNotNull(files.vault), hash))
+        assertEquals(content, session.vault.value)
+        assertEquals(0, session.edits.value)
+    }
+
+    @Test
     fun `an old version that comes back takes nothing away`() = runTest {
         files.vault = codec.encode(vault, hash)
         val session = session()

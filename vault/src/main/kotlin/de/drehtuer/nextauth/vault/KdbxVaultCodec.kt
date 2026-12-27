@@ -25,7 +25,8 @@ class KdbxVaultCodec : VaultCodec {
     }
 
     private fun decodeContent(file: ByteArray, hash: PassphraseHash, isKdbx3: Boolean): DecodeResult = try {
-        DecodeResult.Opened(KdbxReader(KeePassDatabase.decode(file.inputStream(), credentials(hash))).read())
+        val database = KeePassDatabase.decode(file.inputStream(), credentials(hash))
+        DecodeResult.Opened(KdbxReader(database).read(), isOldFormat = isKdbx3)
     } catch (_: CryptoError.InvalidKey) {
         DecodeResult.Failed(DecodeProblem.WRONG_PASSPHRASE)
     } catch (_: OutOfMemoryError) {

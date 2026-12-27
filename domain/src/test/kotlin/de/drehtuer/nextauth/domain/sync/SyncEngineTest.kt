@@ -86,6 +86,20 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `a file in an old format is replaced on both sides`() = runTest {
+        val (a, b) = twoDevices()
+        a.add("New")
+        remote.put(codec.encodeOld(checkNotNull(a.session.vault.value), hash))
+        assertEquals(SyncOutcome.Done, b.sync())
+        assertEquals(setOf("New"), b.providers())
+        assertEquals(listOf("download", "upload"), remote.requests)
+        assertContentEquals(remote.file, b.files.vault)
+        val stored = codec.decode(checkNotNull(remote.file), hash) as DecodeResult.Opened
+        assertFalse(stored.isOldFormat)
+        assertFalse(b.hasUnsentChanges())
+    }
+
+    @Test
     fun `an old version that is put back on the server is replaced again`() = runTest {
         val (a, b) = twoDevices()
         val old = remote.file

@@ -26,6 +26,7 @@ import de.drehtuer.nextauth.domain.vault.testEntry
 import de.drehtuer.nextauth.domain.vault.testFolder
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
@@ -154,6 +155,22 @@ class VaultConnectorTest {
         val digest = FileDigest.of(checkNotNull(remote.file))
         assertEquals(SyncData(path, remote.etag, digest, TEST_TIME), syncStore.data)
         assertEquals(listOf("download", "download"), remote.requests)
+    }
+
+    @Test
+    fun `an empty phone stores an old format of the server in the current one`() = runTest {
+        val old = codec.encodeOld(vault("Server"), serverHash)
+        remote.put(old)
+        val connector = connector()
+        val result = assertIs<ConnectResult.Connected>(connector.useExisting(TEST_ACCOUNT, path, serverHash))
+        assertEquals(setOf("Server"), result.openedVault?.vault?.value?.providers())
+        val stored = codec.decode(checkNotNull(files.vault), serverHash)
+        assertFalse(assertIs<DecodeResult.Opened>(stored).isOldFormat)
+        // The next cycle uploads it, because only the old file is known as synchronised.
+        assertContentEquals(old, remote.file)
+        assertEquals(FileDigest.of(old), syncStore.data?.digest)
+        connector.forget(TEST_ACCOUNT, removesVault = true)
+        assertNull(files.vault)
     }
 
     @Test

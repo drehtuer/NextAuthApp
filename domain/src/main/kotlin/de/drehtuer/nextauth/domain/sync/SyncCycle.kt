@@ -66,7 +66,7 @@ internal class SyncCycle(
             when (val result = session.decode(file, candidate)) {
                 is DecodeResult.Opened -> {
                     val isNewPassphrase = candidate !in known
-                    val received = ReceivedVault(file, result.vault, candidate, isNewPassphrase)
+                    val received = ReceivedVault(file, result.vault, candidate, isNewPassphrase, result.isOldFormat)
                     return session.receive(received).toOutcome()
                 }
                 is DecodeResult.Failed ->
