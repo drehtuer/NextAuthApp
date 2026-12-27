@@ -47,10 +47,10 @@ internal fun AddSheet(actions: AddActions, onClose: () -> Unit) = ModalBottomShe
             onChoose()
         },
     )
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         Text(
             "Add an entry",
-            Modifier.padding(16.dp, 8.dp).semantics { heading() },
+            Modifier.padding(8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
         val line = Modifier.padding(start = 56.dp)

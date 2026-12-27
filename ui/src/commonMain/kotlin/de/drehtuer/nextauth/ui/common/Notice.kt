@@ -37,10 +37,9 @@ internal fun ProblemBanner(notice: Notice, action: String? = null, onAction: () 
     MaterialTheme.colorScheme.onErrorContainer,
     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
 ) {
-    if (action !=
-        null
-    ) {
-        EdgeButton(action, Modifier, color = MaterialTheme.colorScheme.onErrorContainer, onClick = onAction)
+    if (action != null) {
+        val color = MaterialTheme.colorScheme.onErrorContainer
+        EdgeButton(action, Modifier.padding(top = 8.dp), color = color, onClick = onAction)
     }
 }
 

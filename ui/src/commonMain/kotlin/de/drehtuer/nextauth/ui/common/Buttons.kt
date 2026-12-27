@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,6 +31,10 @@ import org.jetbrains.compose.resources.DrawableResource
 
 private fun Modifier.asHighAsAllButtons() = heightIn(min = 48.dp)
 
+@Composable
+private fun ColorScheme.filled(background: Color, foreground: Color) =
+    ButtonDefaults.buttonColors(background, foreground, surfaceContainerHigh, onSurfaceVariant)
+
 /** What the screen is for. There is one such button on a screen. While [isBusy], it says so and cannot be pressed. */
 @Composable
 internal fun MainButton(
@@ -43,12 +48,7 @@ internal fun MainButton(
     onClick,
     modifier.asHighAsAllButtons(),
     enabled = isEnabled && !isBusy,
-    colors = MaterialTheme.colorScheme.run {
-        ButtonDefaults.buttonColors(
-            disabledContainerColor = surfaceContainerHigh,
-            disabledContentColor = onSurfaceVariant,
-        )
-    },
+    colors = MaterialTheme.colorScheme.run { filled(primary, onPrimary) },
 ) {
     if (isBusy) Running() else Content(text, icon)
 }
@@ -64,9 +64,14 @@ private fun Running() = CircularProgressIndicator(
 
 /** Another way to do what the main button does. */
 @Composable
-internal fun TonalButton(text: String, icon: DrawableResource? = null, onClick: () -> Unit) = Button(
+internal fun TonalButton(
+    text: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    icon: DrawableResource? = null,
+    onClick: () -> Unit,
+) = Button(
     onClick,
-    Modifier.fillMaxWidth().asHighAsAllButtons(),
+    modifier.asHighAsAllButtons(),
     colors = MaterialTheme.colorScheme.run { ButtonDefaults.buttonColors(primaryContainer, onPrimaryContainer) },
 ) { Content(text, icon) }
 
@@ -109,7 +114,7 @@ internal fun DangerButton(text: String, isEnabled: Boolean = true, onClick: () -
     onClick,
     Modifier.asHighAsAllButtons(),
     isEnabled,
-    colors = MaterialTheme.colorScheme.run { ButtonDefaults.buttonColors(error, onError) },
+    colors = MaterialTheme.colorScheme.run { filled(error, onError) },
 ) { Content(text, icon = null) }
 
 @Composable

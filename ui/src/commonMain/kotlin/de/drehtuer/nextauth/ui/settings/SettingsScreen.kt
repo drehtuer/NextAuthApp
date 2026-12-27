@@ -1,5 +1,6 @@
 package de.drehtuer.nextauth.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -78,8 +79,8 @@ private fun Content(
         Line()
         SettingRow(Res.drawable.ic_key, CHANGE_PASSPHRASE) { onOpen(Screen.ChangePassphrase) }
     }
-    Column {
-        Text(LOCK_TIME, Modifier.padding(8.dp), style = MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(LOCK_TIME, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium)
         Choices(LOCK_TIME, LockTime.entries, settings.lockTime, { it.text }, model::setLockTime)
     }
     NextcloudSection(model.sync, model.disconnect) { onOpen(Screen.Connect(hasVault = true)) }

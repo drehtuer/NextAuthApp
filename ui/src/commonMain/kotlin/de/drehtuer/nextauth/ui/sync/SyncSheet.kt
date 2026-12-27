@@ -96,11 +96,11 @@ private fun Actions(model: SyncModel, state: SyncState, onConnect: () -> Unit, o
         }
     }
     is SyncState.Syncing -> Unit
-    SyncState.Idle -> TonalButton(SYNCHRONISE, Res.drawable.ic_sync, model::synchronise)
+    SyncState.Idle -> TonalButton(SYNCHRONISE, icon = Res.drawable.ic_sync, onClick = model::synchronise)
     is SyncState.Failed -> TonalButton(
         if (state.problem == SyncProblem.UNREACHABLE) "Try now" else SYNCHRONISE,
-        Res.drawable.ic_sync,
-        model::synchronise,
+        icon = Res.drawable.ic_sync,
+        onClick = model::synchronise,
     )
     SyncState.RemoteMissing -> {
         MainButton("Upload it again", icon = Res.drawable.ic_sync_waiting, onClick = model::uploadAgain)

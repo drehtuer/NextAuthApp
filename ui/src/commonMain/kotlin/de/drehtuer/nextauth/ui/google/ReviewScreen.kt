@@ -50,7 +50,7 @@ internal fun ReviewScreen(model: ImportModel, review: ImportReview, onBack: () -
 ) {
     FailureBanner(model.change)
     if (review.usable.isNotEmpty() || review.unusable.isEmpty()) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle("${entriesText(review.usable.size)} found")
             RowGroup {
                 review.usable.forEachIndexed { index, item ->
@@ -96,7 +96,7 @@ private fun ItemRow(item: ImportItem) = Row(
 }
 
 @Composable
-private fun Unusable(entries: List<ExportedEntry.Unusable>) = Column {
+private fun Unusable(entries: List<ExportedEntry.Unusable>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     SectionTitle("Cannot be imported")
     RowGroup {
         entries.forEachIndexed { index, entry ->
@@ -111,7 +111,7 @@ private fun Unusable(entries: List<ExportedEntry.Unusable>) = Column {
     }
     Text(
         "Keep these in Google Authenticator, or set up two-factor login again at the provider.",
-        Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp),
+        Modifier.padding(horizontal = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )

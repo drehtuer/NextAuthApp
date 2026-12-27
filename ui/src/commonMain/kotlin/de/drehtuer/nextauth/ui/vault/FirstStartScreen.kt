@@ -32,15 +32,10 @@ internal fun FirstStartScreen(
 ) = FrameWithoutBar(
     bottom = {
         MainButton("Create a new vault", onClick = onCreate)
-        TonalButton("Open one from Nextcloud", Res.drawable.ic_cloud, onNextcloud)
+        TonalButton("Open one from Nextcloud", icon = Res.drawable.ic_cloud, onClick = onNextcloud)
         EdgeButton("Open a KeePass file", icon = Res.drawable.ic_file, onClick = onFile)
     },
 ) {
-    when (leftAccess) {
-        LeftAccess.LOGIN -> WarningBanner(loginLeftNotice)
-        LeftAccess.CONNECTION -> WarningBanner(Notice("The vault is removed", ACCESS_LEFT))
-        null -> Unit
-    }
     AppLogo(Modifier.size(72.dp))
     Text(
         "Your login codes, in a file you own",
@@ -53,4 +48,9 @@ internal fun FirstStartScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyLarge,
     )
+    when (leftAccess) {
+        LeftAccess.LOGIN -> WarningBanner(loginLeftNotice)
+        LeftAccess.CONNECTION -> WarningBanner(Notice("The vault is removed", ACCESS_LEFT))
+        null -> Unit
+    }
 }

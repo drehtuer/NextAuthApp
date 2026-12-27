@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.drehtuer.nextauth.ui.icons.Res
@@ -38,6 +39,7 @@ import de.drehtuer.nextauth.ui.icons.ic_close
  *
  * @param onBack leads back, or is null if the screen has no way back
  * @param isClosed whether the way back closes something, such as an input, instead of leading to the screen before
+ * @param gap between the parts of the content
  * @param actions the icons at the right of the title
  * @param bottom the buttons at the lower end of the screen, below the content if this needs the whole height
  */
@@ -46,19 +48,21 @@ internal fun ScreenFrame(
     title: String,
     onBack: (() -> Unit)? = null,
     isClosed: Boolean = false,
+    gap: Dp = 16.dp,
     actions: @Composable RowScope.() -> Unit = {},
     bottom: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) = Scaffold(topBar = { TopBar(title, onBack, isClosed, actions = actions) }) { padding ->
-    ScrollingContent(padding, PaddingValues(16.dp, 8.dp), bottom, content)
+    ScrollingContent(padding, PaddingValues(16.dp, 8.dp), gap, bottom, content)
 }
 
-/** A screen without a title bar, for what comes before the user has a vault that is open. */
+/** A screen without a title bar, for what comes before the user has a vault that is open. The [sides] stay free. */
 @Composable
 internal fun FrameWithoutBar(
+    sides: Dp = 24.dp,
     bottom: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
-) = Scaffold { padding -> ScrollingContent(padding, PaddingValues(24.dp), bottom, content) }
+) = Scaffold { padding -> ScrollingContent(padding, PaddingValues(sides, 24.dp), 16.dp, bottom, content) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +101,7 @@ private val MIN_TITLE_SIZE = 16.sp
 private fun ScrollingContent(
     bars: PaddingValues,
     margin: PaddingValues,
+    gap: Dp,
     bottom: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).imePadding()) {
@@ -104,7 +109,7 @@ private fun ScrollingContent(
         Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(margin),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), content = content)
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), content = content)
         Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp), content = bottom)
     }
 }

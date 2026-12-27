@@ -1,6 +1,7 @@
 package de.drehtuer.nextauth.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -20,10 +21,11 @@ import de.drehtuer.nextauth.ui.icons.ic_chevron_right
 import org.jetbrains.compose.resources.DrawableResource
 
 @Composable
-internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column {
-    SectionTitle(title)
-    RowGroup(content)
-}
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(title)
+        RowGroup(content)
+    }
 
 /** Between two rows, beginning below their text. */
 @Composable

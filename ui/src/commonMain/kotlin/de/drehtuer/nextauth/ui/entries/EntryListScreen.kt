@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.drehtuer.nextauth.domain.vault.SortOrder
 import de.drehtuer.nextauth.domain.vault.Vault
@@ -211,7 +212,7 @@ private fun EmptyVault(actions: EntryListActions) = Column(
         ),
     ) {
         MainButton("Scan a QR code", icon = Res.drawable.ic_scan, onClick = actions.add.onScan)
-        TonalButton(IMPORT_FROM_GOOGLE, Res.drawable.ic_phone, actions.add.onImport)
+        TonalButton(IMPORT_FROM_GOOGLE, icon = Res.drawable.ic_phone, onClick = actions.add.onImport)
         PlainButton("Type the key", icon = Res.drawable.ic_keyboard, onClick = actions.add.onType)
     }
     PlainButton(RECYCLE_BIN) { actions.onOpen(Screen.RecycleBin()) }
@@ -224,7 +225,7 @@ private fun EmptyFolder(canMove: Boolean, onMove: () -> Unit) =
         LargeCard(
             Res.drawable.ic_folder,
             Notice("This folder is empty", "Add an entry here, or move some from another folder."),
-        ) { if (canMove) TonalButton("Move entries here", Res.drawable.ic_move, onMove) }
+        ) { if (canMove) TonalButton("Move entries here", Modifier, Res.drawable.ic_move, onMove) }
     }
 
 /** The [items], of which one can have its code visible. */
@@ -265,18 +266,27 @@ internal fun ItemList(
     Modifier.fillMaxSize(),
     state,
     // The last entry can be scrolled above the button.
-    PaddingValues(start = 16.dp, end = 16.dp, bottom = 104.dp),
+    PaddingValues(16.dp, 8.dp, 16.dp, 104.dp),
 ) {
-    items(items, key = { it.key }) { item ->
-        when (item) {
-            ListItem.FavouritesTitle -> SectionTitle("Favourites", Res.drawable.ic_star)
-            ListItem.FoldersTitle -> SectionTitle("Folders")
-            ListItem.EntriesTitle -> SectionTitle("Entries")
-            is ListItem.Found -> FoundText(item.count)
-            is ListItem.Folders -> FolderTiles(item.tiles, onFolder)
-            is ListItem.Row -> InGroup(item.isFirst, item.isLast) { row(item) }
+    itemsIndexed(items, { _, item -> item.key }) { index, item ->
+        Box(Modifier.padding(top = item.gapBelow(items.getOrNull(index - 1)))) {
+            when (item) {
+                ListItem.FavouritesTitle -> SectionTitle("Favourites", Res.drawable.ic_star)
+                ListItem.FoldersTitle -> SectionTitle("Folders")
+                ListItem.EntriesTitle -> SectionTitle("Entries")
+                is ListItem.Found -> FoundText(item.count)
+                is ListItem.Folders -> FolderTiles(item.tiles, onFolder)
+                is ListItem.Row -> InGroup(item.isFirst, item.isLast) { row(item) }
+            }
         }
     }
+}
+
+private fun ListItem.gapBelow(previous: ListItem?): Dp = when {
+    previous == null -> 0.dp
+    this is ListItem.Row && !isFirst -> 0.dp
+    this is ListItem.FoldersTitle || this is ListItem.EntriesTitle -> 16.dp
+    else -> 8.dp
 }
 
 /** A row of a group that is too long to be drawn at once. */

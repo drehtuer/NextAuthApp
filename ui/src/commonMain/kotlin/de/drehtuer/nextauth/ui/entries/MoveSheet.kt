@@ -49,12 +49,12 @@ internal fun MoveSheet(selection: SelectionModel, folders: FoldersModel, vault: 
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
         Text(
             "Move ${entriesText(count)} to",
-            Modifier.padding(vertical = 8.dp).semantics { heading() },
+            Modifier.padding(8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
         // The button stays visible, however many folders there are.
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.background) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.selectableGroup()) {
                     val topLevel = vault.topLevel.id
                     Destination(Res.drawable.ic_top_level, "Top level", 0, selection.destination == topLevel) {

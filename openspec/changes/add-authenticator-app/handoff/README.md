@@ -462,6 +462,14 @@ With a large font (150 % and more):
 
 - The title of a top bar gets smaller, down to 16 sp, before it is cut off. At 200 %, "Change the passphrase" needs this.
 
+After comparing every state with its mock-up:
+
+- Sizes that only the mock-ups have, and the app follows: fields are 12 dp apart, rows with two lines are 64 dp high, the content of a sheet begins 16 dp from its edges and its title 24 dp, and "Move entries here" is only as wide as its text.
+- The first QuickUnlockSetup has no top bar, but 16 dp at the sides like the other screens.
+- The mock-ups differ from this document in these points, and the app follows this document: the icons of the PIN keys have 24 dp, buttons in banners have 48 dp, sections are 16 dp apart everywhere, and "Folder" is above "Advanced settings".
+- The content of a screen begins 8 dp below the top bar, in the mock-ups 4 dp.
+- A folder that contains only entries has no title "Entries".
+
 ## Open questions
 
 None. The design needs no change of the screens and transitions in `docs/architecture.adoc`.
