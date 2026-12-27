@@ -92,7 +92,7 @@ This check is only possible for KDBX 4. A KDBX 3 file has no checksum of its hea
 
 The checksum needs no passphrase. Someone who can write to the server could therefore ask for an endless derivation on purpose, which cannot be stopped and would block saving and unlocking (security review, task 13.3). The app refuses every file that needs more than about half a minute on the phone: more than 4096 MiB times iterations for Argon2 (a new vault has 128), or more than 200 million rounds for AES. This also rejects intact files with such settings, and the app says so. The usual settings of other KeePass apps, about a second on a computer, are far below.
 
-A vault from another app keeps its settings unless they are weaker than those of a new vault (security review, task 13.3). When the app saves it, Argon2 then gets at least 64 MiB and at least as much work as before and as a new vault has, and AES is replaced by Argon2id. Until its first change, the file stays as it is.
+A vault from another app keeps its settings unless they are weaker than those of a new vault (security review, task 13.3). When the app saves it, Argon2 then gets at least 64 MiB and at least as much work as before and as a new vault has, and AES is replaced by Argon2id. Until its first change, the file stays as it is, except for one that is older than KDBX 4: it has no checksum of its header, so it is converted as soon as the phone stores it (architecture check, task 13.4).
 
 A KDBX file does not say that it needs a key file or hardware key: it looks the same as one with a wrong passphrase. For a file that was not opened on this phone before, the message is therefore "Wrong passphrase, or the file also needs a key file or hardware key". A vault that was already opened here is known to need only the passphrase, so unlocking it says only that the passphrase is wrong.
 
@@ -288,6 +288,19 @@ The implementation must follow `docs/architecture.adoc`. A deviation is raised w
 - Screens: the navigation as one state machine
 - Nextcloud: the WebDAV requests
 - Stored data: what is on the phone outside the vault
+
+The check after the implementation (task 13.4) changed the document in these places, because the code is right there:
+
+- No request follows a redirect, not only those that change something. A redirect could send the app password to another place, and the login already tells the server's real address.
+- Exporting is no operation of `VaultFiles`: a copy is what `VaultStore` reads. The cipher for the app password is a part of `:app`, because `:domain` never uses it.
+- The navigation can start with a login in progress, and a renewed login that cannot be stored leads to choosing the path. Both were missing in the diagrams.
+- Connecting a phone that has a vault starts no cycle, because uploading or merging has just made both sides equal.
+- The stored files name the version of their format, which later versions of the app rely on.
+
+Two rules came from the security review (task 13.3):
+
+- Changing the quick unlock method needs unlocking again. Otherwise, whoever holds the unlocked phone for a moment could give themselves a lasting way in.
+- Requests have time limits: 20 seconds, and two minutes for the vault, whose size is limited to 32 MiB. A server that sends a little from time to time would otherwise block synchronisation for ever.
 
 ## Risks / Trade-offs
 

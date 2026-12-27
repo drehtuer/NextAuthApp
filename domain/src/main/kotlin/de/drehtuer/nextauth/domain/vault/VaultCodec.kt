@@ -11,7 +11,8 @@ interface VaultCodec {
 }
 
 sealed interface DecodeResult {
-    data class Opened(val vault: Vault) : DecodeResult
+    /** @property isOldFormat whether the file is older than KDBX 4, so that the phone does not keep it as it is */
+    data class Opened(val vault: Vault, val isOldFormat: Boolean = false) : DecodeResult
 
     data class Failed(val problem: DecodeProblem) : DecodeResult
 }

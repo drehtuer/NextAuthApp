@@ -67,16 +67,17 @@ class VaultSession(
 
     /**
      * Takes in the version on the server by merging it. If this phone knows nothing that the other one does not, its
-     * file is stored as it is. It is merged even if this phone has no unsent changes, because somebody can have put
-     * back an old version, which must not take away what was added since.
+     * file is stored as it is, unless it has an old format. It is merged even if this phone has no unsent changes,
+     * because somebody can have put back an old version, which must not take away what was added since.
      */
     internal suspend fun receive(received: ReceivedVault): ChangeResult = alone { vault, hash ->
         if (store.file() == null) return@alone ChangeResult.FAILED
         val merged = merge(server = received.vault, phone = vault)
+        val isSameContent = received.hash == hash && merged == received.vault
         val takesHash = received.hash != hash && received.isNewPassphrase
         val result = when {
             // Without the passphrase of this phone's vault, the file cannot be stored as it is.
-            received.hash == hash && merged == received.vault -> store.save(received.file).toChangeResult()
+            isSameContent && !received.isOldFormat -> store.save(received.file).toChangeResult()
             takesHash -> replacePassphrase(merged, hash, received.hash)
             merged == vault -> ChangeResult.SAVED
             else -> store.save(merged, hash).toChangeResult()
@@ -136,12 +137,14 @@ class VaultSession(
  * The version of another device.
  *
  * @property isNewPassphrase whether the user has entered its passphrase, so that this phone takes it over
+ * @property isOldFormat whether the file is older than KDBX 4
  */
 internal class ReceivedVault(
     val file: ByteArray,
     val vault: Vault,
     val hash: PassphraseHash,
     val isNewPassphrase: Boolean,
+    val isOldFormat: Boolean = false,
 )
 
 private fun StoreResult.toChangeResult() = when (this) {

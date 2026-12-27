@@ -3,8 +3,6 @@ ifndef::env-github[]
 include::.attributes-page.adoc[]
 endif::[]
 
-NOTE: Planned in change `add-authenticator-app`, not verified against the code yet.
-
 What the app does is specified in `openspec/specs/`, and until the change is archived in
 `openspec/changes/add-authenticator-app/specs/`. The reasons for the choices below are in the change's `design.md`.
 
@@ -64,7 +62,7 @@ replace the file can write without the passphrase, and which could not be stoppe
 
 | `VaultFiles`
 | `:app`
-| Read, replace, export and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version
+| Read, replace and delete `auth.kdbx`. Replacing is atomic: temporary file, flush, rename. The replaced version
 is kept as the previous copy, which is only read when `auth.kdbx` is missing or damaged, and then becomes `auth.kdbx`
 again before anything is saved. A version with a new passphrase leaves no previous copy, because that would open with
 the old one. Can fail with storage full.
@@ -79,7 +77,7 @@ new biometric.
 | `:app`
 | Load and save the <<stored-data,stored data>> of the same name. Each save is atomic and is on disk when it returns.
 
-| `CredentialStore`, `SecretCipher`
+| `CredentialStore`
 | `:app`
 | The Nextcloud account, with the app password encrypted by a Keystore key.
 
@@ -153,7 +151,7 @@ stateDiagram-v2
 * `LockController` runs the state machine and owns the <<vault-session,session>>. Screens and synchronisation
 follow both.
 * The first vault, new or from a file, is stored before the state changes. A chosen file is written anew instead of
-copied, so that `auth.kdbx` is always KDBX 4.1. `LockController` never replaces a vault that is already there.
+copied. `LockController` never replaces a vault that is already there.
 * `Locked` carries the active quick unlock method, the remaining PIN attempts, and why the passphrase is needed if quick
 unlock is not possible (too many attempts, new biometric).
 * A PIN or fingerprint is accepted when it releases the access key, before the vault is opened. A wrong PIN is therefore
@@ -259,7 +257,8 @@ stateDiagram-v2
 
 * A trigger is an unlock, a stored change that did not come from synchronisation, or the user's request. A trigger
 during `Syncing` starts one more cycle afterwards. Other events that are not drawn are ignored.
-* Disconnecting is possible in every state of `Connected`. A running cycle ends first without storing anything.
+* Disconnecting is possible in every state of `Connected`. A running cycle ends first. Only an upload that has been
+started is still finished and recorded.
 * Only the account and the <<stored-data,sync data>> are stored. After a restart the other states are found again by the
 first cycle.
 * If the user connects or signs in again during `Syncing`, one more cycle follows, because the running one may still use
@@ -295,6 +294,9 @@ The server's version is always merged, even if the phone has no unsent changes, 
 somebody has put back. If the merge has the content of the server's file, the phone knows nothing new. The file then
 replaces `auth.kdbx` byte for byte, so that nothing is left to upload. This is the usual case if only the server
 changed. An interruption between any two steps only leads to another merge of the same content.
+
+`auth.kdbx` is never older than KDBX 4. If the server has an older file, the phone stores it in the current format, also
+on the first connection, and the next upload replaces the one on the server.
 
 Every request has a time limit, also if the server keeps sending a little: 20 seconds, and two minutes for the vault. An
 answer other than the vault may have 64 KiB. Cancelling a cycle also ends a download at once.
@@ -335,7 +337,7 @@ stateDiagram-v2
         Polling --> WaitingForBrowser: not granted yet, or failed
         Polling --> Expired: not granted, 20 minutes over
         Expired --> EnteringUrl: start over
-        Polling --> ChoosingPath: granted, new account
+        Polling --> ChoosingPath: granted, new account, or not stored
         ChoosingPath --> CheckingPath: path confirmed
         CheckingPath --> ChoosingPath: failed, or no vault on either side
         CheckingPath --> ExistingVault: file found
@@ -350,22 +352,24 @@ stateDiagram-v2
     Cancelled --> [*]
 ----
 
-* Events that are not drawn for a state are ignored. Three keep the state and only show something: an invalid address in
-`EnteringUrl`, opening the login page again in `WaitingForBrowser`, and a vault that cannot be opened in
-`ExistingVault`.
+* Events that are not drawn for a state are ignored. Four keep the state and only show something: an invalid address in
+`EnteringUrl`, an invalid path in `ChoosingPath`, opening the login page again in `WaitingForBrowser`, and a vault that
+cannot be opened in `ExistingVault`.
 * In `ExistingVault`, the server's file can only be opened if the phone has no vault. Otherwise it can only be merged.
 The merged vault takes the `PassphraseHash` of the server's file, as after a <<access-to-the-vault,change of the
 passphrase>>.
-* The user can cancel in every state of `Connecting`. The account is stored only in `Done`. Cancelling after access was
-granted revokes the app password. If that fails, `NextcloudConnection` remembers it for the screens. This also happens
-if the user cancels in `Polling` and the answer grants access. A running step ends first. Then everything it has stored
-for this connection is deleted, including a vault that was just opened from the server on an empty phone. Entries that
-were already merged stay on both sides.
+* The user can cancel in every state of `Connecting`, except in the <<screens,screen>> while the path is checked or
+something is stored. The account is stored only in `Done`. Cancelling after access was granted revokes the app password.
+If that fails, `NextcloudConnection` remembers it for the screens. This also happens if the user cancels in `Polling`
+and the answer grants access. A running step ends first. Then everything it has stored for this connection is deleted,
+including a vault that was just opened from the server on an empty phone. Entries that were already merged stay on both
+sides.
 * An interruption leaves no half connection, because the account is stored last. Without it, the app is not connected.
 * `CheckingPath` uploads the phone's vault only if there is no file at the path (`If-None-Match: *`). A file that is
 there, or appears meanwhile, leads to `ExistingVault`, which also tells whether it has the phone's passphrase.
 * Signing in again after `SignedOut` keeps the path and the sync data if server and account are the same. Another
-account is a new connection. `Polling` ends only after the new app password was stored.
+account is a new connection. `Polling` ends only after the new app password was stored. If that fails, `ChoosingPath`
+shows the reason.
 * The server tells its address together with the app password. If it is another one than the user has entered,
 `ChoosingPath` keeps both, so that the user sees where the vault goes before it is sent. `CheckingPath` and
 `ExistingVault` keep them for the way back.
@@ -373,7 +377,8 @@ account is a new connection. `Polling` ends only after the new app password was 
 is in focus again, it asks the server once whether access was granted. If not, it returns to `WaitingForBrowser`, and
 the next check follows when the app gets the focus again or the user asks for it.
 * `Logins` holds the one login in progress, which has to outlive the screen while the app is locked. After `Done` it
-gives the opened vault to the `LockController` and starts the first cycle.
+gives the opened vault to the `LockController`, whose session starts the first cycle. If the phone had a vault before,
+both sides are the same after `Done`, so that the first cycle waits for the next trigger.
 * If the app was locked meanwhile, it asks after unlocking. A waiting login also survives if Android ends the app while
 the browser is open. Android keeps it for the app in the saved state of its screens, so it is not among the
 <<stored-data,stored data>>. An app password is never part of it.
@@ -390,6 +395,7 @@ stateDiagram-v2
     [*] --> start
     start --> FirstStart: no vault on the phone
     start --> Unlock: vault on the phone
+    start --> Connect: no vault, login in progress
 
     FirstStart --> CreateVault: create
     FirstStart --> OpenVault: file chosen
@@ -477,7 +483,8 @@ one action are dialogs of the current screen.
 * The system's fingerprint prompt opens by itself when the user comes to a locked app, but not after "lock now".
 * `AppModel` in `:ui` holds the current screen together with the model of this screen, which contains what the user has
 entered. Leaving a screen discards its model. Both belong to the process: turning the phone keeps the input, and nothing
-of it is written to the storage, not even by Android.
+of it is written to the storage, not even by Android. Only a login in progress is kept by Android, with the address that
+was typed.
 * While a vault is created or opened, the user cannot leave the screen, because the result decides on the next one.
 * Locking discards the screens in `Main` with their input. Only `Connect` continues after unlocking, because the login
 leads through the browser. A picked image is read in `Scan`. If the app was locked or ended meanwhile, `Scan` appears
@@ -498,8 +505,8 @@ Going back asks before the codes that were read are lost.
 
 == Nextcloud
 
-All requests use HTTPS with the system's certificate checks. The HTTP client refuses plain HTTP, also after a redirect,
-and requests that change something follow no redirects.
+All requests use HTTPS with the system's certificate checks. The HTTP client refuses plain HTTP and follows no
+redirects, so that nothing is sent to another place.
 
 Login Flow v2 is described in the
 https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html[Nextcloud documentation]. The
@@ -547,7 +554,7 @@ or key is stored outside `auth.kdbx`.
 | Data | Content
 
 | `auth.kdbx` and its previous copy
-| The vault, KDBX 4.1 with Argon2id. Field mapping in `design.md`, D2
+| The vault, KDBX 4. What the app writes is KDBX 4.1 with Argon2id or Argon2d. Field mapping in `design.md`, D2
 
 | Access
 | Quick unlock method, both wrapped forms of the access key, encrypted `PassphraseHash`, failed PIN attempts
@@ -562,6 +569,9 @@ passphrases before
 | Settings
 | Lock time, sort orders, whether the user has decided about quick unlock
 |===
+
+Each of the last four is a file that starts with the version of its format. A file that is damaged or of an unknown
+version counts as missing, so a new version of the app has to read the formats of the ones before.
 
 Secrets are never logged. Types that hold one leave it out of their text form, and tests check this.
 

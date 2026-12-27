@@ -97,10 +97,14 @@ class KdbxVaultCodecTest : VaultCodecContract() {
     fun `a KDBX 3 file is saved in the format of new vaults`() {
         val old = KeePassDatabase.Ver3x.create("Old", Meta(name = "Old name"), passphraseCredentials())
             .modifyParentGroup { copy(entries = testDatabase().content.group.entries) }
-        val vault = openFile(encode(old))
+        val opened = assertIs<DecodeResult.Opened>(codec.decode(encode(old), passphraseHash))
+        assertTrue(opened.isOldFormat)
+        val vault = opened.vault
         assertEquals(listOf("Example"), vault.entries.map { it.content.provider })
 
         val saved = save(vault)
+        val current = codec.decode(encode(saved), passphraseHash)
+        assertFalse(assertIs<DecodeResult.Opened>(current).isOldFormat)
         assertArgon2(saved, memory = 64UL * MEBIBYTE, iterations = 2U)
         assertEquals("Old name", saved.content.meta.name)
     }
