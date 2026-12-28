@@ -45,9 +45,9 @@ Later groups depend on the result. If a check fails, stop and revisit D3 or D6 w
 - [x] 5.2 Tests, then the access key (D14), the stored PIN data and the persistent attempt counter (D5); verify that the count survives a restart and ending the app during a check, the fifth failure deletes the stored hash, and the same PIN works again after the passphrase
 - [x] 5.3 Tests, then storing the access data when the passphrase changes; verify with simulated interruptions at every step that the passphrase that opens the vault also finds its data, and that quick unlock keeps working
 - [x] 5.4 Implement the Keystore keys for fingerprint and PIN (D4, D5); verify with instrumented tests that wrong PINs fail and data from another key cannot be read
-- [x] 5.5 Implement the biometric prompt; verify recognition, cancelling, no enrolled fingerprint, and a newly enrolled fingerprint (device)
-- [x] 5.6 Block screenshots and the app switcher preview, and exclude the data from Android's backup; verify the merged manifest and the behaviour (device)
-- [x] 5.7 Tests, then removing the vault from the phone (D19); verify the scenarios of the `vault` spec, with simulated interruptions at every step, and that no data and no Keystore key remains (device)
+- [x] 5.5 Implement the biometric prompt; verify recognition, cancelling, no enrolled fingerprint, and a newly enrolled fingerprint (device) (done on a Pixel 5 with Android 17; setting the fingerprint up again after a new one was enrolled was not tried there)
+- [x] 5.6 Block screenshots and the app switcher preview, and exclude the data from Android's backup; verify the merged manifest and the behaviour (device) (done on a Pixel 5 with Android 17: screenshots, app switcher and merged manifest; a screen recording and a real backup or transfer were not tried)
+- [x] 5.7 Tests, then removing the vault from the phone (D19); verify the scenarios of the `vault` spec, with simulated interruptions at every step, and that no data and no Keystore key remains (device) (done on a Pixel 5 with Android 17, with and without a connection to Nextcloud, and ended at three points of the removal; JVM tests end it at every step that changes a file)
 
 ## 6. Design brief
 
