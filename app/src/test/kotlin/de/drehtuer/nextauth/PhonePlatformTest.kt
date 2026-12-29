@@ -112,6 +112,6 @@ class PhonePlatformTest {
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.intent.action)
         assertEquals("auth-2026-12-25.kdbx", request.intent.getStringExtra(Intent.EXTRA_TITLE))
         shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
-        assertEquals("0.1.0", platform.version)
+        assertEquals("0.1.1", platform.version)
     }
 }
